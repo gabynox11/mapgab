@@ -1,0 +1,1311 @@
+"""Pilotage d'ECM Titanium dans sa machine virtuelle (VMware Player), pour le fichier que tu ouvres dans MapGab.
+
+Rien n'est installé dans la VM : MapGab
+  1. démarre la VM si besoin (VMware Player) et ferme les messages d'erreur de Windows XP ;
+  2. dépose le fichier dans le dossier partagé « MapGab » (<dossier MapGab>\\echange_vm = Z:\\MapGab dans la VM) ;
+  3. dans ECM : « Parcourez » (fichier d'origine), choisit le fichier, accepte l'original connu ou le driver trouvé ;
+  4. ouvre chaque carte de « Cartos disponibles » et lit son nom, son adresse, sa taille et son facteur ;
+  5. referme chaque carte. Rien n'est modifié ni enregistré dans ECM.
+
+Tout se fait à la souris et par lecture de l'écran (OCR Windows) : le clavier de la VM n'est pas fiable
+(disposition de clavier différente), donc aucune saisie de texte.
+"""
+import json
+import re
+import shutil
+import time
+from pathlib import Path
+
+from .winols import ocr_zone, EtapeRatee
+
+RACINE = Path(__file__).resolve().parent.parent
+ECHANGE = RACINE / "echange_vm"
+DOSSIER = RACINE / "bibliotheque" / "ecm"
+REGLAGES = DOSSIER / "reglages.json"
+VMPLAYER = r"C:\Program Files (x86)\VMware\VMware Workstation\vmplayer.exe"
+
+
+def reglages():
+    try:
+        return {"auto": True, "vmx": "", **json.loads(REGLAGES.read_text(encoding="utf-8"))}
+    except Exception:  # noqa
+        return {"auto": True, "vmx": ""}
+
+
+def sauver_reglages(r):
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+    REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+
+
+def sauver(sw, liste):
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+    (DOSSIER / f"{sw or 'inconnu'}.json").write_text(json.dumps(liste, ensure_ascii=False), encoding="utf-8")
+
+
+def charger(sw):
+    f = DOSSIER / f"{sw or 'inconnu'}.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+
+# ---------------------------------------------------------------- VM
+def trouver_vmx():
+    """La VM « Ecm Titanium » d'après la liste des VM récentes de VMware Player."""
+    r = reglages()
+    if r.get("vmx") and Path(r["vmx"]).exists():
+        return r["vmx"]
+    import os
+    pref = Path(os.environ.get("APPDATA", "")) / "VMware" / "preferences.ini"
+    cands = []
+    try:
+        txt = pref.read_text(encoding="utf-8", errors="ignore")
+        noms = dict(re.findall(r'pref\.mruVM(\d+)\.displayName\s*=\s*"([^"]*)"', txt))
+        for n, f in re.findall(r'pref\.mruVM(\d+)\.filename\s*=\s*"([^"]*)"', txt):
+            if "ecm" in (noms.get(n, "") + f).lower() and Path(f).exists():
+                cands.append(f)
+    except Exception:  # noqa
+        pass
+    if not cands:                      # poste externe : VM copiée dans le dossier « VM » à côté de MapGab
+        cands = [str(f) for f in (RACINE / "VM").glob("**/*.vmx") if "ecm" in str(f).lower()]
+    if not cands and Path("F:/").exists():
+        for f in Path("F:/").glob("*cm*itanium*/**/*.vmx"):
+            cands.append(str(f))
+    return cands[0] if cands else ""
+
+
+def _fenetre_vm():
+    from pywinauto import Desktop
+    for w in Desktop(backend="win32").windows():
+        try:
+            t = w.window_text() or ""
+            if "ecm" in t.lower() and "vmware" in t.lower() and w.is_visible():
+                return w
+        except Exception:  # noqa
+            continue
+    for w in Desktop(backend="win32").windows():      # plein écran : titre réduit au nom de la VM
+        try:
+            if (w.window_text() or "").strip().lower().startswith("ecm titanium") and w.class_name().startswith("VMUI"):
+                return w
+        except Exception:  # noqa
+            continue
+    return None
+
+
+BANDEAU_VMWARE = re.compile(r"Ctrl\+G|virtual printing|Virtual device|start disconnected|VMware Tools|^\W*Player\W*$", re.I)
+
+
+class Ecran:
+    """Lecture (OCR) et clics dans la fenêtre de la VM, en coordonnées écran."""
+
+    def __init__(self, fen):
+        self._fen = fen
+
+    @property
+    def fen(self):
+        try:
+            if self._fen.is_visible():
+                self._fen.rectangle()
+                return self._fen
+        except Exception:  # noqa
+            pass
+        for _ in range(20):                     # fenêtre recréée (démarrage, plein écran) : on la retrouve
+            f = _fenetre_vm()
+            if f:
+                self._fen = f
+                return f
+            time.sleep(1)
+        raise EtapeRatee("fenêtre de la VM ECM perdue")
+
+    def rect(self):
+        f = self.fen
+        r = f.rectangle()
+        if r.left <= -30000 or r.right - r.left < 300:      # fenêtre réduite dans la barre des tâches : on la rouvre
+            try:
+                f.restore(); f.maximize(); f.set_focus()
+            except Exception:  # noqa
+                pass
+            time.sleep(1.5)
+            r = f.rectangle()
+        return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+    def lire(self, facteur=None):
+        # écran entier : ×2 suffit (image déjà grande) ; fenêtre réduite : ×3
+        x, y, w, h = self.rect()
+        try:                                    # souris hors de la zone utile : pas d'info-bulle sur la liste
+            from pywinauto import mouse
+            mouse.move(coords=(x + 8, y + h - 8))
+            time.sleep(0.6)
+        except Exception:  # noqa
+            pass
+        facteur = facteur or (2 if w * h > 1500000 else 3)
+        lignes = ocr_zone(x, y, w, h, facteur)
+        return [l for l in lignes if not BANDEAU_VMWARE.search(l["t"])]
+
+    def cherche(self, motif, lignes=None, dernier=False):
+        """Ligne contenant le motif ; x est placé sur le mot trouvé (bouton au milieu d'une ligne fusionnée)."""
+        from .ocr import x_de
+        lignes = lignes if lignes is not None else self.lire()
+        tr = [l for l in lignes if re.search(motif, l["t"], re.I)]
+        if not tr:
+            return None
+        l = max(tr, key=lambda l: l["y"]) if dernier else tr[0]
+        return {**l, "x": x_de(l, motif.lstrip("^").rstrip("$"))}
+
+    def attendre(self, motif, delai=30, absent=False):
+        fin = time.time() + delai
+        while time.time() < fin:
+            lignes = self.lire()
+            l = self.cherche(motif, lignes)
+            if (l is None) == absent:
+                return l or True
+            time.sleep(1.5)
+        return None
+
+    def clic(self, x, y, double=False):
+        """Clic « humain » : la souris se pose, VMware transmet sa position à la VM, puis on appuie. Un clic instantané
+        (déplacement + clic dans la même milliseconde) arrive dans la VM à l'ANCIENNE position de la souris : il est perdu."""
+        from pywinauto import mouse
+        x, y = int(x), int(y)
+        mouse.move(coords=(x - 3, y - 2))
+        time.sleep(0.15)
+        mouse.move(coords=(x, y))
+        time.sleep(0.35)
+        for k in range(2 if double else 1):
+            mouse.press(coords=(x, y))
+            time.sleep(0.09)
+            mouse.release(coords=(x, y))
+            if double and k == 0:
+                time.sleep(0.12)
+        time.sleep(0.4)
+
+    def clic_texte(self, ligne, dx=15, double=False):
+        self.clic(ligne["x"] + dx, ligne["y"], double)
+
+    def dans_vm(self):
+        """Pointeur au centre de l'écran de la VM, sans cliquer. Avec les VMware Tools, VMware n'envoie le clavier à la
+        VM que si la souris est sur son écran ; or la lecture OCR range la souris dans un coin, hors de l'écran XP."""
+        try:
+            from pywinauto import mouse
+            x, y, w, h = self.rect()
+            mouse.move(coords=(x + w // 2 + 3, y + h // 2 + 3))
+            time.sleep(0.15)
+            mouse.move(coords=(x + w // 2, y + h // 2))
+            time.sleep(0.5)
+        except Exception:  # noqa
+            pass
+
+    def touche(self, k):
+        from pywinauto import keyboard
+        self.dans_vm()
+        keyboard.send_keys(k)
+        time.sleep(0.25)
+
+
+VMRUN = r"C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe"
+
+
+def fermer_vm(log, vmx=None):
+    """Met la VM en veille (reprise rapide la prochaine fois) ; à défaut, ferme la fenêtre VMware."""
+    import subprocess
+    vmx = vmx or trouver_vmx()
+    if Path(VMRUN).exists() and vmx:
+        for mode in ("hard",):               # « hard » : veille directe, sans attendre les outils de la VM
+            try:
+                r = subprocess.run([VMRUN, "-T", "player", "suspend", vmx, mode], capture_output=True, text=True,
+                                   timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                if r.returncode == 0 or not _fenetre_vm():
+                    log("ECM : machine virtuelle mise en veille (reprise rapide la prochaine fois)")
+                    return True
+            except Exception:  # noqa  (délai dépassé, vmrun absent…) : on passe à la fermeture de la fenêtre
+                if not _fenetre_vm():
+                    return True
+    fen = _fenetre_vm()
+    if fen:
+        try:
+            fen.close()                     # VMware propose alors « mettre en veille » : choix par défaut
+            time.sleep(2)
+            from pywinauto import keyboard
+            keyboard.send_keys("{ENTER}")
+            log("ECM : fenêtre de la VM refermée")
+            return True
+        except Exception:  # noqa
+            pass
+    return False
+
+
+def demarrer_vm(log):
+    fen = _fenetre_vm()
+    if fen:
+        e = Ecran(fen); e.lancee_ici = False
+        return e
+    vmx = trouver_vmx()
+    if not vmx:
+        raise EtapeRatee("VM ECM Titanium introuvable (indique son fichier .vmx dans l'onglet Bibliothèque)")
+    if not Path(VMPLAYER).exists():
+        raise EtapeRatee("VMware Player introuvable")
+    import subprocess
+    log("ECM : démarrage de la machine virtuelle…")
+    subprocess.Popen([VMPLAYER, vmx])
+    fin = time.time() + 90
+    while time.time() < fin and not _fenetre_vm():
+        time.sleep(2)
+    time.sleep(5)                               # VMware remplace sa fenêtre de démarrage par celle de la VM
+    fen = _fenetre_vm()
+    if not fen:
+        raise EtapeRatee("la fenêtre de la VM ne s'est pas ouverte")
+    e = Ecran(fen)
+    try:
+        e.fen.maximize()
+    except Exception:  # noqa
+        pass
+    if not e.attendre(r"\bstart\b|d[ée]marrer|ECM Titanium|Alientech|Recycle|Corbeille|Shortcut|Titanium|My Computer|Parcourez", 240):
+        raise EtapeRatee("Windows XP n'a pas fini de démarrer dans la VM")
+    r = reglages(); r["vmx"] = vmx; sauver_reglages(r)
+    e.lancee_ici = True
+    return e
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Pilotage SANS FENÊTRE : la VM tourne en arrière-plan (vmrun « nogui ») et MapGab la voit et la commande par le
+# serveur VNC intégré à VMware (port local, ce PC seulement). Rien ne s'affiche et rien ne bouge sur l'écran du PC :
+# pas de souris prise, pas de clavier AZERTY/QWERTY à convertir, pas de fenêtre VMware devant MapGab.
+PORT_VNC_ECM = 6301
+DEBUG = RACINE / "bibliotheque" / "debug"
+
+
+def _vmrun(*args, delai=120):
+    import subprocess
+    try:
+        r = subprocess.run([VMRUN, "-T", "player", *args], capture_output=True, text=True, timeout=delai,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except Exception as ex:  # noqa
+        return 1, str(ex)
+
+
+def _allumee(vmx):
+    c, out = _vmrun("list", delai=30)
+    return Path(vmx).name.lower() in (out or "").lower()
+
+
+def _port_ouvert(port, delai=1.0):
+    import socket
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=delai):
+            return True
+    except OSError:
+        return False
+
+
+def _vnc_vmx(vmx):
+    try:
+        txt = Path(vmx).read_text(encoding="utf-8", errors="ignore")
+    except Exception:  # noqa
+        return None, ""
+    if not re.search(r'RemoteDisplay\.vnc\.enabled\s*=\s*"TRUE"', txt, re.I):
+        return None, txt
+    m = re.search(r'RemoteDisplay\.vnc\.port\s*=\s*"(\d+)"', txt)
+    return (int(m.group(1)) if m else 5900), txt
+
+
+def _regler_vnc_vmx(vmx, log):
+    """VM arrêtée ou en veille : VNC de VMware actif, sur ce PC seulement, sans mot de passe, clavier US
+    (comme Windows XP dans la VM). Une copie du .vmx est gardée avant la première modification."""
+    f = Path(vmx)
+    txt = f.read_text(encoding="utf-8", errors="ignore")
+    port = _vnc_vmx(vmx)[0] or PORT_VNC_ECM
+    neuf = re.sub(r'^RemoteDisplay\.vnc\.(enabled|port|ip|key|password|keyMap)\s*=.*\n', "", txt, flags=re.M | re.I)
+    neuf = neuf.rstrip("\n") + (f'\nRemoteDisplay.vnc.enabled = "TRUE"\nRemoteDisplay.vnc.port = "{port}"\n'
+                                'RemoteDisplay.vnc.ip = "127.0.0.1"\n')
+    if neuf != txt:
+        bak = f.with_suffix(".vmx.avant_vnc_mapgab.bak")
+        if not bak.exists():
+            __import__("shutil").copy2(f, bak)
+        f.write_text(neuf, encoding="utf-8")
+        log(f"ECM : VNC de la VM activé (port {port}, accessible depuis ce PC seulement)")
+    return port
+
+
+class _FenVide:
+    def set_focus(self):
+        pass
+
+    def maximize(self):
+        pass
+
+
+class EcranVnc:
+    """Même usage que Ecran, mais l'écran de la VM est reçu par VNC (aucune fenêtre sur le PC)."""
+    vnc = True
+
+    def __init__(self, v):
+        self.v, self.img, self.lignes = v, None, []
+        self.fen = _FenVide()
+
+    def rect(self):
+        return 0, 0, self.v.w, self.v.h
+
+    def lire(self, facteur=None):
+        from . import ocr
+        from . import apercu
+        self.img = self.v.capture()
+        apercu.publier(self.img, "ECM Titanium (VM)")
+        self.lignes = [l for l in ocr.lire_image(self.img) if not BANDEAU_VMWARE.search(l["t"])]
+        return self.lignes
+
+    def cherche(self, motif, lignes=None, dernier=False):
+        from .ocr import x_de
+        lignes = lignes if lignes is not None else self.lire()
+        tr = [l for l in lignes if re.search(motif, l["t"], re.I)]
+        if not tr:
+            return None
+        l = max(tr, key=lambda l: l["y"]) if dernier else tr[0]
+        return {**l, "x": x_de(l, motif.lstrip("^").rstrip("$"))}
+
+    def attendre(self, motif, delai=30, absent=False):
+        fin = time.time() + delai
+        while time.time() < fin:
+            l = self.cherche(motif, self.lire())
+            if (l is None) == absent:
+                return l or True
+            time.sleep(1.5)
+        return None
+
+    def clic(self, x, y, double=False):
+        from . import apercu
+        apercu.clic(x, y)
+        self.v.clic(int(x), int(y), double=double)
+        time.sleep(0.3)
+
+    def clic_texte(self, ligne, dx=15, double=False):
+        self.clic(ligne["x"] + dx, ligne["y"], double)
+
+    def dans_vm(self):
+        pass
+
+    def touche(self, k):
+        for combo in _combos(k):
+            self.v.touche(combo)
+        time.sleep(0.2)
+
+    def taper(self, texte):
+        self.v.taper(texte)
+
+    def pixel_coche(self, x, y):
+        if self.img is None:
+            self.lire()
+        im = self.img.crop((x - 5, y - 5, x + 5, y + 5)).convert("RGB")
+        return sum(1 for p in im.getdata() if sum(p) < 330 or (p[1] > p[0] + 40 and p[1] > p[2] + 40))
+
+    def debug(self, nom):
+        try:
+            DEBUG.mkdir(parents=True, exist_ok=True)
+            base = DEBUG / f"{time.strftime('%Y%m%d_%H%M%S')}_{nom}"
+            if self.img is not None:
+                self.img.save(str(base) + ".jpg", quality=80)
+            Path(str(base) + ".txt").write_text(json.dumps({"lignes": self.lignes}, ensure_ascii=False, indent=1),
+                                                encoding="utf-8")
+            return str(base)
+        except Exception:  # noqa
+            return None
+
+    def fermer(self):
+        try:
+            self.v.fermer()
+        except Exception:  # noqa
+            pass
+
+
+_NOMS_TOUCHES = {"ENTER": "enter", "ESC": "esc", "ESCAPE": "esc", "HOME": "home", "END": "end", "DELETE": "delete",
+                 "DEL": "delete", "DOWN": "down", "UP": "up", "LEFT": "left", "RIGHT": "right", "TAB": "tab",
+                 "BACKSPACE": "backspace", "BKSP": "backspace", "PGDN": "pgdn", "PGUP": "pgup", "SPACE": "space",
+                 **{f"F{i}": f"f{i}" for i in range(1, 13)}}
+
+
+def _combos(k):
+    """Syntaxe pywinauto (« %{F4} », « +{HOME} », « {DOWN}{ENTER} », « %n », « ^v ») → combinaisons VNC."""
+    out, mods, i = [], [], 0
+    while i < len(k):
+        c = k[i]
+        if c in "+^%":
+            mods.append({"+": "shift", "^": "ctrl", "%": "alt"}[c]); i += 1; continue
+        if c == "{":
+            j = k.index("}", i)
+            nom, *n = k[i + 1:j].split()
+            t = _NOMS_TOUCHES.get(nom.upper(), nom.lower())
+            i = j + 1
+        else:
+            t, i = c, i + 1
+        for _ in range(int(n[0]) if c == "{" and n else 1):
+            out.append("+".join(mods + [t]))
+        mods = []
+    return out
+
+
+def demarrer_vnc(log):
+    """Démarre (ou reprend) la VM ECM sans fenêtre et s'y connecte par VNC. None si impossible (on garde la fenêtre)."""
+    from .vnc import Vnc
+    vmx = trouver_vmx()
+    if not vmx or not Path(VMRUN).exists():
+        return None
+    try:
+        port, _ = _vnc_vmx(vmx)
+        if _allumee(vmx):
+            if port and _port_ouvert(port, 1.5):
+                v = Vnc("127.0.0.1", port, "")
+                log(f"ECM : VM déjà en marche, pilotée en arrière-plan par VNC (écran {v.w}×{v.h})")
+                return EcranVnc(v)
+            # ouverte dans la fenêtre VMware Player (qui coupe le VNC) : veille, puis reprise sans fenêtre
+            log("ECM : VM ouverte dans VMware Player : mise en veille puis reprise en arrière-plan…")
+            _vmrun("suspend", vmx, "hard", delai=240)
+            fin = time.time() + 120
+            while time.time() < fin and _allumee(vmx):
+                time.sleep(3)
+        port = _regler_vnc_vmx(vmx, log)
+        log("ECM : démarrage de la VM en arrière-plan (aucune fenêtre)…")
+        c, out = _vmrun("start", vmx, "nogui", delai=300)
+        if c != 0:
+            log(f"ECM : démarrage sans fenêtre refusé ({(out or '').strip()[:120]})")
+            return None
+        fin = time.time() + 150
+        while time.time() < fin and not _port_ouvert(port, 1.5):
+            time.sleep(3)
+        _vmrun("enableSharedFolders", vmx, delai=60)
+        c2, o2 = _vmrun("addSharedFolder", vmx, "MapGab", str(ECHANGE), delai=60)
+        if c2 != 0 and "exist" not in (o2 or "").lower():
+            _vmrun("setSharedFolderState", vmx, "MapGab", str(ECHANGE), "writable", delai=60)
+        v = None
+        for _ in range(20):
+            try:
+                v = Vnc("127.0.0.1", port, "")
+                break
+            except Exception as ex:  # noqa
+                err = str(ex)
+                time.sleep(5)
+        if v is None:
+            log(f"ECM : VNC de la VM sans réponse ({err})")
+            return None
+        e = EcranVnc(v)
+        log(f"ECM : VM en arrière-plan, pilotée par VNC (écran {v.w}×{v.h})")
+        if not e.attendre(r"\bstart\b|d[ée]marrer|ECM Titanium|Alientech|Recycle|Corbeille|Shortcut|Titanium|My Computer|Parcourez", 240):
+            e.fermer()
+            raise EtapeRatee("Windows XP n'a pas fini de démarrer dans la VM")
+        r = reglages(); r["vmx"] = vmx; sauver_reglages(r)
+        e.lancee_ici = True
+        return e
+    except EtapeRatee:
+        raise
+    except Exception as ex:  # noqa
+        log(f"ECM : pilotage en arrière-plan impossible ({type(ex).__name__} : {ex}), ouverture dans VMware Player")
+        return None
+
+
+def _fermer_messages(e, lignes=None):
+    """Messages de Windows XP au démarrage (Synaptics, VBoxTray) : on les ferme avant tout."""
+    n = 0
+    for _ in range(4):
+        lignes = lignes if lignes is not None else e.lire()
+        fait = False
+        # Rapport d'erreur XP : JAMAIS de clic sur la ligne des boutons (l'OCR colle « Send Error Report » et
+        # « Don't Send » sur une seule ligne : le clic tombait sur « Send »). On clique le texte du message puis Échap,
+        # qui vaut « Don't Send ».
+        rapport = e.cherche(r"encountered a problem|Send Error Report|Don'?t\s*Send|Error Report", lignes)
+        if rapport:
+            texte = e.cherche(r"encountered a problem|sorry for the inconvenience|Please tell Microsoft", lignes) or rapport
+            if texte is rapport:
+                from .ocr import x_de
+                x = x_de(rapport, "Don") if re.search(r"Don'?t", rapport["t"]) else None
+                if x is not None:
+                    e.clic(x + 8, rapport["y"]); n += 1; fait = True
+            if not fait:
+                e.clic_texte(texte, dx=10)
+                e.touche("{ESC}")
+                n += 1; fait = True
+        else:
+            l = e.cherche(r"^OK$", lignes)
+            if l and e.cherche(r"VBoxTray|VbglR3|error|erreur", lignes):
+                e.clic_texte(l, dx=10); n += 1; fait = True
+        if not fait:
+            titre = e.cherche(r"Synaptics|encountered a problem|Box ?Tray|vbg.?R3", lignes)
+            if titre:                       # bouton illisible : la boîte d'erreur XP se ferme avec Échap
+                e.clic_texte(titre, dx=10)
+                e.touche("{ESC}")
+                fait = True
+        if not fait:
+            break
+        time.sleep(1.5)
+        lignes = None
+    return n
+
+
+def lancer_ecm(e, log):
+    _fermer_messages(e)
+    lignes = e.lire()
+    if e.cherche(r"Alientech|ECM Titanium 1\.", lignes) and e.cherche(r"Parcourez", lignes):
+        return
+    log("ECM : lancement d'ECM Titanium dans la VM…")
+    for essai in range(3):
+        icone = e.cherche(r"S\w?ortcut", lignes) or e.cherche(r"^\W*Titanium\W*$", lignes)
+        if not icone:
+            raise EtapeRatee("raccourci ECM Titanium introuvable sur le bureau de la VM")
+        dy = 25 if re.search(r"ortcut", icone["t"], re.I) else 35
+        e.clic(icone["x"] + 20, icone["y"] - dy)          # premier clic : la VM prend la souris
+        e.clic(icone["x"] + 20, icone["y"] - dy, double=True)
+        if e.attendre(r"Parcourez|Alientech|Fichier d.ORIGINE", 90):
+            return
+        _fermer_messages(e)
+        lignes = e.lire()
+    raise EtapeRatee("ECM Titanium ne s'est pas ouvert")
+
+
+# ---------------------------------------------------------------- lecture d'un fichier
+TITRE = re.compile(r"(?:Editer|Éditer|diter)\s+table\s*:?\s*(.+?)\s*-\s*Valeurs", re.I)
+ADR = re.compile(r"Adr\.?\s*0x\s*([0-9A-Fa-fOo]{4,7})", re.I)
+TAILLE = re.compile(r"Taille\s*(\d+)\s*[xX×]\s*(\d+)")
+FACT = re.compile(r"K\s*=\s*([\d.,]+)")
+ITEM = re.compile(r"^(.{3,80}?)\s*\((\d+)\)\s*$")
+
+
+def _lire_cartes(e, log, prog=None):
+    """Ouvre chaque carte de « Cartos disponibles » et lit nom / adresse / taille / facteur."""
+    vus, cartes, vides = set(), [], 0
+    groupe = ""
+    for tour in range(60):
+        lignes = e.lire()
+        zone = e.cherche(r"Cartos disponibles", lignes)
+        if not zone:
+            break
+        items = [l for l in lignes if l["x"] > zone["x"] - 20 and l["y"] > zone["y"] + 8 and ITEM.match(l["t"].strip())]
+        nouveaux = [l for l in items if l["t"].strip() not in vus]
+        if not nouveaux:
+            vides += 1
+            if vides >= 2:
+                break
+        else:
+            vides = 0
+        for l in nouveaux:
+            vus.add(l["t"].strip())
+            e.clic_texte(l, dx=20, double=True)
+            ed = e.attendre(r"table\s*:", 12)
+            if not ed:
+                continue
+            ecran = e.lire()
+            txt = " ".join(x["t"] for x in ecran)
+            m_t, m_a = TITRE.search(txt), ADR.search(txt)
+            m_s, m_k = TAILLE.search(txt), FACT.search(txt)
+            if m_a:
+                a = int(m_a.group(1).translate(str.maketrans("Oo", "00")), 16)
+                cartes.append({"adresse": a, "nom": (m_t.group(1) if m_t else ITEM.match(l["t"].strip()).group(1)).strip(),
+                               "nx": int(m_s.group(1)) if m_s else 0, "ny": int(m_s.group(2)) if m_s else 0,
+                               "facteur": float(m_k.group(1).replace(",", ".")) if m_k else 1.0})
+                if prog:
+                    prog(len(cartes), f"ECM : {cartes[-1]['nom']} @ 0x{a:X}")
+            # fermeture de la carte : Alt+F4 (la VM a le clavier ; la fenêtre d'édition est au premier plan)
+            e.touche("%{F4}")
+            if not e.attendre(r"table\s*:", 6, absent=True):
+                e.touche("%{F4}")
+                e.attendre(r"table\s*:", 6, absent=True)
+            if not e.cherche(r"Cartos disponibles"):
+                raise EtapeRatee("ECM s'est fermé pendant la lecture des cartes")
+        # faire défiler la liste : on sélectionne le dernier élément puis flèche bas
+        if items:
+            e.clic_texte(items[-1], dx=20)
+            e.touche("{DOWN}" * 12)
+    log(f"ECM : {len(cartes)} cartes lues")
+    return cartes
+
+
+def analyser(chemin, log=print, prog=None, ind=None):
+    """Pilote ECM Titanium pour un fichier. Renvoie la liste des cartes ECM [{adresse, nom, nx, ny, facteur}] ou []."""
+    ECHANGE.mkdir(parents=True, exist_ok=True)
+    for f in list(ECHANGE.glob("mg_*")) + list(ECHANGE.glob("carto*")):
+        try:
+            f.unlink()
+        except OSError:
+            pass
+    nom = "carto.bin"          # nom court et fixe : facile à lire à l'écran dans la VM
+    shutil.copy2(chemin, ECHANGE / nom)
+    e = demarrer_vnc(log) or demarrer_vm(log)
+    try:
+        return _analyser(e, nom, log, prog, ind)
+    finally:
+        if getattr(e, "vnc", False):
+            e.fermer()
+        else:
+            try:
+                from pywinauto import keyboard
+                keyboard.send_keys("{VK_CONTROL down}{VK_MENU down}{VK_MENU up}{VK_CONTROL up}")   # Ctrl+Alt : la VM rend la main
+            except Exception:  # noqa
+                pass
+        try:
+            fermer_vm(log)
+        except Exception as ex:  # noqa  la fermeture ne doit jamais faire échouer la reconnaissance
+            log(f"ECM : mise en veille de la VM impossible ({type(ex).__name__})")
+        for f in list(ECHANGE.glob("mg_*")) + list(ECHANGE.glob("carto*")):
+            try:
+                f.unlink()
+            except OSError:
+                pass
+
+
+OUI = r"^\W*(Yes|Oui)\W*$"
+
+
+def _etat(e, lignes):
+    """Où en est l'écran de la VM ? (lu, jamais supposé)"""
+    t = " | ".join(l["t"] for l in lignes)
+    if re.search(r"Synaptics|encountered a problem|Box ?Tray|vbg.?R3|Send Error Report", t, re.I) or \
+            any(re.fullmatch(r"\W*Error Reporting\W*", l["t"].strip(), re.I) for l in lignes):
+        return "erreur_xp"
+    if re.search(r"(?:É|E|)diter table|table\s*:", t):
+        return "editeur"
+    if re.search(r"effac[ée]es|continuez", t):
+        return "msg_effacer"
+    if re.search(r"d[ée]j[àa] enregistr", t):
+        return "msg_deja"
+    if re.search(r"Parcourir Base", t):
+        return "parcourir_bdd"
+    if re.search(r"Recherche Driver", t):
+        return "recherche_driver"
+    # « Look in » n'existe que dans la boîte d'ouverture ; l'OCR lit parfois mal « Files of type » / « Cancel »
+    if re.search(r"Look in|Regarder dans", t) or (
+            re.search(r"S[ée]lection EPROM|File\s?name\s*:|Nom du fichier\s*:", t) and
+            re.search(r"Files?\s*[oa][fl]\s*\w{0,5}pe|Type de fichiers|Cancel|Annuler|My Recent", t)):
+        return "dialogue_fichier"
+    if re.search(r"File and Folder Tasks|Other Places|Autres emplacements|T[âa]ches de gestion", t, re.I):
+        return "explorateur"                 # une fenêtre de dossier XP (ex. « Ecm titanium 1.61 ») cache ECM
+    if re.search(r"Alientech|ECM Titanium 1\.", t):
+        return "principal"
+    if any(re.fullmatch(r"\W*(start|d[ée]marrer)\W*", l["t"].strip(), re.I) for l in lignes) or \
+            re.search(r"Recycle|Corbeille|S\w?ortcut", t, re.I):
+        return "bureau"
+    if re.search(r"Windows\s?XP|Copyright|Bienvenue|Welcome|Loading your|Chargement", t, re.I):
+        return "demarrage"
+    return "inconnu"
+
+
+CHEMIN_VM = r"Z:\MapGab\carto.bin"
+
+
+def _presse_papiers(texte):
+    try:
+        import win32clipboard
+        win32clipboard.OpenClipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+            win32clipboard.SetClipboardText(texte, win32clipboard.CF_UNICODETEXT)
+        finally:
+            win32clipboard.CloseClipboard()
+        return True
+    except Exception:  # noqa
+        import subprocess
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-Command", f"Set-Clipboard -Value '{texte}'"], timeout=20,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            return True
+        except Exception:  # noqa
+            return False
+
+
+# Codes de touches d'un clavier US (jeu 1) : la VM est en QWERTY US alors que le PC est en AZERTY. En envoyant les
+# codes physiques des touches US, le texte arrive juste dans la VM, sans souris ni presse-papiers.
+_SC_US = {**{c: v for c, v in zip("1234567890", range(0x02, 0x0C))},
+          **dict(zip("qwertyuiop", range(0x10, 0x1A))), **dict(zip("asdfghjkl", range(0x1E, 0x27))),
+          **dict(zip("zxcvbnm", range(0x2C, 0x33))),
+          ".": 0x34, "\\": 0x2B, " ": 0x39, "-": 0x0C, "/": 0x35, ";": 0x27, ",": 0x33, "'": 0x28}
+_SC_US_MAJ = {":": 0x27, "_": 0x0C, "?": 0x35, "!": 0x02, "(": 0x0A, ")": 0x0B, "\"": 0x28}
+
+
+def _taper_us(texte):
+    import ctypes
+    from ctypes import wintypes
+    ULONG_PTR = ctypes.c_size_t
+
+    class KEYBDINPUT(ctypes.Structure):
+        _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
+                    ("time", wintypes.DWORD), ("dwExtraInfo", ULONG_PTR)]
+
+    class MOUSEINPUT(ctypes.Structure):
+        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
+                    ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ULONG_PTR)]
+
+    class _U(ctypes.Union):
+        _fields_ = [("ki", KEYBDINPUT), ("mi", MOUSEINPUT)]
+
+    class INPUT(ctypes.Structure):
+        _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+
+    SCAN, UP = 0x0008, 0x0002
+
+    def touche(sc, haut):
+        i = INPUT(type=1)
+        i.u.ki = KEYBDINPUT(0, sc, SCAN | (UP if haut else 0), 0, 0)
+        ctypes.windll.user32.SendInput(1, ctypes.byref(i), ctypes.sizeof(INPUT))
+        time.sleep(0.03)
+
+    for ch in texte:
+        maj = ch.isupper() or ch in _SC_US_MAJ
+        sc = _SC_US_MAJ.get(ch) or _SC_US.get(ch.lower())
+        if not sc:
+            continue
+        if maj:
+            touche(0x2A, False)
+        touche(sc, False); touche(sc, True)
+        if maj:
+            touche(0x2A, True)
+        time.sleep(0.04)
+
+
+def _taper_chemin(e, lignes, forcer=False):
+    """Tape le chemin de carto.bin dans « File name » au clavier (Alt+N place le curseur dans le champ), vérifie
+    à l'écran puis Entrée. Aucun clic : les clics de la VM peuvent arriver décalés (pilote souris des VMware Tools)."""
+    lab = e.cherche(r"File name|Nom du fichier\s*:", lignes)
+    _taper_chemin.essais = getattr(_taper_chemin, "essais", 0) + 1
+    z_ok = _taper_chemin.essais % 2 == 1
+    chemin = CHEMIN_VM if z_ok else r"\\vmware-host\Shared Folders\MapGab\carto.bin"
+    e.touche("%n")
+    time.sleep(0.4)
+    e.touche("{END}+{HOME}{DELETE}")
+    e.dans_vm()
+    e.taper(chemin) if getattr(e, "vnc", False) else _taper_us(chemin)
+    time.sleep(1.2)
+    relu = e.lire()
+    y = lab["y"] if lab else None
+    champ = [l for l in relu if (y is None or abs(l["y"] - y) < 14) and
+             re.search(r"M\w*G\w*\W+[cd]\W?[ao]rt\w?\W*\.?\s?b\w*n", l["t"].strip(), re.I)]
+    if not champ and not forcer:
+        e.touche("{END}+{HOME}{DELETE}")
+        return False
+    e.touche("{ENTER}")
+    time.sleep(3)
+    return True
+
+
+def _coller_chemin(e, lignes):
+    """Colle Z:\\MapGab\\carto.bin dans « File name » (le presse-papiers de Windows est partagé avec la VM)
+    puis Entrée. Évite toute navigation dans les dossiers. Renvoie True si le chemin est bien apparu."""
+    lab = e.cherche(r"File name|Nom du fichier\s*:", lignes)
+    if not lab:
+        return False
+    typ = e.cherche(r"[TtF][ao]u?s les fichiers|All [Ff]iles|Files of type|Type de fichiers", lignes)
+    combo = next((l for l in lignes if re.search(r"[TtF][ao]u?s les fichiers|All [Ff]iles", l["t"])), None)
+    x = (combo["x"] + 40) if combo else (lab["x"] + (e.rect()[2] // 12))
+    # Nom seul seulement si « Look in » (même ligne) montre le dossier MapGab — pas une autre fenêtre « MapGab »
+    # ouverte derrière. Sinon chemin complet : Z:\MapGab (VMware Tools installées) ou chemin réseau, en alternance.
+    look = e.cherche(r"Look in|Regarder dans", lignes)
+    dans_mapgab = bool(look) and any(abs(l["y"] - look["y"]) < 10 and l["x"] > look["x"] and
+                                     re.search(r"^\W*Map\s?Gab\W*$", l["t"]) for l in lignes)
+    z_ok = any(re.search(r"vmware.?h\w*st.{0,6}\(?\s?Z", l["t"], re.I) for l in lignes)
+    _coller_chemin.essais = getattr(_coller_chemin, "essais", 0) + 1
+    if dans_mapgab and _coller_chemin.essais % 3 == 1:
+        chemin = "carto.bin"
+    elif z_ok and _coller_chemin.essais % 2 == 1:
+        chemin = CHEMIN_VM
+    else:
+        chemin = r"\\vmware-host\Shared Folders\MapGab\carto.bin"
+    if not _presse_papiers(chemin):
+        return False
+    e.clic(x, lab["y"])
+    e.clic(x, lab["y"])
+    e.touche("{END}+{HOME}{DELETE}")           # vide le champ (Ctrl+A ne sélectionne rien sous Windows XP)
+    e.touche("^v")
+    time.sleep(1.2)
+    relu = e.lire()
+    # le champ doit contenir le chemin seul (pas « carto.binZ:\… » collé derrière un ancien texte)
+    champ = [l for l in relu if abs(l["y"] - lab["y"]) < 14 and
+             re.search(r"^\W*((Z\W{1,3}|\W{0,2}v\w*.{0,30})M\w*G\w*\W+)?[cd]\W?[ao]rt\w?\W*\.?\s?b\w*n\W*$", l["t"].strip(), re.I)]
+    if not champ:
+        e.touche("{END}+{HOME}{DELETE}")
+        return False
+    ok = e.cherche(r"^\W*(Open|Ouvrir)\W*$", relu, dernier=True)
+    e.clic_texte(ok, dx=5) if ok else e.touche("{ENTER}")
+    time.sleep(2)
+    return True
+
+
+def ecm_debug(e, nom):
+    if getattr(e, "vnc", False):
+        e.lire()
+        e.debug(nom)
+        return
+    try:
+        from .ocr import garder_debug
+        e.lire()
+        garder_debug(nom)
+    except Exception:  # noqa
+        pass
+
+
+def _carto_visible(e, lignes):
+    regard = e.cherche(r"Look in|Regarder dans", lignes)
+    y_liste = regard["y"] + 12 if regard else 0
+    lab = e.cherche(r"File name|Nom du fichier", lignes)
+    y_fin = lab["y"] - 8 if lab else 10 ** 6
+    return any(y_liste < l["y"] < y_fin and re.match(r"^\W*c\W?art\w?\W*(\.?\s?b\w*n)?\W*$", l["t"].strip(), re.I)
+               for l in lignes)
+
+
+def _ouvrir_element(e, item, lignes, dx=10):
+    """Ouvre un dossier ou un fichier de la boîte : un clic pour le sélectionner, puis le bouton « Open ».
+    Un double-clic qui arrive trop lentement dans la VM devient « renommer » (le nom passe en édition) : on l'évite."""
+    e.clic_texte(item, dx=dx)
+    time.sleep(0.8)
+    ok = e.cherche(r"^\W*(Open|Ouvrir)\W*$", lignes, dernier=True)
+    if not ok:                     # « Open » mal lu : il est au-dessus de « Cancel », sur la ligne de « File name »
+        ca = e.cherche(r"^\W*(Cancel|Annuler)\W*$", lignes, dernier=True)
+        fn = e.cherche(r"File name|Nom du fichier\s*:", lignes)
+        if ca and fn:
+            ok = {"x": ca["x"], "y": fn["y"], "t": "Open"}
+    if ok:
+        e.clic_texte(ok, dx=5)
+    else:
+        e.touche("{ENTER}")
+    time.sleep(3)
+
+
+def _ouvrir_au_clavier(e, item, dans_liste, lignes):
+    """Ouvre un élément de la liste sans cliquer dessus (un clic sur un nom déjà sélectionné le met en « renommer ») :
+    clic dans le vide de la liste, puis Début, Bas × rang, Entrée. Ces touches ne dépendent pas du clavier de la VM."""
+    fn = e.cherche(r"File name|Nom du fichier\s*:", lignes)
+    y_max = fn["y"] - 12 if fn else 10 ** 6
+    ca = e.cherche(r"^\W*(Cancel|Annuler)\W*$", lignes, dernier=True)
+    x_max = ca["x"] if ca else 10 ** 6                      # pas les icônes du bureau à droite de la boîte
+    items = sorted((l for l in dans_liste if l["y"] < y_max and l["x"] < x_max), key=lambda l: l["y"])
+    rangs = []                                              # une entrée par ligne de la liste
+    for l in items:
+        if not rangs or abs(l["y"] - rangs[-1]["y"]) > 6:
+            rangs.append(l)
+    # rang d'après la position (l'OCR peut sauter des noms) : 1re ligne ~30 px sous « Look in », ~17 px par ligne
+    regard = e.cherche(r"Look in|Regarder dans", lignes)
+    pas = 17.0
+    ecarts = [b_["y"] - a_["y"] for a_, b_ in zip(rangs, rangs[1:]) if 10 <= b_["y"] - a_["y"] <= 24]
+    if ecarts:
+        pas = sorted(ecarts)[len(ecarts) // 2]
+    y0 = (regard["y"] + 30) if regard else rangs[0]["y"]
+    rang = max(0, int(round((item["y"] - y0) / pas)))
+    vide = min(max(l["x"] for l in rangs) + 260, x_max - 40)   # à droite des noms : zone vide de la liste
+    e.clic(vide, item["y"])
+    time.sleep(0.6)
+    e.touche("{HOME}" + "{DOWN}" * rang + "{ENTER}")
+    time.sleep(3)
+    return True
+
+
+def _dans_dialogue(e, lignes, souche):
+    """Boîte d'ouverture de fichier, à la souris seulement : Poste de travail → Z: (dossiers partagés) → MapGab →
+    double-clic sur « carto ». Décide d'après le dossier affiché dans « Look in », pour ne jamais revenir en arrière."""
+    regard = e.cherche(r"Look in|Regarder dans", lignes)
+    if not regard:
+        return None
+    y_liste = regard["y"] + 12                              # tout ce qui est sous « Look in » = la liste
+    x_liste = regard["x"] - 20                              # à droite du panneau de raccourcis (Desktop, My Computer…)
+    dans_liste = [l for l in lignes if l["y"] > y_liste and l["x"] >= x_liste]
+    ici = " ".join(l["t"] for l in lignes if abs(l["y"] - regard["y"]) < 10 and l["x"] > regard["x"])
+    f = next((l for l in dans_liste if re.match(r"^\W*[cd]\W?[ao]rt\w?\b", l["t"].strip(), re.I)), None)
+    if f:
+        _ouvrir_au_clavier(e, f, dans_liste, lignes) or _ouvrir_element(e, f, lignes, dx=8)
+        return "fichier"
+    mapgab = r"(M\w{0,2}p\s?|^\W*\w?\s?)G[ae]b\W*$"     # « MapGab », ou « a Gab » quand le nom est surligné
+    if re.search(mapgab, ici, re.I):                        # dans MapGab mais carto.bin pas lu : on tapera le nom
+        return None
+    if re.search(r"Shared|vmware|\(Z", ici, re.I):           # dans Z: → ouvrir MapGab
+        c = e.cherche(mapgab, dans_liste)
+        if c:
+            _ouvrir_au_clavier(e, c, dans_liste, lignes) or _ouvrir_element(e, c, lignes, dx=15)
+            return "dossier"
+        return "dossier"                                    # liste pas encore affichée : on relit
+    c = e.cherche(r"Shared F\w*ders|vmware.?h\w*st|\(Z\s*:?\s*\)", dans_liste)
+    if c:
+        _ouvrir_au_clavier(e, c, dans_liste, lignes) or _ouvrir_element(e, c, lignes, dx=15)
+        return "dossier"
+    if re.search(r"My Computer|Poste de travail", ici, re.I):
+        return None                                         # Z: absent du poste de travail : on laisse le collage
+    pc = [l for l in lignes if re.search(r"My Computer|Poste de travail", l["t"])]
+    if pc:
+        e.clic_texte(min(pc, key=lambda l: l["x"]), dx=10); time.sleep(4); return "poste"
+    return None
+
+
+def _parcourez(e, lignes, essai=0):
+    """Position du bouton « Parcourez » du fichier d'origine. Lu à l'écran si possible ; sinon déduit de deux
+    repères toujours lisibles (« Nom du fichier » et le bouton « Ouvrir » de la base de données), qui donnent
+    l'échelle de l'affichage quelle que soit la taille de la fenêtre de la VM."""
+    pz = e.cherche(r"Parcour", lignes)
+    if pz:
+        return pz["x"] + 12, pz["y"]
+    labs = sorted([l for l in lignes if re.search(r"N[ao]m du [Ff]ichier", l["t"])], key=lambda l: l["y"])
+    ouvs = sorted([{**l, "x": __import__("mapgab.ocr", fromlist=["x_de"]).x_de(l, "Ouvrir")}
+                   for l in lignes if re.search(r"Ouvrir", l["t"])], key=lambda l: l["y"])
+    if not labs or not ouvs:
+        return None
+    lab, ouv = labs[0], ouvs[0]
+    decal = (0, -35, 35, -70, 70)[essai % 5]
+    return int(lab["x"] + 1.88 * (ouv["x"] - lab["x"]) + decal), lab["y"]
+
+
+MARQUES = [(r"alfa", "ALFA ROMEO"), (r"lancia", "LANCIA"), (r"fiat", "FIAT"), (r"abarth", "ABARTH"),
+           (r"\bvw\b|volkswagen|golf|polo|passat|touran|tiguan", "VOLKSWAGEN"), (r"audi", "AUDI"),
+           (r"seat", "SEAT"), (r"skoda", "SKODA"), (r"bmw", "BMW"), (r"mercedes", "MERCEDES"), (r"peugeot", "PEUGEOT"),
+           (r"citro", "CITROEN"), (r"renault", "RENAULT"), (r"opel", "OPEL"), (r"ford", "FORD")]
+
+
+def indices(profil_nom="", famille="", cylindree=None, puissance=None):
+    """Ce que MapGab sait du véhicule, pour la recherche manuelle d'ECM (Marque / Modèle) et le choix du driver."""
+    t = profil_nom or ""
+    marque = next((m for r_, m in MARQUES if re.search(r_, t, re.I)), None)
+    modele = None
+    m = re.search(r"\b(?:alfa(?:\s*romeo)?|lancia|fiat|vw|volkswagen|audi|seat|skoda|bmw|peugeot|citro\w*|renault|opel|ford)"
+                  r"\s+([A-Za-z0-9]+)", t, re.I)
+    if m:
+        modele = m.group(1).upper()
+    elif re.search(r"golf|polo|passat|delta", t, re.I):
+        modele = re.search(r"golf|polo|passat|delta", t, re.I).group().upper()
+    if not famille:
+        f = re.search(r"(EDC1[67]\w*|MED\w+|ME7\.\w+|SID\w+|PCR\w+|MJD\w+|DCM\w+)", t, re.I)
+        famille = f.group(1) if f else ""
+    if not puissance:
+        pw = re.search(r"(\d{2,3})\s*(?:ch|cv|hp)\b", t, re.I)
+        puissance = int(pw.group(1)) if pw else None
+    cyl = int(round(cylindree / 100.0) * 100) if cylindree else None
+    return {"marque": marque, "modele": modele, "famille": (famille or "").upper(), "cylindree": cyl,
+            "puissance": puissance}
+
+
+def _coche(ligne, e=None):
+    """La case à gauche du texte est-elle cochée ? (pixels sombres ou verts dans la case)"""
+    if getattr(e, "vnc", False):
+        return e.pixel_coche(int(ligne["x"]) - 12, int(ligne["y"])) >= 6
+    try:
+        from PIL import ImageGrab
+        x, y = int(ligne["x"]) - 12, int(ligne["y"])
+        im = ImageGrab.grab(bbox=(x - 5, y - 5, x + 5, y + 5)).convert("RGB")
+        fonces = sum(1 for p in im.getdata() if sum(p) < 330 or (p[1] > p[0] + 40 and p[1] > p[2] + 40))
+        return fonces >= 6
+    except Exception:  # noqa
+        return False
+
+
+ALIAS_MARQUE = {"VOLKSWAGEN": ["VOLKSWAGEN", "VW"], "MERCEDES": ["MERCEDES", "MERCEDES-BENZ", "MERCEDES BENZ"],
+                "CITROEN": ["CITROEN", "CITROËN"], "ALFA ROMEO": ["ALFA ROMEO", "ALFA"]}
+
+
+def _choisir_liste(e, label, valeurs, log, prefixe=False):
+    """Combo à droite du libellé : on l'ouvre, on lit la liste, on clique la valeur (exacte ; sinon, si prefixe,
+    la seule option qui commence par elle, ex. « GOLF » → « GOLF VI »). Rien de sûr : on referme sans choisir."""
+    lignes = e.lire()
+    lab = e.cherche(label, lignes)
+    if not lab:
+        return False
+    e.clic(lab["x"] + 150, lab["y"])
+    time.sleep(1.2)
+    lignes = [l for l in e.lire() if l["y"] > lab["y"] + 6 and l["x"] > lab["x"] + 40]
+    opt = None
+    for v in valeurs:
+        opt = next((l for l in lignes if re.fullmatch(r"\W*" + re.escape(v) + r"\W*", l["t"].strip(), re.I)), None)
+        if opt:
+            break
+    if not opt and prefixe:
+        cand = [l for v in valeurs for l in lignes if re.match(r"\W*" + re.escape(v) + r"\b", l["t"].strip(), re.I)]
+        opt = cand[0] if len(cand) == 1 else None
+    if not opt:
+        e.touche("{ESC}")
+        log(f"ECM : « {valeurs[0]} » pas trouvé dans la liste ({label.strip('^$W*').replace(chr(92), '')})")
+        return False
+    e.clic_texte(opt, dx=8)
+    time.sleep(0.8)
+    return True
+
+
+RANG_DRIVER = re.compile(r"^\W*([A-Z]\d{3}[_\-]?\w{3,4})\b")
+
+
+def _bons(rangs, ind):
+    fam = re.sub(r"\W", "", (ind or {}).get("famille") or "").upper()
+    return [l for l in rangs if not fam or fam in re.sub(r"\W", "", l["t"].upper())]
+
+
+def _lancer_recherche(e, log, ind, rapide):
+    """« Lancer la recherche » avec ou sans « Rechercher entre les drivers déjà disponibles ». La recherche dans
+    toute la base est longue : au-delà de 2 min, « Abandonner recherche » et on garde ce qui est déjà listé."""
+    lignes = e.lire()
+    dispo = e.cherche(r"Rechercher entre les drivers", lignes)
+    if dispo and _coche(dispo, e) != rapide:
+        e.clic(dispo["x"] - 12, dispo["y"])
+        time.sleep(0.8)
+    lanc = e.cherche(r"Lancer la recherche", e.lire())
+    if not lanc:
+        log("ECM : bouton « Lancer la recherche » introuvable")
+        return []
+    e.clic_texte(lanc, dx=20)
+    quoi = "parmi les drivers déjà sur le PC" if rapide else "dans toute la base d'ECM (2 min au plus)"
+    log(f"ECM : recherche {ind['marque']} {ind.get('modele') or ''} {quoi}…")
+    t0, rangs, dernier_msg = time.time(), [], 0
+    limite = 45 if rapide else 120
+    while time.time() - t0 < limite:
+        time.sleep(2)
+        lignes = e.lire()
+        rangs = [l for l in lignes if RANG_DRIVER.match(l["t"].strip()) and re.search(r"[A-Z]{3,}", l["t"][6:])]
+        abandon = e.cherche(r"Abandonner", lignes)
+        en_cours = re.search(r"en cours", " ".join(l["t"] for l in lignes))
+        if rangs and not en_cours and time.time() - t0 > 4:
+            break
+        if time.time() - dernier_msg > 20:
+            dernier_msg = time.time()
+            log(f"ECM : recherche en cours, {len(rangs)} driver(s) listé(s), {int(time.time() - t0)} s")
+    else:
+        ab = e.cherche(r"Abandonner", e.lire())
+        if ab:
+            e.clic_texte(ab, dx=10)
+            time.sleep(2)
+            log("ECM : recherche trop longue, arrêtée : on garde les drivers déjà listés")
+        rangs = [l for l in e.lire() if RANG_DRIVER.match(l["t"].strip()) and re.search(r"[A-Z]{3,}", l["t"][6:])]
+    log(f"ECM : {len(rangs)} driver(s) trouvé(s), dont {len(_bons(rangs, ind))} de la même famille")
+    return rangs
+
+
+def _recherche_manuelle(e, ind, log):
+    """« Aucun driver compatible » : recherche par Marque / Modèle (comme on le ferait à la main), puis choix du
+    driver le plus proche (même famille de calculateur, même cylindrée, même puissance). Renvoie son nom ou None."""
+    if not ind or not ind.get("marque"):
+        log("ECM : marque du véhicule inconnue, pas de recherche manuelle")
+        return None
+    lignes = e.lire()
+    ok = e.cherche(r"^\W*OK\W*$", lignes)           # message « aucun driver » éventuel
+    if ok:
+        e.clic_texte(ok, dx=5)
+        time.sleep(1)
+        lignes = e.lire()
+    rm = e.cherche(r"Recherche manuelle", lignes)
+    if not rm:
+        log("ECM : case « Recherche manuelle » introuvable")
+        return None
+    if not _coche(rm, e):
+        e.clic(rm["x"] - 12, rm["y"])
+        time.sleep(1)
+    onglet = e.cherche(r"Fabricant et Mod", e.lire())
+    if onglet:
+        e.clic_texte(onglet, dx=10)
+        time.sleep(0.6)
+    if not _choisir_liste(e, r"^\W*Marque\W*$", ALIAS_MARQUE.get(ind["marque"], [ind["marque"]]), log):
+        return None
+    if ind.get("modele"):                       # modèle introuvable : on cherche sur toute la marque
+        _choisir_liste(e, r"^\W*Mod[èe]le\W*$", [ind["modele"]], log, prefixe=True)
+    rangs = _lancer_recherche(e, log, ind, rapide=True)          # 1) drivers déjà sur le PC : quelques secondes
+    if not _bons(rangs, ind):
+        rangs = _lancer_recherche(e, log, ind, rapide=False) or rangs   # 2) toute la base d'ECM, 2 min au plus
+    if not rangs:
+        log("ECM : la recherche manuelle ne donne aucun driver")
+        return None
+    fam = re.sub(r"\W", "", ind.get("famille") or "").upper()
+    cyl, pw = ind.get("cylindree"), ind.get("puissance")
+
+    def score(l):
+        t = re.sub(r"\s+", " ", l["t"].upper())
+        sc = 0
+        if fam and fam in re.sub(r"\W", "", t):
+            sc += 6
+        if cyl and str(cyl) in t:
+            sc += 3
+        if pw and re.search(rf"\b{pw}\s*C[VH]", t):
+            sc += 3
+        if ind.get("modele") and re.search(rf"\b{re.escape(ind['modele'])}\b", t):
+            sc += 1
+        return sc
+    best = max(rangs, key=score)
+    if score(best) < 6 and fam:
+        log(f"ECM : aucun driver {ind.get('famille')} dans les {len(rangs)} résultats : pas de driver voisin")
+        return None
+    nom = RANG_DRIVER.match(best["t"].strip()).group(1)
+    e.clic_texte(best, dx=6)
+    time.sleep(0.8)
+    acc = e.cherche(r"Accepter driver", e.lire())
+    if not acc:
+        log("ECM : bouton « Accepter driver » introuvable")
+        return None
+    e.clic_texte(acc, dx=10)
+    log(f"ECM : driver voisin {nom} choisi ({best['t'].strip()[:90]}). Logiciel différent : adresses à vérifier")
+    time.sleep(3)
+    return nom
+
+
+def _analyser(e, nom, log, prog, ind=None):
+    """Automate : lit l'écran, reconnaît l'état d'ECM et fait l'action suivante, jusqu'à la liste des cartes.
+    Quel que soit l'état de départ (bureau, erreur XP, boîte de dialogue restée ouverte, carte ouverte…)."""
+    e.fen.set_focus()
+    souche = Path(nom).stem.lower()
+    choisi, accepte, demande_parcourez, essais_lancement, inconnus = False, False, 0, 0, 0
+    essais_coller, sans_icone, boucles_dialogue, essais_taper = 0, 0, 0, 0
+    manuelle, voisin = False, None             # recherche manuelle par marque / modèle, driver voisin choisi
+    vide_depuis, relances = None, 0          # fenêtre principale revenue sans fichier chargé : on relance, pas d'attente sans fin
+    debut = time.time()
+    while time.time() - debut < 540:
+        lignes = e.lire()
+        etat = _etat(e, lignes)
+        inconnus = inconnus + 1 if etat == "inconnu" else 0
+        if inconnus and inconnus % 15 == 0:      # écran non reconnu depuis un moment : on réveille la VM
+            x, y, w, h = e.rect()
+            e.clic(x + w // 2, y + h // 2)
+            e.touche("{ESC}")
+        if etat == "erreur_xp":
+            _fermer_messages(e, lignes)
+        elif etat == "editeur":
+            e.touche("%{F4}")
+        elif etat == "msg_effacer":
+            oui = e.cherche(OUI, lignes)
+            e.clic_texte(oui, dx=5) if oui else e.touche("{ENTER}")
+        elif etat == "msg_deja":                 # original déjà connu d'ECM : on parcourt sa base
+            oui = e.cherche(OUI, lignes)
+            e.clic_texte(oui, dx=5) if oui else e.touche("{ENTER}")
+        elif etat == "parcourir_bdd":
+            rang = next((l for l in lignes if re.search(r"\d{4}-\d{2}-\d{2}", l["t"])), None)
+            if rang:
+                e.clic_texte(rang, dx=5)
+            acc = e.cherche(r"cepter fichier|Accepter", lignes)
+            if not acc:
+                raise EtapeRatee("bouton « Accepter fichier d'origine » introuvable")
+            e.clic_texte(acc, dx=10)
+            accepte = True
+        elif etat == "recherche_driver":
+            if not choisi:                      # fenêtre restée d'une autre utilisation (pas notre fichier) : on la ferme
+                so = e.cherche(r"^\W*Sortie\W*$", lignes)
+                e.clic_texte(so, dx=5) if so else e.touche("{ESC}")
+                time.sleep(2)
+                continue
+            if re.search(r"en cours", " ".join(l["t"] for l in lignes)):
+                log("ECM : recherche du driver dans la base d'ECM…")
+                if not e.attendre(r"Recherche dans la Base de Donn[ée]es en cours", 120, absent=True):
+                    ab = e.cherche(r"Abandonner", e.lire())
+                    if ab:
+                        e.clic_texte(ab, dx=10)
+                        log("ECM : recherche automatique trop longue (2 min), arrêtée")
+                continue
+            if accepte and voisin:              # message après « Accepter driver » (driver d'un autre logiciel) : Oui
+                oui = e.cherche(OUI, lignes) or e.cherche(r"^\W*OK\W*$", lignes)
+                if oui:
+                    e.clic_texte(oui, dx=5)
+                else:                           # ECM charge le driver : on attend sans recliquer
+                    time.sleep(2)
+                continue
+            if e.cherche(r"Aucun driver compatible", lignes) or (manuelle and not voisin):
+                if not manuelle:
+                    log("ECM : aucun driver compatible en recherche automatique, recherche par marque et modèle…")
+                    manuelle = True
+                    voisin = _recherche_manuelle(e, ind, log)
+                    if voisin:
+                        accepte = True
+                        continue
+                so = e.cherche(r"Sortie", lignes)
+                if so:
+                    e.clic_texte(so, dx=5)
+                log("ECM : aucun driver compatible pour ce fichier")
+                return []
+            rang = next((l for l in lignes if re.match(r"^[A-Z]\d{3,}", l["t"].strip())), None)
+            if rang:
+                e.clic_texte(rang, dx=5)
+            acc = e.cherche(r"Accepter driver", lignes)
+            if not acc:
+                raise EtapeRatee("bouton « Accepter driver » introuvable")
+            e.clic_texte(acc, dx=10)
+            accepte = True
+        elif etat == "dialogue_fichier":
+            if choisi:
+                # le fichier vient d'être choisi : on laisse à la boîte le temps de se fermer avant de conclure
+                if e.attendre(r"S[ée]lection EPROM|Look in|Regarder dans", 20, absent=True):
+                    continue
+                boucles_dialogue += 1
+                ecm_debug(e, f"ecm_dialogue_{boucles_dialogue}")
+                if boucles_dialogue >= 3:
+                    raise EtapeRatee("ECM n'accepte pas le fichier : la boîte « Sélection EPROM d'Origine » reste ouverte")
+                e.touche("{ENTER}")             # « Open » peut ne pas avoir été pris : on valide une fois
+                time.sleep(3)
+                if e.attendre(r"S[ée]lection EPROM|Look in|Regarder dans", 15, absent=True):
+                    continue
+                e.touche("{ESC}")                # Annuler au clavier (un clic décalé ne ferait que biper)
+                choisi = False
+            else:
+                # D'abord à la souris (Z: → MapGab → carto.bin) : fiable, sans clavier ni presse-papiers, dont la
+                # synchronisation avec la VM n'est pas garantie (un ancien « carto.bin » restait collé).
+                essais_taper += 1
+                if essais_taper <= 4 and _taper_chemin(e, lignes, forcer=essais_taper == 4):
+                    choisi = True
+                    log("ECM : chemin du fichier tapé dans ECM Titanium")
+                    continue
+                r = _dans_dialogue(e, lignes, souche)
+                if r == "fichier":
+                    choisi = True
+                    log("ECM : fichier chargé dans ECM Titanium")
+                elif r is None and essais_coller < 2 and (essais_coller := essais_coller + 1) and _coller_chemin(e, lignes):
+                    choisi = True
+                    log("ECM : fichier chargé dans ECM Titanium (chemin collé)")
+        elif etat == "principal":
+            charge = any(re.search(r"carto\.?bin", l["t"], re.I) for l in lignes)
+            items = [l for l in lignes if ITEM.match(l["t"].strip())]
+            if choisi and (charge or accepte) and items:
+                time.sleep(2)
+                cartes = _lire_cartes(e, log, prog)
+                for c in cartes:
+                    if voisin:
+                        c["voisin"] = voisin
+                return cartes
+            if choisi and charge and e.cherche(r"Aucun driver", lignes):
+                return []
+            if not choisi:
+                if demande_parcourez >= 8:
+                    raise EtapeRatee("la boîte d'ouverture de fichier d'ECM ne s'ouvre pas")
+                pos = _parcourez(e, lignes, demande_parcourez)
+                if pos:
+                    e.clic(*pos)
+                    demande_parcourez += 1
+                    # XP peut mettre près d'une minute à afficher la boîte (lecteur réseau Z:) : on ne reclique pas avant
+                    e.attendre(r"Look in|Regarder dans|S[ée]lection EPROM|effac[ée]es|continuez|Files of type", 75)
+            # fichier choisi mais rien de chargé (champ « Nom du fichier » vide, pas de recherche en cours) :
+            # la boîte s'est refermée sans prendre le fichier. Après 25 s on recommence par « Parcourez » (2 fois au plus).
+            if choisi and not charge and not accepte and not re.search(r"en cours|Recherche", " ".join(l["t"] for l in lignes)):
+                vide_depuis = vide_depuis or time.time()
+                if time.time() - vide_depuis > 25:
+                    relances += 1
+                    ecm_debug(e, f"ecm_non_charge_{relances}")
+                    if relances > 2:
+                        raise EtapeRatee("ECM n'a pas pris le fichier (boîte d'ouverture refermée sans fichier, 3 essais)")
+                    log(f"ECM : le fichier n'a pas été pris, nouvel essai ({relances}/2)…")
+                    choisi, essais_coller, boucles_dialogue, demande_parcourez, vide_depuis, essais_taper = False, 0, 0, 0, None, 0
+                    continue
+            else:
+                vide_depuis = None
+        elif etat == "explorateur":              # dossier ouvert par erreur : on le referme (Alt+F4 sur ce dossier)
+            ad = e.cherche(r"^\W*(Address|Adresse)\W*$", lignes) or e.cherche(r"Other Places|Autres emplacements", lignes)
+            if ad:
+                e.clic_texte(ad, dx=5)
+                time.sleep(0.5)
+                e.touche("%{F4}")
+                log("ECM : fenêtre de dossier refermée")
+                time.sleep(2)
+            continue
+        elif etat == "demarrage":                # Windows XP démarre ou reprend : on patiente
+            time.sleep(5)
+            continue
+        elif etat == "bureau":
+            # le raccourci « Shortcut to Titanium » (icône rouge), jamais le dossier « Ecm titanium 1.61 »
+            dossiers = [l for l in lignes if re.search(r"^\W*1[\.,]6\d", l["t"]) or re.search(r"titanium\s*1[\.,]6", l["t"], re.I)]
+            def pas_dossier(l):
+                return not any(abs(d["x"] - l["x"]) < 40 and 0 <= d["y"] - l["y"] < 30 for d in dossiers) and \
+                    not re.search(r"1[\.,]6\d", l["t"])
+            icone = e.cherche(r"S\w?ortcut", lignes) or e.cherche(r"^\W*Titanium\W*$", lignes) or \
+                e.cherche(r"^\W*Ecm\s?[Tt]itanium\W*$", [l for l in lignes if l["y"] < e.rect()[1] + e.rect()[3] * 0.9
+                                                          and pas_dossier(l)])
+            if not icone:                       # bureau encore en train de s'afficher : on attend
+                sans_icone += 1
+                if sans_icone > 40:
+                    raise EtapeRatee("raccourci ECM Titanium introuvable sur le bureau de la VM")
+                time.sleep(3)
+                continue
+            if essais_lancement >= 3:
+                raise EtapeRatee("ECM Titanium ne s'est pas ouvert")
+            essais_lancement += 1
+            log("ECM : lancement d'ECM Titanium dans la VM…")
+            dy = 25 if re.search(r"ortcut", icone["t"], re.I) else 35
+            e.clic(icone["x"] + 20, icone["y"] - dy)          # un clic pour sélectionner l'icône, puis Entrée
+            time.sleep(0.6)                                    # (un double-clic trop lent devient « renommer »)
+            e.touche("{ENTER}")
+            e.attendre(r"Alientech|Parcourez", 90)
+        time.sleep(1.5)
+    raise EtapeRatee("ECM ne répond pas comme prévu (9 min dépassées)")

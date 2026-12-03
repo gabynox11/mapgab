@@ -1,0 +1,43 @@
+MapGab — logiciel local de cartographie, diagnostic et logs (gratuit, hors ligne, < 10 Go)
+Usage strictement route fermée / circuit.
+
+INSTALLATION / MISE À JOUR
+ Double-clic sur installer.bat (Python + Ollama + modèle IA installés si absents), puis raccourci "MapGab" du bureau.
+
+ONGLETS
+ Fichier       : (si aucun A2L / DAMOS pour ce logiciel) transfert automatique de la définition d'un autre logiciel de la
+                 même famille appris en bibliothèque : cartes retrouvées même déplacées / recalibrées (~96 % justes sur
+                 logiciels proches ; chaque carte indique méthode + confiance).
+ Fichier       : ouvre / glisse un fichier calculateur : .bin .ori .mod .dat, Intel HEX (.hex, .h389…), Motorola S19.
+                 Glisse aussi une définition : A2L, DAMOS (.dam), TunerPro (.xdf), CSV → cartes nommées avec unités.
+ Cartes        : vue couleur, écart %, 3D, tableau, unités réelles ; modification par zone ;
+                 superposition des points de fonctionnement d'un log sur la carte.
+ Stage         : stage 1 / 2 automatiques puis banc virtuel (stage 3 / 4 = calibration au banc).
+ Banc virtuel  : ch / Nm avant-après, lambda, EGT, turbo, rail, injection + contrôles (étalonné EDC16).
+ Diagnostic    : (AlfaLog intégré) connexion vLinker / ELM327 par port COM (Bluetooth ou USB) :
+                 - OBD standard (toutes voitures) ou mode Fiat/Alfa/Lancia KWP2000 (EDC16C39 : 29 paramètres confirmés) ;
+                 - tableau de bord en direct + enregistrement des logs (dossier logs) ;
+                 - lecture des défauts avec fiche (causes, contrôles, gravité) et effacement ;
+                 - scan des modules K-line (moteur, ABS, airbag, boîte, xénon) : identification, défauts, effacement ;
+                 - puissance mesurée sur route à partir d'un tirage, comparée au banc virtuel ;
+                 - identification des cartes par log : MapGab retrouve les cartes qui reproduisent les consignes
+                   relevées (turbo, rampe, air, avance…), avec axes et échelles ; « Valider » les nomme et les apprend ;
+                 - logs : affichage, import des CSV AlfaLog / ObdLog / MultiECUScan ;
+                 - mode démo sans voiture.
+                 LECTURE SEULE : aucune écriture calculateur possible (garde intégrée).
+ Bibliothèque  : ajoute un disque / dossier. MapGab apprend seul : types de calculateur, noms et rôles des cartes
+                 (A2L, DAMOS, XDF, CSV, profils), modifications des paires ori / modifié. Base : bibliotheque\index.db.
+ Assistant     : IA locale (Ollama) qui pilote cartes, stage, banc, bibliothèque, diagnostic et logs.
+ Profil        : rôle des cartes + données moteur (puissance d'origine connue = banc calibré).
+
+NON PRIS EN CHARGE
+ - Projets WinOLS .ols / .kp (propriétaires) : exporte-les en A2L ou CSV depuis WinOLS.
+ - Drivers ECM Titanium (chiffrés).
+ - Lecture / écriture de la mémoire du calculateur (flash) : impossible avec un ELM327 / vLinker ;
+   fais la lecture avec ton outil (MPPS, Autocom…) puis ouvre le fichier dans MapGab.
+ - Suppression FAP / EGR / AdBlue.
+
+SÉCURITÉ
+ - L'original n'est jamais modifié ; "Enregistrer" crée un nouveau fichier daté + journal .json.
+ - CHECKSUM NON CORRIGÉ : passe toujours le fichier dans WinOLS / ECM Titanium avant écriture.
+ - Banc virtuel = estimation (±10 %) à confirmer par des logs.

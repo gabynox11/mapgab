@@ -1,0 +1,6 @@
+"""MapGab — outil local d'analyse et calibration de fichiers calculateur."""
+from pathlib import Path as _P
+
+# Version portable (clé USB) : présence du fichier PORTABLE à la racine. Rien n'est installé sur l'ordinateur
+# hôte (pas de Tesseract, pas de voix, pas de VM WinOLS / ECM ni de sauvegarde).
+PORTABLE = (_P(__file__).resolve().parent.parent / "PORTABLE").exists()

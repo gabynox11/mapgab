@@ -1,0 +1,2950 @@
+{
+ "_source": "Dérivé d'OpenRemap (MIT, github.com/v-arapidis/openremap-core) : constantes d'identification de chaque famille (manufacturers/**). 'ascii' = chaîne/regex ASCII, 'hex' = octets bruts, 'regex' = expression régulière.",
+ "familles": {
+  "bosch/edc1": {
+   "_doc": "Bosch EDC1 / EDC2 ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch EDC1 and EDC2 families:\n  EDC1  — Early Bosch diesel ECUs, Audi 80 / A6 TDI (1990–1995)\n            e.g. 8A0907401A, 4A0907401E/P, 028906021D\n  EDC2  — Transitional generation sharing the same binary layout (1995–1997)\n            e.g. 028906021E/AP/AQ/DQ, 021906028AP/AQ\n\nThese are Intel MCS-96-based ECUs. They are the generation *before* EDC15\nand use a completely different binary layout. Files are tiny — 32KB or 64KB —\nand carry their entire ident record in a fixed ASCII region in the final 256\nbytes of the ROM.\n\nBinary sizes:\n  0x8000  (32KB) — early EDC1 era, e.g. 8A0907401A, 4A0907401E\n  0x10000 (64KB) — later EDC1/EDC2 era, e.g. 028906021D/E/AP/AQ/DQ\n\nIdent record structure:\n\n  The record is stored starting at absolute offset 0x7FD9 in every sample,\n  regardless of file size. The field separator is 0xFF (ÿ) in all\n  observed binaries. A typical ident record looks like:\n\n      0x7fd9: 0281001198ÿ2287358770ÿA50AM000   ÿ37\n\n  This method searches the 256-byte window at that fixed offset for:\n  Fields:\n    [0] HW number  — '0281' + 6 digits  (10 digits total)\n    [1] SW version — '2287'/'2",
+   "SUPPORTED_SIZES": [
+    32768,
+    65536
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "TSW"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "M5."
+    },
+    {
+     "ascii": "M3.8"
+    },
+    {
+     "ascii": "MOTR"
+    }
+   ],
+   "IDENT_OFFSET": 32720,
+   "IDENT_PATTERN": {
+    "ascii": "(0281\\d{6})[\\xff.\\s]((?:1037|2287|2537)\\d{6,8})"
+   }
+  },
+  "bosch/edc15": {
+   "_doc": "Bosch EDC15 ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch EDC15 family:\n  EDC15C2   — early diesel common-rail, Alfa Romeo / Fiat / Lancia (1997–2001)\n  EDC15C3   — Volvo 5-cylinder diesel (D5 2.4D), 2001–2004\n  EDC15C5   — mid-generation, VW/Audi/Seat/Skoda 1.9 TDI (1999–2004)\n  EDC15C7   — VAG and PSA diesel common-rail (2000–2004)\n  EDC15M    — petrol DI variant (rare)\n  EDC15VM+  — Renault / PSA applications\n\nEDC15 is a generation before EDC16 and EDC17. Five binary formats exist:\n\n  FORMAT A — newer EDC15 (EDC15C5, EDC15C7):\n    - TSW string at 0x8000: 'TSW Vx.xx DDMMYY NNNN Cx/ESB/G40'\n    - HW number plain ASCII '0281xxxxxx' in last 256KB surrounded by 0xC3\n    - SW version plain ASCII '1037xxxxxx' in last 256KB surrounded by 0xC3\n    - Fill byte: 0xC3\n\n  FORMAT B — older EDC15 (EDC15C2, some Alfa/Fiat bins):\n    - No TSW string\n    - SW version '1037xxxxxx' embedded in an ident block around 0x50000\n    - HW number not stored as plain ASCII — only SW is extractable\n    - Fill byte: 0xC3 (still present, >5% of file)\n    - Detection: 0xC3 fill ratio > 5% AND 1037\\d{6,10} present\n                 AND no modern Bosch exclusion signatures\n\n  FORMAT C —",
+   "PATTERNS": {
+    "hardware_number": {
+     "ascii": "0281\\d{6}"
+    },
+    "software_version": {
+     "ascii": "1037\\d{6,10}"
+    },
+    "alpha_sw_code": {
+     "ascii": "(EB[A-Z]{2,4}\\d{3})"
+    },
+    "tsw_string": {
+     "ascii": "TSW V\\d+\\.\\d+[\\s\\x00]+\\d{6}[\\s\\x00]+\\d{3,4}[\\s\\x00]+[\\w/]+"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "tsw_string": "tsw_block",
+    "hardware_number": "data_region",
+    "software_version": "full"
+   },
+   "VOLVO_IDENT_BLOCK_OFFSET": 519184,
+   "VOLVO_IDENT_BLOCK_HEADER": {
+    "hex": "0204020a"
+   },
+   "VOLVO_CAL_ID_OFFSET": 12,
+   "VOLVO_CAL_ID_LENGTH": 10,
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "TSW "
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "5WP"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "Simos"
+    }
+   ],
+   "EDC15_MIN_C3_RATIO": 0.05,
+   "EDC15_FORMAT_D_IDENT_RE": {
+    "ascii": "(\\w{9,12})\\s+[\\d,]+l\\s+R\\d\\s+EDC\\s+\\w{2}\\s+\\d{4}\\s+28SA\\d{4}\\s+(0281\\d{6})\\s+(EB[A-Z]{2,4}\\d{3})HEX"
+   },
+   "EDC15_PP22_HEADER": {
+    "ascii": "PP22..00"
+   },
+   "EDC15_PP22_SEARCH_LIMIT": 524288,
+   "EDC15_FORMAT_E_IDENT_RE": {
+    "ascii": "\\w{9,12}\\s+[\\d,]+l\\s+R\\d\\s+EDC\\s+\\w{2}\\s+\\d{4}\\s+0281\\d{6}"
+   }
+  },
+  "bosch/edc16": {
+   "_doc": "Bosch EDC16 ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch EDC16 family:\n  EDC16C8   — VW/Audi/Seat/Skoda 1.9 TDI, Alfa 147/156/GT 1.9 JTDM (2003–2006)\n  EDC16C9   — Opel/GM Vectra-C, Signum, Astra-H diesel (2004–2006)\n              e.g. Opel Vectra CDTI 120PS (0281013409, sw=1037A50286)\n  EDC16C31/C35 — BMW diesel engines (E46/E60/E87/E90 320d/520d/120d, X6 30sd) (2004–2009)\n              e.g. BMW 120D 163HP 0281012754, BMW 520D 150HP 0281013251\n              active_start = 0x40000 (2MB) or 0x30000 (983040-byte truncated read)\n              family string lives near 0xC0000 mirror section (~0x0C06F3), not at end\n  EDC16C39  — Alfa 159 2.4 JTDM, Alfa GT 1.9 JTD 150HP (2005–2008)\n  EDC16 VAG PD — Audi A3/A4 1.9 TDI BKC/BKE, 2.0 TDI BKD (03G906016xx, 2004–2008)\n  EDC16 half-flash dump — 512KB partial read, VAG PD (e.g. 03G906021LL Seat Leon 2.0 TDI)\n  EDC16 sector dump — 256KB active-section-only read of any of the above\n\nEDC16 sits between EDC15 and EDC17. Key differences from both:\n  - No TSW string (EDC15 era toolchain marker — absent here)\n  - No SB_V, NR000, Customer. strings (EDC17+ only)\n  - No 0xC3 fill — erased flash is 0xFF\n  - SW version stored as",
+   "PATTERNS": {
+    "software_version": {
+     "ascii": "103[79][\\dA-Fa-f]{6,10}"
+    },
+    "ecu_family_string": {
+     "ascii": "EDC16[A-Z0-9]+/[\\w/_\\- \\.]{10,}"
+    },
+    "ecu_family": {
+     "ascii": "EDC16[A-Z0-9]+"
+    }
+   },
+   "ACTIVE_STARTS_BY_SIZE": {
+    "1048576": [
+     262144,
+     786432,
+     851968,
+     131072
+    ],
+    "2097152": [
+     262144,
+     786432,
+     1835008
+    ],
+    "524288": [
+     0
+    ],
+    "262144": [
+     0
+    ],
+    "983040": [
+     196608
+    ]
+   },
+   "SW_OFFSET_BY_SIZE": {
+    "1048576": 262160,
+    "2097152": 262160,
+    "524288": 16,
+    "262144": 16,
+    "983040": 196624
+   },
+   "SW_MIRROR_OFFSET_BY_SIZE": {
+    "1048576": 917520,
+    "2097152": null,
+    "524288": null,
+    "262144": null,
+    "983040": null
+   },
+   "SW_WINDOW": 16,
+   "PATTERN_REGIONS": {
+    "software_version": "cal_area",
+    "ecu_family_string": "cal_area",
+    "ecu_family": "cal_area"
+   },
+   "EDC16_HEADER_MAGIC": {
+    "hex": "decafe"
+   },
+   "MAGIC_OFFSETS_BY_SIZE": {
+    "1048576": [
+     262205,
+     524349,
+     786493,
+     852029,
+     917565,
+     131133
+    ],
+    "2097152": [
+     262205,
+     786493,
+     1835069
+    ],
+    "524288": [
+     61
+    ],
+    "262144": [
+     61
+    ],
+    "983040": [
+     196669
+    ]
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "EDC16"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "TSW "
+    }
+   ],
+   "SUPPORTED_SIZES": [
+    1048576,
+    2097152,
+    262144,
+    524288,
+    983040
+   ],
+   "SIZE_TOLERANCE": 256
+  },
+  "bosch/edc17": {
+   "_doc": "Bosch ECU binary extractor.\n\nImplements BaseManufacturerExtractor for all Bosch ECU families:\nEDC17, MEDC17, MED17, ME17, EDC16, MED9, MD1\n\nThe analyzer.py is manufacturer-agnostic.",
+   "PATTERNS": {
+    "hardware_number": {
+     "ascii": "0[\\s\\.]?281[\\s\\.]?\\d{3}[\\s\\.]?\\d{3}"
+    },
+    "bosch_hw_alt": {
+     "ascii": "F[\\s]?0[0-9][A-Z][\\s]?[0-9]{2}[A-Z][\\s]?[A-Z0-9]{3}"
+    },
+    "hw_label": {
+     "ascii": "HW[\\s:][\\s]?[\\w\\s\\.]{6,20}"
+    },
+    "software_version": {
+     "ascii": "\\d{4}[A-Z]{0,2}\\d{6,}[A-Z0-9]{0,4}"
+    },
+    "sw_label": {
+     "ascii": "SW[\\s:][\\s]?\\d{6,}"
+    },
+    "sw_base_version": {
+     "ascii": "SB_V\\d+\\.\\d+\\.\\d+/\\d+"
+    },
+    "calibration_version": {
+     "ascii": "CV\\d{4,8}"
+    },
+    "calibration_id": {
+     "ascii": "(?<!\\d)\\d{4,6}[\\s][0-9][A-Z][0-9](?!\\d)"
+    },
+    "psa_calibration_id": {
+     "ascii": "0800\\d{2}[A-Z0-9]{9}"
+    },
+    "dataset_number": {
+     "ascii": "(?<![A-Z0-9])\\d{10}(?![A-Z0-9\\.])"
+    },
+    "ecu_variant": {
+     "ascii": "EDC17[A-Z]{1,2}\\d{1,3}"
+    },
+    "ecu_variant_string": {
+     "ascii": "\\d+/\\d+/EDC17[A-Z0-9]+/[\\w/\\._\\-]{10,}"
+    },
+    "ecu_family_medc17": {
+     "ascii": "MEDC17(?:\\d+(?:\\.\\d+)*)?"
+    },
+    "ecu_family_edc17": {
+     "ascii": "EDC17(?:[A-Z0-9]+(?:\\.\\d+)*)?"
+    },
+    "ecu_family_med17": {
+     "ascii": "MED17(?:\\d+(?:\\.\\d+)*)?"
+    },
+    "ecu_family_me17": {
+     "ascii": "ME17(?:\\d+(?:\\.\\d+)*)?"
+    },
+    "ecu_family_md1": {
+     "ascii": "MD1(?:[A-Z0-9]+(?:\\.\\d+)*)?"
+    },
+    "ecu_family_edc16": {
+     "ascii": "EDC16(?:[A-Z0-9]+(?:\\.\\d+)*)?"
+    },
+    "ecu_family_med9": {
+     "ascii": "MED9(?:\\d+(?:\\.\\d+)*)?"
+    },
+    "customer_label": {
+     "ascii": "[!]?Customer\\.[\\w\\.]+"
+    },
+    "serial_number": {
+     "ascii": "\\d{8}NR\\d{7,13}"
+    },
+    "vag_part_number": {
+     "ascii": "(?<![A-Z0-9])[034][0-9A-Z]{2}[\\s]?\\d{3}[\\s]?\\d{3}(?:[\\s]?[A-Z]{1,2})?(?![A-Z0-9])"
+    },
+    "mercedes_part_number": {
+     "ascii": "(?<![A-Z0-9])[A-Z][\\s]\\d{3}[\\s]\\d{3}[\\s]\\d{2}[\\s]\\d{2}(?![A-Z0-9])"
+    },
+    "bmw_part_number": {
+     "ascii": "(?<!\\d)\\d{2}[\\s]\\d{2}[\\s]\\d{1}[\\s]\\d{3}[\\s]\\d{3}(?!\\d)"
+    }
+   },
+   "FAMILY_RESOLUTION_ORDER": [
+    "ecu_family_medc17",
+    "ecu_family_edc17",
+    "ecu_family_med17",
+    "ecu_family_me17",
+    "ecu_family_md1",
+    "ecu_family_edc16",
+    "ecu_family_med9"
+   ],
+   "FAMILY_BASE_NAMES": {
+    "ecu_family_medc17": "MEDC17",
+    "ecu_family_edc17": "EDC17",
+    "ecu_family_med17": "MED17",
+    "ecu_family_me17": "ME17",
+    "ecu_family_md1": "MD1",
+    "ecu_family_edc16": "EDC16",
+    "ecu_family_med9": "MED9"
+   },
+   "PATTERN_REGIONS": {
+    "serial_number": "ident_block",
+    "dataset_number": "ident_block",
+    "customer_label": "ident_block",
+    "hw_label": "ident_block",
+    "software_version": "full",
+    "sw_label": "full",
+    "ecu_variant": "full",
+    "ecu_variant_string": "full",
+    "ecu_family_medc17": "full",
+    "ecu_family_edc17": "full",
+    "ecu_family_med17": "full",
+    "ecu_family_me17": "full",
+    "ecu_family_md1": "full",
+    "ecu_family_edc16": "full",
+    "ecu_family_med9": "full",
+    "calibration_version": "full",
+    "sw_base_version": "full",
+    "calibration_id": "full",
+    "psa_calibration_id": "psa_header",
+    "hardware_number": "full",
+    "bosch_hw_alt": "full",
+    "vag_part_number": "full",
+    "mercedes_part_number": "full",
+    "bmw_part_number": "full"
+   },
+   "MCU_CONSTANTS": [
+    "1037555072"
+   ],
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "MED9"
+    },
+    {
+     "ascii": "MD1"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "Bosch"
+    },
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "Customer."
+    }
+   ]
+  },
+  "bosch/edc3x": {
+   "_doc": "Bosch EDC 3.x ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch EDC 3.x family:\n  EDC3  — Early Bosch diesel ECUs (1993–2000), covering both VAG and non-VAG\n           (BMW, etc.) applications of the same Bosch EDC 3.x hardware platform.\n\nThese are the generation *between* EDC1/EDC2 and EDC15. Two ident formats\nexist depending on the vehicle manufacturer integration:\n\n════════════════════════════════════════════════════════════════════════════\n  FORMAT 1 — VAG ident block (\"HEX\" format)\n════════════════════════════════════════════════════════════════════════════\n  Used by: VAG TDI diesel ECUs (028906021xx, 038906018xx, 4B0907401xx, …)\n\n  Two physically-distinct hardware sub-groups share the same ident layout:\n\n    Group A — 256KB \"VV33\" binaries\n      Files  : 028906021GC/GM/BD, 038906018BB/BA/AK\n      Header : 0x0000 = 55 55 00 00 56 56 33 33 2e 2e  (\"VV33..\")\n      Size   : always exactly 256KB (0x40000)\n      Layout : dual-bank; active bank at 0x38000, secondary at 0x00000\n      Ident  : approximately active_bank_start + 0x3056 (±500 bytes)\n\n    Group B — 128KB / 512KB c3-fill binaries (no VV33 header at offset 0)\n      Files  : 038906018AH (128KB), 4B090",
+   "SUPPORTED_SIZES": [
+    131072,
+    262144,
+    524288
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "M5."
+    },
+    {
+     "ascii": "MOTR"
+    }
+   ],
+   "EDC15_SW_PREFIX": {
+    "ascii": "1037"
+   },
+   "VV33_MAGIC": {
+    "hex": "55550000565633332e2e"
+   },
+   "ALT_VV33_MAGIC": {
+    "hex": "550056332e"
+   },
+   "C3_FILL_THRESHOLD": 0.15,
+   "IDENT_PATTERN_VAG": {
+    "ascii": "v?([0-9][A-Z0-9]{6,14})\\s+[\\d,\\.]+l[\\s/]\\S*?\\s*EDC\\s+(?:SG|AG)\\s+\\S+\\s+(0281\\d{6})\\s+([A-Z0-9]{6,12})HEX"
+   },
+   "BMW_256_ANCHOR": {
+    "hex": "c3c33030303035333331"
+   },
+   "IDENT_PATTERN_BMW_256": {
+    "regex": {
+     "ascii": "\\xc3{2,}(?:0+)(5331[A-Z0-9]{2})(?:0+)5331[A-Z0-9]{2}(?:0+)5331[A-Z0-9]{2}0{1,4}(\\d{7})\\d+U\\xaa"
+    }
+   },
+   "BMW_128_ANCHOR_HI": {
+    "hex": "c3c3303033313530"
+   },
+   "BMW_128_ANCHOR_LO": {
+    "hex": "c3c330303533"
+   },
+   "IDENT_PATTERN_BMW_128": {
+    "regex": {
+     "ascii": "\\xc3{2,}(?:0*)(3150|53[0-9A-F]{2})(?:0*)(?:3150|53[0-9A-F]{2})(?:0*)(?:3150|53[0-9A-F]{2})(\\d{7})\\d+[\\xaaU]{2}"
+    }
+   },
+   "IDENT_PATTERN_OPEL": {
+    "regex": {
+     "ascii": "(?:\\xff{4,}U|\\xaaU?)([A-Z]{1,2})(\\d{7})"
+    }
+   },
+   "IDENT_PATTERN_OPEL_256": {
+    "regex": {
+     "ascii": "(?:\\x55\\xaa|\\xaa\\x55)([A-Z])\\1([A-Z0-9])\\2([A-Z0-9])\\3([A-Z0-9])\\4([A-Z0-9])\\5([A-Z0-9])\\6([A-Z0-9])\\7([A-Z0-9])\\8"
+    }
+   },
+   "OPEL_256_TSW_REGION": {
+    "slice": [
+     49088,
+     49216
+    ]
+   },
+   "RAW_STRINGS_TAIL": 512,
+   "SPLIT_ROM_CHIP_PATTERN": {
+    "regex": {
+     "ascii": "[\\x55\\xaa]([A-Z0-9]{6,10})(Lo|Hi|LO|HI|lo|hi)"
+    }
+   }
+  },
+  "bosch/lh": {
+   "_doc": "Bosch LH-Jetronic ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch LH-Jetronic family:\n  LH-Jetronic  — Bosch fuel injection system, ~1982–1995\n                  e.g. Porsche 928 S4, Volvo 940, BMW 5-series (E34),\n                       Mercedes W124/W126, Saab 900/9000\n\nThese are Motorola 6800/6802-based ECUs. The entire ROM (program code +\ncalibration data) is contained in a single socketed EPROM chip.\n\nPart number prefixes:\n  0280-000-xxx  — Standard LH-Jetronic ECU ROM\n  0280-002-xxx  — Later variant with extended ident block (LH-JET string)\n\nBinary structure:\n\n  Size            : 16KB (0x4000) or 32KB (0x8000).\n                    Some 32KB bins only use the first 16KB — the upper half\n                    is zero-filled (erased EPROM state).\n\n  Header          : Bytes 0x00–0x01 carry a Motorola 6800 page/address byte:\n                      \\x01\\x60  — most 0280-000-xxx bins\n                      \\x01\\x40  — Porsche 928 variant (0280-002-xxx)\n                      \\x00\\x60  — minor variant\n                    Bytes 0x02–0x0F are typically \\xff (erased EPROM fill).\n\n  Ident block     : Located near the end of the used ROM region.\n                    Two ",
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "LH-JET"
+    },
+    {
+     "ascii": "LH24"
+    },
+    {
+     "ascii": "LH22"
+    }
+   ],
+   "FORMAT_A_ANCHOR": {
+    "hex": "d528"
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "hex": "5a5affff"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "\"0000000M"
+    }
+   ]
+  },
+  "bosch/m1x": {
+   "_doc": "Bosch Motronic M1.x ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic M1.x family:\n  M1.3  — BMW 3/5/7-series 4 and 6-cylinder petrol engines (~1987–1993)\n  M1.7  — BMW 3/5/7-series 4 and 6-cylinder petrol engines (~1989–1996)\n  M1.x  — Generic fallback for M1-era bins with no explicit sub-variant string\n\nThese are Motorola 68HC11-based ECUs, predating the M3.x generation.\nThey use the same reversed-digit ident encoding as M3.x but have a completely\ndifferent binary layout — the ident block is located near the 8KB mark in the\nROM (offset ~0x1E02–0x1F02) rather than at the end of the file.\n\nBinary structure (all variants, 32KB = 0x8000 bytes):\n\n  ROM header      : bytes 0x00–0x03 = \\x85\\x0a\\xf0\\x30 (Motorola HC11 reset vector area)\n                    This 4-byte magic is unique to the M1.x family and is the\n                    primary detection anchor. It is absent from all M3.x, ME7,\n                    EDC17 and modern Bosch bins.\n\n  Family marker   : ASCII string '\"0000000M1.7 ' or '\"0000000M1.3 '\n                    Located in the upper half of the ROM (~0x7500–0x79xx).\n                    Preceded by 7 non-printable opcode bytes (\\xa3\\xf0\\xd0..",
+   "DETECTION_MAGIC": {
+    "hex": "850af030"
+   },
+   "FAMILY_MARKERS": {
+    "{\"ascii\": \"\\\"0000000M1.7\"}": "M1.7",
+    "{\"ascii\": \"\\\"0000000M1.3\"}": "M1.3",
+    "{\"ascii\": \"\\\"0000000M0.0\"}": "M1.8"
+   },
+   "M18_FAMILY_STRING": {
+    "ascii": "M1.8"
+   },
+   "M18_IDENT_RE": {
+    "ascii": "(E\\d{2})M18\\s{2,12}(\\d{10,30})M1\\.8\\s{1,6}(\\d{4})"
+   },
+   "M18_IDENT_REGION": {
+    "slice": [
+     28672,
+     32768
+    ]
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "0000000M3"
+    },
+    {
+     "ascii": "\"0000000M2"
+    }
+   ],
+   "IDENT_REGION": {
+    "slice": [
+     6144,
+     8448
+    ]
+   },
+   "IDENT_REGION_64KB_TAIL": {
+    "slice": [
+     -4096,
+     null
+    ]
+   },
+   "FALLBACK_VALID_SIZES": [
+    32768,
+    65536
+   ],
+   "GAP_IDENT_PATTERN": {
+    "ascii": "(\\d{25,30})\\xff{1,8}(\\d{2,5})"
+   }
+  },
+  "bosch/m1x55": {
+   "_doc": "Bosch Motronic M1.55 ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic M1.55 family:\n  M1.55  — Alfa Romeo 155 / 156 / GT / Spider petrol engines (1994–2002)\n            e.g. 2.0 TS (16V), 1.8 TS, 2.5 V6 variants\n\nM1.55 is a transitional generation sitting between the older M1.x (HC11-based,\n32KB) and the M3.x / M5.x families. It uses a Motorola 68K-derivative CPU and\na 128KB (0x20000 bytes) flash ROM. Unlike M1.3/M1.7 it is NOT a 32KB HC11 ROM,\nand unlike M5.x it does NOT use the MOTR ident block or a 12-digit SW prefix.\n\nBinary structure (128KB = 0x20000 bytes):\n\n  0x00000 – 0x07FFF  (32KB) : Code section A — Motorola 68K instructions\n                               First 4 bytes: 02 be f2 02 (reset vector area)\n                               NOT the HC11 magic (85 0a f0 30) used by M1.3/M1.7\n  0x08000 – 0x0FFFF  (32KB) : Code section B + family descriptor\n                               Descriptor at exactly 0x08005 (5 bytes in):\n                               e.g. \"56/1/M1.55/9/5033/DAMOS161/16DZ204S_E/...\"\n  0x10000 – 0x17FFF  (32KB) : Code section C (calibration tables, lookups)\n  0x18000 – 0x1FFFF  (32KB) : 0xFF erased — not used\n              ",
+   "DETECTION_SIGNATURE": {
+    "ascii": "M1.55"
+   },
+   "DETECTION_SIGNATURE_OPEL": {
+    "ascii": "M1.5.5"
+   },
+   "SUPPORTED_SIZE": 131072,
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "ME731"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "TSW "
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    }
+   ],
+   "DESCRIPTOR_REGION": {
+    "slice": [
+     32768,
+     33280
+    ]
+   },
+   "DESCRIPTOR_PATTERN": {
+    "ascii": "M1\\.\\d+/\\d+/\\d+/[^\\x00/]{4,}/[^\\x00/]{4,}/[^\\x00/]{4,}/\\d{6}/"
+   },
+   "IDENT_REGION": {
+    "slice": [
+     -2048,
+     null
+    ]
+   },
+   "HW_SW_PATTERN": {
+    "ascii": "(0261\\d{6}) (1037\\d{6,10})"
+   },
+   "OPEL_M155_IDENT_REGION": {
+    "slice": [
+     53248,
+     57344
+    ]
+   },
+   "OPEL_M155_IDENT_PATTERN": {
+    "ascii": "(\\d{8}) [A-Z]{2}(0261\\d{6})"
+   }
+  },
+  "bosch/m2x": {
+   "_doc": "Bosch Motronic M2.x ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic M2.x family:\n  M2.9  — VW/Audi 4-cylinder and VR6 petrol engines (~1993–1999)\n           e.g. Golf ABA 2.0 8V, Golf VR6, Passat VR6, Audi A4 1.8\n\nThese are 8051-based ECUs (the reset vector is an 8051 LJMP table),\nsitting between the\nolder M1.x/M3.x generation and the ME7 generation.\n\nBinary structure (all M2.x, 64KB = 0x10000 bytes):\n\n  Family marker   : ASCII string '\"0000000M2.9 '\n                    Located in the code region (variable offset, typically\n                    0x5000–0x7500).  Always preceded by a double-quote byte\n                    and followed by non-printable opcode bytes.\n                    The double-quote + 7 zeros + 'M2.9' is unique to this\n                    family and is the primary detection anchor.\n\n  MOTOR label     : The authoritative HW+SW+OEM ident block.\n                    Format A (standard, most bins):\n                      '<VAG_PART>    MOTOR    PMC <HW_10><SW_10>'\n                    Format B (Porsche 964 / M2.3, 32KB):\n                      'M<rev>MOTRONIC<model_4><part_8><HW_10><XX><SW_10>'\n                    Format C (Opel M2.8/M2.81,",
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "\"0000000M2."
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "hex": "5a5affff"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "\"0000000M1"
+    },
+    {
+     "ascii": "\"0000000M3"
+    }
+   ],
+   "MOTOR_LABEL_REGION": {
+    "slice": [
+     -20480,
+     null
+    ]
+   }
+  },
+  "bosch/m3x": {
+   "_doc": "Bosch Motronic M3.x ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic M3.x family:\n  M3.1      — BMW DME 403 era (1989–1993), 32KB bins\n  M3.3      — BMW DME 413 era (1992–1999), 32KB or 64KB bins\n  MP3.2     — PSA/Citroën Bosch MP3.2 (e.g. Citroën ZX 2.0 16V 0261200218), 32KB\n  MP7.2     — PSA/Citroën Bosch MP7.2 (M3.3 variant, e.g. Citroën Saxo 1.6i VTS), 256KB\n  MP3.x-PSA — Other PSA bins using the 0000000M3 marker but without explicit sub-family\n\nThese are early Motorola 68xxx-based ECUs, predating the ME7 generation by\nseveral years. The binary structure is completely different from ME7/EDC17:\n\n  - No ZZ\\xff\\xff ident block, no SB_V, no Customer., no MOTRONIC label\n  - Family marker is either b'1350000M3' (M3.1), b'1530000M3' (M3.3),\n    or b'0000000M3' (PSA MP3.2 / MP3.x-PSA)\n    preceded by fill bytes (\\xfd) or a 'Z' byte\n  - HW and SW numbers are encoded in the ident number in reversed digit order:\n      hw = ident_clean[0:10][::-1]   -> 10-digit Bosch HW  (starts with 0261)\n      sw = ident_clean[10:20][::-1]  -> 10-digit SW version (starts with 1267 or 2227)\n  - DME code (calibration ID) is stored as 'NNN/NNN NNNN' in the last 1KB\n  - RT c",
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "0000000M3"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "MOTRONIC"
+    }
+   ]
+  },
+  "bosch/m4x": {
+   "_doc": "Bosch Motronic M4.x ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic M4.x family:\n  M4.3   — Volvo 850 / 960 / S70 / V70 petrol ECUs (1994–1998), 64KB dumps\n  M4.4   — Volvo S60 / S70 / V70 / S80 petrol ECUs (1998–2002), 128KB dumps\n\nThese are 8051-based ECUs (the reset vector is an 8051 LJMP table)\nused almost exclusively in Volvo vehicles\nof the 1990s and early 2000s.  The binary layout is related to other early\nBosch Motronic families but with key structural differences:\n\n  - NO ZZ\\xff\\xff ident block (that is ME7-specific)\n  - NO MOTRONIC label (M5.x / ME7 / MP9 territory)\n  - NO reversed-digit ident encoding (M1.x / M3.x reverse HW and SW digits)\n  - Family marker is M4.3 or M4.4 inside a DAMOS slash-delimited descriptor\n    string (e.g. \"44/1/M4.3/09/5033/DAMOS0C03//040398/\")\n  - HW and SW are encoded in SEQUENTIAL (direct) digit order in a contiguous\n    ident digit run in the last ~8 KB of the binary — NOT reversed like M3.x\n\nBinary sizes:\n  0x10000 (64KB)  — M4.3 (Volvo 850, 960 era)\n  0x20000 (128KB) — M4.4 (Volvo S60, S70, V70, S80 era)\n\nIdent digit run format (SEQUENTIAL — not reversed):\n\n  The ident block is a contiguous run of 20–50 A",
+   "IDENT_DIGIT_RE": {
+    "regex": {
+     "ascii": "(?<!\\d)\\d{20,50}(?:\\.\\d{2})?(?!\\d)"
+    }
+   },
+   "DAMOS_RE": {
+    "regex": {
+     "ascii": "\\d{1,3}/\\d+/(M4\\.\\d)/(\\d{1,3})/(\\d{3,6})"
+    }
+   },
+   "DAMOS_FULL_RE": {
+    "regex": {
+     "ascii": "\\d{1,3}/\\d+/M4\\.\\d/[^\\x00\\xff\\r\\n]{5,150}"
+    }
+   },
+   "PATTERNS": {
+    "damos_descriptor": {
+     "ascii": "\\d{1,3}/\\d+/(M4\\.\\d)/\\d{1,3}/(\\d{3,6})"
+    },
+    "ident_digits": {
+     "ascii": "(?<!\\d)\\d{20,50}(?:\\.\\d{2})?(?!\\d)"
+    },
+    "hardware_number": {
+     "ascii": "0261\\d{6}"
+    },
+    "software_version": {
+     "ascii": "(?:1037|1267|2227)\\d{6}"
+    },
+    "ecu_family_string": {
+     "ascii": "M4\\.\\d"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "damos_descriptor": "full",
+    "ident_digits": "ident_area",
+    "hardware_number": "ident_area",
+    "software_version": "ident_area",
+    "ecu_family_string": "full"
+   },
+   "SUPPORTED_SIZES": [
+    131072,
+    65536
+   ],
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "/M4.3/"
+    },
+    {
+     "ascii": "/M4.4/"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "TSW "
+    },
+    {
+     "hex": "5a5affff"
+    },
+    {
+     "ascii": "M5."
+    },
+    {
+     "ascii": "M3.8"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "0000000M3"
+    },
+    {
+     "ascii": "\"0000000M2."
+    },
+    {
+     "ascii": "M1.55"
+    },
+    {
+     "ascii": "M1.5.5"
+    },
+    {
+     "ascii": "MOTRONIC MP 9"
+    }
+   ],
+   "FAMILY_NORMALISATION": {
+    "M4.3": "M4.3",
+    "M4.4": "M4.4"
+   },
+   "VALID_SW_PREFIXES": [
+    "1037",
+    "1267",
+    "2227",
+    "2537"
+   ]
+  },
+  "bosch/m5x": {
+   "_doc": "Bosch Motronic M5.x / M3.8x ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic M5.x family:\n  M3.8    — Bosch Motronic M3.8 / M3.82 / M3.83 / M3.8.3\n              VW/Audi 1.8T (AGU engine code), 128KB–256KB dumps (~1997–2001)\n  M3.8.1  — Bosch Motronic M3.8.1 (VR6 2.8L applications)\n              VW Golf 3 / Transporter / Sharan VR6, 128KB dumps (~1995–2000)\n  M5.9    — Bosch Motronic M5.9 / M5.92\n              VW/Audi 1.8T (AUM, APX, AWP engine codes), 256KB–512KB dumps (~2000–2004)\n              VW Golf MK3 2.0 ABA 115hp, 512KB dumps (~1995–1999)\n\nThese are Motorola C167-based ECUs — the same CPU family as early ME7 — but\nthey predate the ME7 generation and use a completely different binary layout:\n\n  - NO ZZ\\xff\\xff ident block at 0x10000 (that is ME7-specific)\n  - NO MOTRONIC label in the first 512KB of the search area (Formats A/B)\n    (Formats C/D DO have MOTRONIC/MOTOR but are excluded from ME7 by the\n    absence of ZZ and ME7-specific signatures)\n  - NO modern Bosch signatures (SB_V, Customer., NR000, EDC16, EDC17)\n  - HW + SW + family are embedded in a single slash-delimited ASCII ident\n    string located in the first 64KB of the binary (~0x",
+   "PATTERNS": {
+    "ident_block": {
+     "ascii": "(?:MOTRONIC\\s+M[\\d.]+\\s+[A-Z]\\d{2}|MOTR(?:\\s+HS)?\\s+[A-Z]\\d{2}|MOTOR\\s+PMC[\\s\\xff]+)(0261\\d{6})(\\d{12})/(\\d)/([A-Z0-9][0-9\\.]{2,6})"
+    },
+    "oem_part_number": {
+     "ascii": "([0-9][0-9A-Z]{7,13})\\s{1,4}\\d\\.\\d[Ll]"
+    },
+    "oem_before_motronic": {
+     "ascii": "([0-9][0-9A-Z]{7,13})\\s{1,8}(?:MOTRONIC|MOTOR)\\b"
+    },
+    "ecu_family_string": {
+     "ascii": "M[35][\\.]\\d[\\d\\.]*\\d"
+    },
+    "hardware_number": {
+     "ascii": "0261\\d{6}"
+    },
+    "software_version": {
+     "ascii": "(?:1037|1039|2227|2537)\\d{6}"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "ident_block": "ident_area",
+    "oem_part_number": "ident_area",
+    "oem_before_motronic": "ident_area",
+    "ecu_family_string": "ident_area",
+    "hardware_number": "ident_area",
+    "software_version": "ident_area"
+   },
+   "SUPPORTED_SIZES": [
+    131072,
+    262144,
+    524288
+   ],
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "M5."
+    },
+    {
+     "ascii": "M3.8"
+    }
+   ],
+   "MOTR_ANCHOR": {
+    "ascii": "MOTR"
+   },
+   "MOTOR_ANCHOR": {
+    "ascii": "MOTOR"
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "TSW "
+    },
+    {
+     "hex": "5a5affff"
+    }
+   ],
+   "FAMILY_NORMALISATION": {
+    "M5.9": "M5.9",
+    "M5.92": "M5.9",
+    "M3.8": "M3.8",
+    "M3.82": "M3.8",
+    "M3.83": "M3.8",
+    "M3.8.3": "M3.8",
+    "M3.81": "M3.8",
+    "M3.8.1": "M3.8",
+    "3.8.1": "M3.8"
+   }
+  },
+  "bosch/me155": {
+   "_doc": "Bosch ME1.5.5 ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic ME1.5.5 family:\n  ME1.5.5 — Opel/Vauxhall petrol ECUs (Astra-G 2.0T, Corsa-C 1.2 16V, 1999–2005)\n             CPU: Infineon/Siemens C167CR\n             ROM: 512KB external flash\n\n  Binary layout is similar to ME7 (same ZZ ident block at 0x10000) but the\n  ZZ descriptor uses printable ASCII after \"ZZ\" — e.g. \"ZZ41/1/ME1.5.5/...\"\n  where byte 0x10002 is '4' (0x34).  The ME7 extractor correctly rejects\n  these because its Phase 3 guard requires non-printable bytes after \"ZZ\".\n\n  Detection fingerprint:\n    1. File size = 512KB (0x80000)\n    2. b\"ZZ\" at offset 0x10000\n    3. Printable ASCII byte at 0x10002 (0x20–0x7E range)\n    4. b\"/ME1.5.5/\" in the ident block (0x10000–0x10040)\n    5. No exclusion signatures present\n\n  SW version: \"1037\" + 6 digits (Bosch standard format).\n  HW number:  \"0261\" + 6 digits (Bosch standard format).",
+   "PATTERNS": {
+    "hardware_number": {
+     "ascii": "0261\\d{6}"
+    },
+    "software_version": {
+     "ascii": "1037\\d{6}"
+    },
+    "ecu_variant_string": {
+     "ascii": "ZZ\\d{2}/\\d+/ME1\\.5\\.5/[\\w/\\.\\-]{6,}"
+    },
+    "ecu_family": {
+     "ascii": "ME1\\.5\\.5"
+    },
+    "calibration_id": {
+     "ascii": "(?<=/)\\d+\\.\\d+(?=/)|(?<=/)[A-Za-z0-9]{3,6}(?=//)"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "hardware_number": "full",
+    "software_version": "full",
+    "ecu_variant_string": "ident_block",
+    "ecu_family": "extended",
+    "calibration_id": "ident_block"
+   },
+   "VALID_FILE_SIZES": [
+    524288
+   ],
+   "ME155_ZZ_OFFSET": 65536,
+   "ME155_ZZ_PREFIX": {
+    "ascii": "ZZ"
+   },
+   "ME155_FAMILY_ANCHOR": {
+    "ascii": "/ME1.5.5/"
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "ME1.5.5"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "ME731"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "TSW "
+    },
+    {
+     "ascii": "M1.55"
+    }
+   ]
+  },
+  "bosch/me7": {
+   "_doc": "Bosch ME7 ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Motronic ME7 family:\n  ME7 early — pre-production / engineering build, ERCOS V2.x RTOS, 1996–1997\n               ZZ\u0001\u0002 marker at 0x10000 (non-standard variant byte).\n               No slash-delimited variant string, no 0261/1037 ident block.\n               Identified by ERCOS string at 0x200 and early ECU label:\n                 \"<part>   <engine_desc>   <rev_code>\"\n               e.g. \"8D0907551   2,7l V6/5VT         D04\"\n               software_version = rev_code (e.g. \"D04\") — only identifier.\n  ME71     — earliest production variant (no dot notation), 1997\n  ME7.1    — Audi/VW V6, W8, W12 engines, 1998–2004\n  ME7.1.1  — updated ME7.1, 2000–2006\n  ME7.5    — VW/Audi 4-cylinder turbo engines, 1998–2006\n  ME7.5.5  — revision of ME7.5, 2002+\n  ME7.5.10 — late production variant\n\nThese are older Motorola C167-based ECUs and have a completely different\nbinary structure from the newer EDC17/MEDC17 generation:\n\n  - No SB_V, NR000, Customer. or EDC17 strings\n  - ZZ marker at 0x10000 (variant byte differs by sub-family, see below)\n  - HW number always starts with 0261 (10 digits total)  [production onl",
+   "PATTERNS": {
+    "hardware_number": {
+     "ascii": "0261\\d{6}"
+    },
+    "hw_sw_combined": {
+     "ascii": "(0261\\d{6})[\\x00 ]?\\x00?((?:1037|1277)\\d{6,10})"
+    },
+    "software_version": {
+     "ascii": "(?:1037|1277)\\d{6,10}"
+    },
+    "calibration_id": {
+     "ascii": "(?<=/)\\d{4}\\.[A-Z0-9]{2}(?=/)|(?<=/)[A-Z][A-Z0-9]{4,6}(?=/)"
+    },
+    "ecu_variant_string": {
+     "ascii": "\\d{2,3}/\\d+/ME7[\\w\\.]+/[\\w/\\._\\-]{6,}"
+    },
+    "ecu_family": {
+     "ascii": "ME7[\\d\\.]*\\d"
+    },
+    "motronic_label": {
+     "ascii": "[0-9][0-9A-Z]{7,13}\\s+MOTRONIC\\s+ME7[\\w\\.]+\\s+\\d{4}"
+    },
+    "vag_part_number": {
+     "ascii": "(?<![A-Z0-9])[0-9][0-9A-Z]{2}[\\s]?\\d{3}[\\s]?\\d{3}(?:[\\s]?[A-Z]{1,2})?(?![A-Z0-9])"
+    }
+   },
+   "FAMILY_RESOLUTION_ORDER": [
+    "ecu_family"
+   ],
+   "PATTERN_REGIONS": {
+    "hw_sw_combined": "extended",
+    "hardware_number": "ident_block",
+    "software_version": "ident_block",
+    "ecu_variant_string": "ident_block",
+    "motronic_label": "ident_block",
+    "calibration_id": "ident_block",
+    "ecu_family": "extended",
+    "vag_part_number": "full"
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "ME731"
+    },
+    {
+     "ascii": "MOTRONIC"
+    }
+   ],
+   "ME7_ZZ_OFFSET": 65536,
+   "ME7_ZZ_MARKER": {
+    "hex": "5a5affff"
+   },
+   "ME7_ZZ_PREFIX": {
+    "ascii": "ZZ"
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    }
+   ]
+  },
+  "bosch/me79": {
+   "_doc": "Bosch ME7.9.x (ME7.9.10) extractor package.",
+   "ZZ_DIALECT": {
+    "ascii": "ZZ<<"
+   },
+   "FAMILY_MARKERS": [
+    {
+     "ascii": "ME7910"
+    },
+    {
+     "ascii": "ME7.9"
+    }
+   ],
+   "SW_RE": {
+    "regex": {
+     "ascii": "(?<![0-9])1037\\d{6}"
+    }
+   },
+   "HW_RE": {
+    "regex": {
+     "ascii": "0261[S0-9]\\d{5,6}(?![0-9])"
+    }
+   }
+  },
+  "bosch/me9": {
+   "_doc": "Bosch ME9 ECU binary extractor.\n\nCovers: Bosch Motronic ME9 — 2 MB full flash dumps.\n\nUsed in: VW / Audi 1.8T 20v gasoline engines (engine codes AGU, AEB, APU, ARZ,\nAWT, AWM and similar early-2000s VAG turbocharged petrol applications).\n\n---------------------------------------------------------------------------\nBinary structure (confirmed on 0261209352_1037383785):\n---------------------------------------------------------------------------\n\n  Offset 0x0000–0x3FFF  OS kernel / RAM-loader code\n    0x0001594C          \"Bosch.Common.RamLoader.Me9.0001\"   ← detection anchor\n  Offset 0x2600         HW part-number record\n    0x00002600          \"0261209352\"  — Bosch ECU hardware part number\n  Offset 0x4000–0x4FFF  Calibration ident block\n    0x0000461D          \" \"1037393302\" \u0001\u0001 \"//1037383785\"\n                                               └── calibration SW  (tune, primary)\n                          └── OS/program SW  (secondary)\n  Offset 0x2800–0x28FF  Calibration slot descriptors\n    0x00002840          \"@CV56047 …\"  — calibration version tag\n  Offset 0x8038A        \"1037501230\"  — bootloader SW (between \\xff bytes)\n  Offset 0x80000–       Calibration data (map tables, fill patterns)\n",
+   "ME9_ANCHOR": {
+    "ascii": "Bosch.Common.RamLoader.Me9"
+   },
+   "MED9_MARKER": {
+    "ascii": "MED9"
+   },
+   "PAT_VARIANT": {
+    "ascii": "RamLoader\\.(Me9[\\w.]+)"
+   },
+   "PAT_CAL_SW": {
+    "ascii": "//(1037[0-9]{6,10})"
+   },
+   "PAT_OS_SW": {
+    "ascii": "\\x22(1037[0-9]{6,10})"
+   },
+   "PAT_SW_FALLBACK": {
+    "ascii": "(?<![0-9])(1037[0-9]{6,10})(?![0-9])"
+   },
+   "PAT_HW": {
+    "ascii": "(0261[0-9]{6})(?![0-9])"
+   },
+   "PAT_CAL_VER": {
+    "ascii": "CV([1-9][0-9]{3,7})"
+   },
+   "REGION_IDENT": {
+    "slice": [
+     0,
+     655360
+    ]
+   },
+   "REGION_HW": {
+    "slice": [
+     0,
+     32768
+    ]
+   }
+  },
+  "bosch/mono": {
+   "_doc": "Bosch Mono-Motronic ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Bosch Mono-Motronic family:\n  Mono-Motronic — VW/Audi/Seat single-point fuel injection ECUs (~1989–1997)\n                  VW Golf 2/3, Audi 80 B4, VW Passat B4, Seat Ibiza/Cordoba\n                  8051-family CPU (SAB80C535/SAB80C515), 32KB or 64KB dumps\n\nThese are 8051-based single-point injection ECUs that predate the M2.x and\nM5.x generations.  They use a completely different binary layout from all\nother Bosch Motronic families:\n\n  - NO ZZ\\xff\\xff ident block (ME7-specific)\n  - NO reversed-digit ident encoding (M1.x / M3.x territory)\n  - NO MOTRONIC label (M5.x / ME7 / M2.x / MP9 territory)\n  - NO '\"0000000M' family marker (M1.x / M2.x / M3.x territory)\n  - The HW and SW are NOT embedded as 10-digit ASCII strings in the binary\n  - The PMC (Programmable Map Computing) keyword is always present\n  - The OEM part number is embedded as ASCII in a fixed-format ident block\n  - 8051 LJMP instruction at offset 0: \\x02\\x05\\xNN (jump to 0x05xx)\n\nBinary sizes:\n  0x8000  (32KB)  — single EPROM (e.g. Audi 80 8A0907311H)\n  0x10000 (64KB)  — two mirrored 32KB halves (e.g. VW Golf 3 1H0907311H)\n\nIdent block",
+   "SUPPORTED_SIZES": [
+    32768,
+    65536
+   ],
+   "HEADER_BYTE_0": 2,
+   "HEADER_BYTE_1": 5,
+   "PMC_KEYWORD": {
+    "ascii": "PMC"
+   },
+   "VAG_MONO_GROUP_CODE": {
+    "ascii": "907311"
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "TSW "
+    },
+    {
+     "hex": "5a5affff"
+    },
+    {
+     "ascii": "\"0000000M"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "MOTR"
+    },
+    {
+     "ascii": "LH-JET"
+    },
+    {
+     "ascii": "LH24"
+    },
+    {
+     "ascii": "LH22"
+    },
+    {
+     "ascii": "DIGIFANT"
+    },
+    {
+     "hex": "850af030"
+    }
+   ],
+   "IDENT_FORMAT_A_RE": {
+    "regex": {
+     "ascii": "(\\d[A-Z]\\d907311[A-Z]{0,2})\\s{1,4}(\\d,\\dl)\\s+R4\\s+MONO\\s+(\\d+\\.\\d+(?:\\.\\d+)?)?\\s*([A-Z]\\d{2})PMC"
+    }
+   },
+   "IDENT_FORMAT_B_RE": {
+    "regex": {
+     "ascii": "(\\d[A-Z]\\d907311[A-Z]{0,2})\\s{1,4}(\\d,\\dl)[\\s\\S]{0,20}?DGCPMC"
+    }
+   },
+   "OEM_PART_FALLBACK_RE": {
+    "regex": {
+     "ascii": "(\\d[A-Z]\\d907311[A-Z]{0,2})"
+    }
+   },
+   "TAIL_MARKER_RE": {
+    "regex": {
+     "ascii": "([A-Z]{2,3}057[A-Z@\\\"0-9])"
+    }
+   },
+   "FAMILY_MAP": {
+    "MONO": "Mono-Motronic",
+    "DGC": "Mono-Motronic"
+   },
+   "DEFAULT_FAMILY": "Mono-Motronic"
+  },
+  "bosch/motronic_legacy": {
+   "_doc": "Bosch Motronic Legacy ECU binary extractor.\n\nImplements BaseManufacturerExtractor for small Motorola 6802-era Bosch ECU\nbinaries that predate the 32KB+ Motronic M1.x generation handled by\nBoschM1xExtractor.  All files in this family are ≤ 32KB and contain no\nASCII ident block — the only identifying fields are those that can be\ndecoded structurally from the binary layout or from a short ASCII trailer.\n\nSub-families covered\n--------------------\n\n  DME-3.2 (Porsche 911 Carrera 3.2, 1984–1989)\n    Bosch Digital Motor Electronics generation 3.2.\n    ROM sizes: 2KB (0x800) or 4KB (0x1000).\n    Detection: data[0] == 0x22 AND data[1:5] == b'\\\\xFF\\\\xFF\\\\xFF\\\\xFF'\n               AND data[5] == 0x02 AND len ≤ 0x8000.\n    The first byte (0x22) is the software identification / checksum byte\n    written into the interrupt-vector region of the 6802.  Bytes 1–4 are\n    unused vector slots (erased EPROM = 0xFF).  Byte 5 (0x02) is the start\n    of the first real opcode run.\n    No ASCII version info is embedded; the part number lives only on the\n    physical EPROM label.\n    match_key: None (no version extractable from binary).\n\n  M1.x-early / DME (BMW E30, BMW M3 2.3, Porsche 951, 1986–1992)\n    Bo",
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "hex": "5a5affff"
+    },
+    {
+     "ascii": "LH-JET"
+    },
+    {
+     "ascii": "LH24"
+    },
+    {
+     "ascii": "LH22"
+    },
+    {
+     "hex": "d528"
+    },
+    {
+     "ascii": "1350000M3"
+    },
+    {
+     "ascii": "1530000M3"
+    },
+    {
+     "ascii": "\"0000000M"
+    },
+    {
+     "hex": "850af030"
+    }
+   ],
+   "MAX_SIZE": 32768,
+   "KE_IDENT_RE": {
+    "regex": {
+     "ascii": "(0280[89]\\d{5})(\\d{2})(/[^\\xff\\x00\\s]+)"
+    }
+   }
+  },
+  "bosch/mp9": {
+   "_doc": "Bosch Motronic MP 9.0 ECU binary extractor.\n\nIdentifies and extracts metadata from Bosch Motronic MP 9.0 petrol ECU\nbinaries — 64 KB dumps from VW/Seat/Skoda 1.0–1.6L engines (1996–2002).\n\nBinary layout (64 KB = 0x10000 bytes):\n\n    0x0000 – 0xFBFF   Code + calibration data (8051)\n    ~0xFC3C            Ident block: HW + SW + OEM part + family label\n    ~0xFCBF            Slash-delimited metadata (family, DAMOS, date)\n    ~0xFEE8            Printable ASCII lookup table (always last)\n\nIdent block format:\n\n    0261204593 1037357494 MP9 0006K0906027E  MOTRONIC MP 9.0    S023\n\nSlash block format:\n\n     53/1/MP9.0/51/4007.01/DAMOS94/1832-S/183205-S/100497/\n\nDetection strategy:\n\n    Phase 1 — Reject on any exclusion signature in the full 64 KB.\n    Phase 2 — Reject if file size is not exactly 64 KB (0x10000).\n    Phase 3 — Accept if b\"MOTRONIC MP 9\" is found in the last 2 KB.\n    Phase 4 — Accept if b\"MP9\" AND a valid \"0261xxxxxx\" HW pattern\n              are both present in the last 2 KB (fallback).\n\nVerified samples:\n    Seat Ibiza 6K0906027E  0261204593  -> MP9.0  sw=1037357494  oem=6K0906027E",
+   "PATTERNS": {
+    "ident_block": {
+     "ascii": "(0261\\d{6})\\s+(1037\\d{6})\\s+MP9\\s+\\d{3}(\\w{10,14})\\s+MOTRONIC\\s+MP\\s+9\\.0"
+    },
+    "slash_block": {
+     "ascii": "\\d{1,3}/\\d/(MP9[\\d\\.]+)/\\d{1,3}/([\\d\\.]+)/DAMOS\\d+"
+    },
+    "hardware_number": {
+     "ascii": "0261\\d{6}"
+    },
+    "software_version": {
+     "ascii": "1037\\d{6}"
+    },
+    "oem_part_number": {
+     "ascii": "[\\dA-Z]{3}906\\d{3}[A-Z]{1,2}"
+    },
+    "ecu_family_string": {
+     "ascii": "MP9[\\d\\.]+"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "ident_block": "ident_area",
+    "slash_block": "ident_area",
+    "hardware_number": "ident_area",
+    "software_version": "ident_area",
+    "oem_part_number": "ident_area",
+    "ecu_family_string": "ident_area"
+   },
+   "SUPPORTED_SIZES": [
+    65536
+   ],
+   "PRIMARY_DETECTION_SIGNATURE": {
+    "ascii": "MOTRONIC MP 9"
+   },
+   "SECONDARY_DETECTION_SIGNATURE": {
+    "ascii": "MP9"
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "NR000"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME71"
+    },
+    {
+     "ascii": "TSW "
+    },
+    {
+     "hex": "5a5affff"
+    },
+    {
+     "ascii": "M5."
+    },
+    {
+     "ascii": "M3.8"
+    }
+   ],
+   "FAMILY_NORMALISATION": {
+    "MP9.0": "MP9",
+    "MP9.1": "MP9",
+    "MP9": "MP9"
+   }
+  },
+  "delphi/multec": {
+   "_doc": "Delphi Multec (diesel) ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Delphi Multec family:\n  Multec — Delphi/Delco diesel ECUs used in Opel/Vauxhall vehicles (late 1990s–2000s)\n            e.g. 97231405 DGDHCR, 97306575 EADMRW\n\nThese are Motorola 68k CPU32-based ECUs. Two structural variants exist but\nshare an identical ident block format:\n\n  Variant A — DHCR-type (212,992 bytes = 0x34000)\n    Header: 6 ASCII digits at offset 0x0 (e.g. \"363020\"), followed by 0x13\n    separator. Code starts at offset 0x10 with 68k opcodes.\n    Ident block at ~0x296F0.\n\n  Variant B — DMRW-type (262,144 bytes = 0x40000)\n    Header: byte 0x11 at offset 0, then \"DEL\" + spaces + 10-digit Delco\n    serial (e.g. \"DEL  0113386350\"). Code starts at offset 0x60.\n    Ident block at ~0x32410.\n\nIdent block structure (both variants):\n\n  Preceded by a 16-byte repeating 4-byte pointer pattern, then:\n    [8 ASCII digits] [space] [2 uppercase letters] [4 uppercase letters] [null]\n  Followed by flags, D-number (e.g. \"D00021\"), version string (e.g. \"Y17DIT\"),\n  and date code.\n\n  Fields extracted:\n    SW number       — 8 ASCII digits (e.g. \"97231405\")\n    Broadcast code  — 2 uppercase letters (e.g.",
+   "PATTERNS": {
+    "software_version": {
+     "ascii": "(\\d{8}) [A-Z]{2}[A-Z]{4}\\x00"
+    },
+    "broadcast_code": {
+     "ascii": "\\d{8} ([A-Z]{2})[A-Z]{4}\\x00"
+    },
+    "variant_code": {
+     "ascii": "\\d{8} [A-Z]{2}([A-Z]{4})\\x00"
+    },
+    "calibration_id": {
+     "ascii": "(D\\d{5})"
+    },
+    "delco_serial": {
+     "ascii": "DEL\\s{1,3}(\\d{10})"
+    },
+    "version_string": {
+     "ascii": "D\\d{5}(Y\\d{2}[A-Z]{2,4})"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "software_version": "full",
+    "broadcast_code": "full",
+    "variant_code": "full",
+    "calibration_id": "full",
+    "delco_serial": "full",
+    "version_string": "full"
+   },
+   "SUPPORTED_SIZES": [
+    212992,
+    262144
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "EDC"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "MARELLI"
+    },
+    {
+     "ascii": "MAG  "
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "ZZ"
+    },
+    {
+     "ascii": "1037"
+    },
+    {
+     "ascii": "0261"
+    }
+   ],
+   "IDENT_CONFIRMATION_PATTERN": {
+    "ascii": "\\d{8} [A-Z]{2}[A-Z]{4}\\x00"
+   }
+  },
+  "delphi/multec_s": {
+   "_doc": "Delphi Multec S ECU binary extractor.\n\nCovers the Delphi Multec S family used in Opel/Vauxhall petrol vehicles with\nvarious 4-cylinder engines (1996–2003).  Typical vehicles include Astra G,\nCorsa B/C, Vectra B, and Zafira A.\n\nBinary characteristics:\n  - File size: exactly 131 072 bytes (128 KB = 0x20000)\n  - CPU: Motorola HC12 / HCS12 (68HC12)\n  - Layout: two 64 KiB banks with identical (mirrored) structure\n  - Boot block: 0x0000–0x1FFF — erased (all 0xFF, 8 KiB)\n  - Data/code: starts at 0x2000 with HC12 pointer tables\n  - Ident block: fixed offset 0x3000 (mirrored at 0x13000)\n\nDetection strategy:\n  1. Size gate: exactly 131 072 bytes (128 KB)\n  2. Boot block: first 16 bytes must be all 0xFF (erased flash boot block)\n  3. HC12 pointer table: bytes at 0x2000–0x2002 must be \\x00\\x00\\x7e\n  4. Exclusion: reject if any Bosch / Siemens / Marelli signature is found\n  5. Ident validation: 8 ASCII digits at 0x3009 + 2 uppercase letters at 0x3011\n  6. GM part number: 8 ASCII digits at 0x3015\n\nAll field extraction is offset-based — the ident block layout is identical\nacross all known Multec S binaries.  Regex patterns from patterns.py serve\nas validation cross-checks via the base class patte",
+   "IDENT_BASE": 12288,
+   "IDENT_MIRROR_BASE": 77824,
+   "SW_OFFSET": 9,
+   "SW_LENGTH": 8,
+   "BROADCAST_OFFSET": 17,
+   "BROADCAST_LENGTH": 2,
+   "GM_PN_OFFSET": 21,
+   "GM_PN_LENGTH": 8,
+   "VARIANT_OFFSET": 32,
+   "VARIANT_LENGTH": 4,
+   "VERSION_OFFSET": 37,
+   "VERSION_LENGTH": 1,
+   "D_NUMBER_OFFSET": 38,
+   "D_NUMBER_LENGTH": 6,
+   "ENGINE_OFFSET": 44,
+   "ENGINE_LENGTH": 6,
+   "PATTERNS": {
+    "software_version": {
+     "ascii": "\\d{8}[A-Z]{2}"
+    },
+    "oem_part_number": {
+     "ascii": "\\d{8}\\s[A-Z]{2}"
+    },
+    "variant_code": {
+     "ascii": "\\d{8}\\s[A-Z]{2}[A-Z]{2}([A-Z]{4})"
+    },
+    "calibration_id": {
+     "ascii": "(?<![A-Za-z0-9])D\\d{5}(?![0-9])"
+    },
+    "engine_code": {
+     "ascii": "X\\d{2}[A-Z]{2,4}"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "software_version": "ident_block",
+    "oem_part_number": "ident_block",
+    "variant_code": "ident_block",
+    "calibration_id": "ident_block",
+    "engine_code": "ident_block"
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "PPD1."
+    },
+    {
+     "ascii": "MARELLI"
+    },
+    {
+     "ascii": "MAG  "
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "DEL "
+    },
+    {
+     "ascii": "10373"
+    },
+    {
+     "ascii": "10374"
+    },
+    {
+     "ascii": "10375"
+    },
+    {
+     "ascii": "10376"
+    },
+    {
+     "ascii": "10377"
+    },
+    {
+     "ascii": "10378"
+    },
+    {
+     "ascii": "10379"
+    },
+    {
+     "ascii": "02610"
+    },
+    {
+     "ascii": "TSW "
+    }
+   ],
+   "HC12_POINTER_SIGNATURE": {
+    "hex": "00007e"
+   },
+   "HC12_POINTER_OFFSET": 8192,
+   "BOOT_BLOCK_SIZE": 8192,
+   "BOOT_BLOCK_CHECK_LENGTH": 16,
+   "MULTEC_S_FILE_SIZE": 131072
+  },
+  "denso": {
+   "_doc": "Denso extractor registry.\n\nExposes an ordered EXTRACTORS list consumed by the top-level manufacturer\nregistry.  Intra-brand priority order:\n\n  1. 68HC16Y5 — 160/192 KB 16-bit Motorola HC16 units (2001-2004).  Unique\n                small size.\n  2. SH7055   — 512 KB SuperH units (2004-2007).  Unique size.\n  3. Diesel   — 1 MB EE20 diesel unit (2009-2012).  Shares the 1 MB size\n                with SH7058, but its identity block (0x4000, \"Cpyr.DENSO\",\n                K###ZQ2DT tag) is disjoint from every petrol layout, so it\n                runs first for defence-in-depth.\n  4. SH7058   — 1 MB SuperH CAN units (2006-2014), A1/A2 layouts plus\n                shifted dumps.\n\nAll four families are Denso hardware running Subaru firmware; the CAL ID\nconventions they share live in ``denso.base``.  Family labels were\noracle-corrected 2026-09-02 (one CPU generation off) — see the Denso\nSubaru relabel entry in ``changelog/0.7.6.md``.",
+   "CAL_ID_PATTERN": {
+    "regex": {
+     "ascii": "[A-Z]{1,2}[0-9][A-Za-z0-9]{3,6}"
+    }
+   },
+   "MIN_CAL_ID_LENGTH": 6,
+   "MAX_CAL_ID_LENGTH": 8,
+   "DENSO_COPR": {
+    "ascii": "Copr.DENSO"
+   },
+   "DENSO_CPYR": {
+    "ascii": "Cpyr.DENSO"
+   },
+   "DENSO_COPYRIGHT": {
+    "ascii": "CopyrightDENSO"
+   },
+   "VALID_FILE_SIZES": [
+    524288
+   ],
+   "BLOCK_OFFSET": 16384,
+   "BLOCK_PREFIX_LENGTH": 12,
+   "DENSO_REGION": {
+    "slice": [
+     8208,
+     8256
+    ]
+   },
+   "CAL_MARKER": {
+    "hex": "0240"
+   },
+   "CAL_OFFSET": 8192,
+   "COPYRIGHT_REGION": {
+    "slice": [
+     521,
+     560
+    ]
+   },
+   "VALID_MARKERS": [
+    {
+     "hex": "31910005"
+    },
+    {
+     "hex": "34110001"
+    }
+   ],
+   "NOMINAL_SIZE": 1048576,
+   "MARKER_BYTE0": [
+    51,
+    52
+   ],
+   "MARKER_BYTE1": [
+    65,
+    97,
+    161,
+    162
+   ],
+   "MARKER_TAIL": [
+    {
+     "hex": "0001"
+    },
+    {
+     "hex": "0003"
+    },
+    {
+     "hex": "0004"
+    }
+   ],
+   "A2_PREFIXES": [
+    {
+     "hex": "ffff204c"
+    },
+    {
+     "hex": "ffffbf7c"
+    }
+   ],
+   "CAL_OFFSET_A1": 8192,
+   "CAL_OFFSET_A2": 8196,
+   "MARKER_OFFSET": 8188
+  },
+  "hitachi": {
+   "_doc": "Hitachi extractor registry.\n\nExposes an ordered EXTRACTORS list consumed by the top-level manufacturer\nregistry.  Currently a single family:\n\n  1. SH72546 — 1.5/2 MB units (2013+ Subaru applications).\n\nThe SH72546 CAL ID format mirrors the Denso Subaru convention, but the\nbinaries are Hitachi hardware (Hitachi 33920-xxxxx part numbers) with no\nDenso copyright string, hence a separate manufacturer package.",
+   "VALID_FILE_SIZES": [
+    1572864,
+    2097152
+   ],
+   "CAL_TAG": {
+    "hex": "5400"
+   },
+   "ENGINE_TEXT_WINDOW": 16,
+   "ENGINE_TEXT_HINTS": [
+    {
+     "ascii": "TURBO"
+    },
+    {
+     "ascii": "DIT"
+    }
+   ],
+   "ENGINE_DISPLACEMENT": {
+    "regex": {
+     "ascii": "(2\\.[05]|3\\.[06])"
+    }
+   },
+   "CAL_ID_PATTERN": {
+    "regex": {
+     "ascii": "[A-Z]{1,2}[0-9][A-Za-z0-9]{3,6}"
+    }
+   }
+  },
+  "marelli/iaw_1ap": {
+   "_doc": "Magneti Marelli IAW 1AP ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Magneti Marelli IAW 1AP family:\n  IAW 1AP — Peugeot/Citroën single-point fuel injection ECUs (~1996–2002)\n            Peugeot 106 1.0/1.1/1.4i, Peugeot 206 1.1/1.4i,\n            Citroën Saxo 1.0/1.1/1.4i, Citroën C3 1.1/1.4i\n            ST6 microcontroller (ST62T65C), 64KB (0x10000) internal flash\n\nThese are ST6-based single-point injection ECUs from Magneti Marelli.  The\nentire program (code + calibration) is contained in a single 64KB flash\ndump.  They are EXTREMELY sparse on identifying text — almost no printable\nASCII strings exist in the binary.\n\nBinary structure:\n\n  Size            : 65,536 bytes (0x10000) — always exactly 64KB.\n\n  Header          : Bytes 0x00–0x0F are all 0xFF (erased vector area).\n                    Code begins at offset 0x10 with ST6 machine opcodes.\n\n  Code + cal      : 0x0010–0x5F8F — ST6 machine code and calibration data.\n                    The only identifying ASCII text is the 3-byte family\n                    tag ``1ap`` (lowercase) at fixed offset 0x5F8D, sitting\n                    at the very end of the calibration data block:\n                      ...333",
+   "EXPECTED_SIZE": 65536,
+   "HEADER_SIZE": 16,
+   "HEADER_FILL_BYTE": 255,
+   "FAMILY_ANCHOR": {
+    "ascii": "1ap"
+   },
+   "SYNC_MARKER": {
+    "hex": "aa55cc33"
+   },
+   "SYNC_MARKER_OFFSET": 18448,
+   "CAL_ID_LENGTH": 4,
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "EDC"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "DELPHI"
+    },
+    {
+     "ascii": "DEL  "
+    },
+    {
+     "ascii": "MARELLI"
+    },
+    {
+     "ascii": "iaw1av"
+    },
+    {
+     "ascii": "6JF"
+    },
+    {
+     "ascii": "MJD"
+    },
+    {
+     "ascii": "4LV"
+    }
+   ],
+   "PATTERNS": {
+    "family_tag": {
+     "ascii": "1ap"
+    },
+    "oem_part_number": {
+     "ascii": "[0-9]{10,11}"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "family_tag": "family_area",
+    "oem_part_number": "part_number_area"
+   },
+   "FAMILY_TAG": "IAW 1AP",
+   "DEFAULT_FAMILY": "IAW 1AP",
+   "DEFAULT_VARIANT": "IAW 1AP"
+  },
+  "marelli/iaw_1av": {
+   "_doc": "Magneti Marelli IAW 1AV ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Magneti Marelli IAW 1AV family:\n  IAW 1AV — single-point injection ECU used in VAG (Skoda/VW/Seat) vehicles\n             with 1.0–1.6 litre naturally aspirated petrol engines (1996–2003).\n\nThese are simple 8/16-bit microcontroller-based ECUs with a fixed 64KB\n(65,536 byte) binary layout:\n\n  0x0000 – 0x000F : Erased vector area — all 0xFF (16 bytes)\n  0x0010           : Code start — machine opcodes\n  0x3D00 – 0x3E00 : Main ident block — full identification string:\n                       \"<OEM_PN> MARELLI 1AV        <FW_VER>\"\n                       e.g. \"032906030AG MARELLI 1AV        F012\"\n  0x4400 – 0x4500 : Secondary ident area — lowercase \"iaw1av\" tag\n  0xFFA0           : Sync marker AA55CC33\n\nDetection is straightforward: exact 64KB size, erased header, presence of\n\"MARELLI\" and \"1AV\" in the ident area, presence of \"iaw1av\" as secondary\nconfirmation, and absence of all Bosch/Siemens/Delphi/other-Marelli\nexclusion signatures.",
+   "PATTERNS": {
+    "ident_record": {
+     "ascii": "(\\d{9}[A-Z]{1,2})\\s+MARELLI\\s+([\\w.]+)\\s+([\\w]{3,6})"
+    },
+    "oem_part_number": {
+     "ascii": "\\d{9}[A-Z]{1,2}(?=\\s+MARELLI)"
+    },
+    "ecu_family_tag": {
+     "ascii": "MARELLI\\s+(\\d[A-Z]{2})"
+    },
+    "software_version": {
+     "ascii": "MARELLI\\s+\\d[A-Z]{2}\\s+([A-Z]\\d{3})"
+    },
+    "iaw_tag": {
+     "ascii": "iaw\\d[a-z]{2}"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "ident_record": "ident_area",
+    "oem_part_number": "ident_area",
+    "ecu_family_tag": "ident_area",
+    "software_version": "ident_area",
+    "iaw_tag": "secondary"
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "MARELLI"
+    },
+    {
+     "ascii": "1AV"
+    },
+    {
+     "ascii": "iaw1av"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "EDC"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "DELPHI"
+    },
+    {
+     "ascii": "DEL  "
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "6JF"
+    },
+    {
+     "ascii": "MJD"
+    },
+    {
+     "ascii": "4LV"
+    },
+    {
+     "ascii": "MAG  "
+    }
+   ],
+   "IAW_1AV_FILE_SIZE": 65536,
+   "ERASED_HEADER_SIZE": 16,
+   "ERASED_HEADER_BYTE": 255,
+   "IDENT_AREA_START": 15616,
+   "IDENT_AREA_END": 15872
+  },
+  "marelli/iaw_4lv": {
+   "_doc": "Magneti Marelli IAW 4LV ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Magneti Marelli IAW 4LV family:\n  IAW 4LV — multi-point fuel injection ECU used in VAG (Skoda/VW/Seat)\n             vehicles with 1.4 16V naturally aspirated petrol engines\n             (e.g. Skoda Fabia 1.4 16V 100HP).\n             Motorola 68332/68336 microcontroller, 512KB (0x80000) flash dump.\n\nCRITICAL — M68K byte-swapped strings:\n\n  This ECU uses a Motorola 68332/68336 CPU.  All ASCII strings are stored\n  with **adjacent bytes swapped in pairs** due to M68K 16-bit word\n  addressing.  To read strings, every pair of bytes must be swapped.\n\n  Examples:\n    Raw bytes in file    After byte-swap    Meaning\n    ─────────────────    ───────────────    ───────────────────\n    AMERLL I             MARELLI            Manufacturer\n    oBtoL4 V1r           Boot4LV r1         Bootloader ident\n    63090643KB           036906034BK        VAG part number\n    L4 V                 4LV                Family tag\n\n  Because of byte-swapping, the standard ``_run_all_patterns()`` engine\n  from BaseManufacturerExtractor cannot be used directly on the raw binary.\n  Instead, the extractor byte-swaps specific reg",
+   "EXPECTED_SIZE": 524288,
+   "HEADER_MAGIC": {
+    "hex": "0e00e683"
+   },
+   "BYTE_SWAPPED_MARELLI": {
+    "ascii": "AMERLL"
+   },
+   "FOOTER_SYNC_MARKER": {
+    "hex": "55aa33cc"
+   },
+   "FOOTER_SEARCH_SIZE": 256,
+   "BOOT_REGION_START": 16128,
+   "BOOT_REGION_END": 16384,
+   "IDENT_REGION_START": 327680,
+   "IDENT_REGION_END": 335872,
+   "FOOTER_REGION_START": 524032,
+   "FOOTER_REGION_END": 524288,
+   "IDENT_PATTERNS": {
+    "oem_part_number": {
+     "ascii": "(\\d{9}[A-Z]{1,3})\\s+MARELLI"
+    },
+    "ecu_family_tag": {
+     "ascii": "MARELLI\\s+(\\d[A-Z]{2})"
+    },
+    "software_version": {
+     "ascii": "MARELLI\\s+\\d[A-Z]{2}\\s+(\\w{4,8})"
+    }
+   },
+   "FOOTER_PATTERNS": {
+    "footer_part_number": {
+     "ascii": "(\\d{9}[A-Z]{1,3})"
+    },
+    "hardware_ref": {
+     "ascii": "([A-Z]\\d{4}[A-Z]{2,4})"
+    }
+   },
+   "BOOT_PATTERNS": {
+    "boot_ident": {
+     "ascii": "Boot(\\d[A-Z]{2})\\s+r(\\d+)"
+    }
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "EDC"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "DELPHI"
+    },
+    {
+     "ascii": "MAG  "
+    },
+    {
+     "ascii": "6JF"
+    },
+    {
+     "ascii": "1AV"
+    },
+    {
+     "ascii": "1ap"
+    },
+    {
+     "ascii": "ZZ"
+    }
+   ],
+   "ECU_FAMILY": "IAW 4LV",
+   "ECU_VARIANT": "IAW 4LV",
+   "MANUFACTURER_NAME": "Magneti Marelli"
+  },
+  "marelli/mjd6jf": {
+   "_doc": "Magneti Marelli MJD 6JF ECU family package.\n\nThis package implements the binary extractor for the Magneti Marelli MJD 6JF\ndiesel ECU family, used in GM/Opel/Vauxhall diesel applications (e.g. Corsa\nD/E 1.3 CDTI with UZ13DT engine).\n\nTwo binary layouts are supported:\n\n  462848 bytes (0x71000) — Calibration-only dump\n    16-byte ASCII header \"C M D - M C D   \" followed by 0xFF padding,\n    then calibration data from 0x60000 onward.\n\n  458752 bytes (0x70000) — Full flash dump\n    PowerPC executable code from 0x00000, calibration data from 0x60000.\n    Contains PPCCMFPE300/PPCCMFPI300 CPU identifiers and Italian dev\n    comments (\"Progetto SW 6JF\") in the code section.\n\nModules:\n    patterns  — Regex patterns, search regions, detection/exclusion signatures\n    extractor — MarelliMJD6JFExtractor (BaseManufacturerExtractor subclass)",
+   "PATTERNS": {
+    "software_version": {
+     "ascii": "\\d{4,5}[A-Z]\\d{3}"
+    },
+    "oem_part_number": {
+     "ascii": "\\d{9}\\s+[A-Z]{2}"
+    },
+    "marelli_part": {
+     "ascii": "MAG\\s{1,3}\\w{8,20}"
+    },
+    "engine_code": {
+     "ascii": "[A-Z]{2}\\d{2}[A-Z]{2}"
+    },
+    "calibration_id": {
+     "ascii": "MUST_[A-Z]\\d{4,5}"
+    },
+    "ecu_family_tag": {
+     "ascii": "\\dJF\\s{2,6}MUST"
+    },
+    "calibration_ref": {
+     "ascii": "M\\d{7}[A-Z]"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "software_version": "ident_block",
+    "oem_part_number": "ident_block",
+    "marelli_part": "ident_block",
+    "engine_code": "ident_block",
+    "calibration_ref": "ident_block",
+    "calibration_id": "cal_data",
+    "ecu_family_tag": "cal_data"
+   },
+   "VALID_FILE_SIZES": [
+    458752,
+    462848
+   ],
+   "SYNC_MARKER": {
+    "hex": "aa55cc33"
+   },
+   "MARELLI_SIGNATURE": {
+    "ascii": "MAG"
+   },
+   "FAMILY_ANCHOR": {
+    "ascii": "6JF"
+   },
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "EDC16"
+    },
+    {
+     "ascii": "EDC15"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "IAW"
+    },
+    {
+     "ascii": "iaw"
+    },
+    {
+     "ascii": "DELPHI"
+    },
+    {
+     "ascii": "DEL  "
+    }
+   ]
+  },
+  "siemens/ems2000": {
+   "_doc": "Siemens EMS2000 ECU binary extractor.\n\nCovers the Siemens EMS2000 family used in Volvo S40/V40/S60/S70/V70\n(1996–2004) with T4/T5 turbo engines.  Part numbers follow the Siemens\nS108xxxxx format but are found only in the filename — never embedded in\nthe binary itself.\n\nThis is a \"dark\" ECU family:\n  - Almost no readable ASCII strings in the binary\n  - No metadata headers, no embedded part numbers, no version strings\n  - The binary is essentially pure machine code + calibration data\n  - Identification relies on exclusion (not Bosch, not Delphi, etc.)\n    combined with a strict 256 KB size gate\n\nDetection confidence is LOW — the extractor exists primarily to prevent\nEMS2000 bins from being classified as \"Unknown\" while acknowledging that\nvery little useful metadata can be extracted from them.",
+   "EMS2000_FILE_SIZE": 262144,
+   "PATTERNS": {
+    "volvo_vin": {
+     "ascii": "YV1[A-Z0-9]{14}"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "volvo_vin": "full"
+   },
+   "DETECTION_SIGNATURES": [],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "0261"
+    },
+    {
+     "ascii": "0281"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "SB_V"
+    },
+    {
+     "ascii": "Customer."
+    },
+    {
+     "ascii": "/M1."
+    },
+    {
+     "ascii": "/M2."
+    },
+    {
+     "ascii": "/M3."
+    },
+    {
+     "ascii": "/M4."
+    },
+    {
+     "ascii": "/M5."
+    },
+    {
+     "ascii": "5WP4"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "s21"
+    },
+    {
+     "ascii": "cas21"
+    },
+    {
+     "ascii": "5WS4"
+    },
+    {
+     "ascii": "PM3"
+    },
+    {
+     "ascii": "PO"
+    },
+    {
+     "ascii": "SID80"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "SN1"
+    },
+    {
+     "ascii": "CASN"
+    },
+    {
+     "ascii": "03G906"
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "DEL"
+    },
+    {
+     "ascii": "DELCO"
+    },
+    {
+     "ascii": "DELPHI"
+    },
+    {
+     "ascii": "MAG"
+    },
+    {
+     "ascii": "MARELLI"
+    },
+    {
+     "ascii": "IAW"
+    },
+    {
+     "ascii": "DENSO"
+    },
+    {
+     "ascii": "111PM"
+    },
+    {
+     "ascii": "111PO"
+    },
+    {
+     "ascii": "111SN"
+    },
+    {
+     "ascii": "111s2"
+    },
+    {
+     "ascii": "CAPM"
+    },
+    {
+     "ascii": "CAPO"
+    }
+   ],
+   "EMS2000_HEADER": {
+    "hex": "c0f068a6"
+   }
+  },
+  "siemens/gs20": {
+   "_doc": "Siemens GS20 ECU binary extractor (BMW automatic-gearbox controller, AGS).\n\nThe GS20 family is a Siemens **automatic-gearbox controller (AGS)** for BMW —\nnot a VAG ECU.  Oracle ground truth (ms4x wiki + a community BMW flash-tool\ncorpus, dev-machine only):\n\n  - GS20 ident key ``G2210_`` → variant ``GS20`` (community variant tables).\n  - Live-ECU ident fields are all 7-digit numbers: ``ID_BMW_NR`` (HWNR,\n    e.g. ``7544721``), ``AIF_ZB_NR`` (assembly/ZB), ``AIF_SW_NR`` (software).\n  - The ``$REFERENZ`` data-section reference is ``G2210_0089D0`` (ident key\n    ``G2210_``).\n\nBinary characteristics — the 64 KB dump is the GS20 **program** region (the\nfull unit is 512 KB = 256 KB data + 64 KB program):\n\n  - File size: exactly 64 KB (65 536 bytes / 0x10000).\n  - CPU: 16-bit (not decoded — no capstone mapping yet).\n  - Footer (tail of the file) carries the repeated ``$REFERENZ``\n    ``G2210_0090C0AD10`` (first occurrence at 0xFFC8) — the oracle-backed\n    GS20 identifier.\n  - Header ident block near 0x170 carries ``GADC9010`` (at 0x176) and\n    ``5430P523.`` (at 0x181).\n  - A single 7-digit number ``7557997`` at 0x3FD8.\n\nField mapping (heuristic — no private A2L/DAMOS):\n\n  - ``ecu_family ",
+   "FAMILY": "GS20",
+   "VALID_FILE_SIZE": 65536,
+   "HEADER_SIGNATURE": {
+    "ascii": "GADC9010"
+   },
+   "HEADER_REGION": {
+    "slice": [
+     0,
+     512
+    ]
+   },
+   "FOOTER_SIGNATURE": {
+    "ascii": "G2210_0090C0AD10"
+   },
+   "FOOTER_REGION": {
+    "slice": [
+     65472,
+     65536
+    ]
+   },
+   "SW_OFFSET": 16344,
+   "SW_LENGTH": 7,
+   "CAL_OFFSET": 374,
+   "CAL_LENGTH": 8,
+   "IDENT_BLOCK_REGION": [
+    368,
+    416
+   ],
+   "DIGITS_RE": {
+    "regex": {
+     "ascii": "[0-9]{7}"
+    }
+   },
+   "CAL_RE": {
+    "regex": {
+     "ascii": "[A-Za-z0-9]{6,8}"
+    }
+   }
+  },
+  "siemens/ms43": {
+   "_doc": "Siemens MS43 ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Siemens MS43 petrol ECU family,\nused in BMW E46 / M54 (and E85 / M54) vehicles, ~2000–2006.  The MS43 is a\nC167-based controller; this extractor only reads identity metadata — no\ndecoder involvement (the C166 xref signal is driven separately through\n``arch_for_family(\"Siemens\", \"MS43\")`` → (\"c166\", 0, 0, False)).\n\nBinary characteristics (verified byte-for-byte on the real 4-file corpus):\n  - File size: exactly 512 KB (524288 bytes)\n  - Hardware part numbers use the Siemens 5WK9 prefix\n    (\"5WK90027\" — NOTE: 5WK9 is shared with Simtec56 (128 KB); the size\n    gate is what disambiguates)\n  - Literal \"MS43\" family string in the ident record at 0x3F94 (unique)\n  - Program number (the community software identifier) from the \"ca<num>.DAT\"\n    calibration dataset reference at 0x70040, or the tail ident block at\n    0x6FFBA; match key \"MS43::430069\"\n  - Ident record at 0x3F80: \"5WK90027--1061330037MS43...\"\n\nThe analyzer.py is manufacturer-agnostic — it discovers this extractor\nvia the registry in manufacturers/__init__.py.",
+   "PATTERNS": {
+    "siemens_part": {
+     "ascii": "5WK9\\d{4,6}"
+    },
+    "ident_record": {
+     "ascii": "5WK9\\d{4,6}--\\d{10}MS4[0-9]"
+    },
+    "family": {
+     "ascii": "MS43"
+    },
+    "calibration_dataset": {
+     "ascii": "ca43\\d+\\.DAT"
+    },
+    "program_number": {
+     "ascii": "(?<!\\d)43\\d{4,12}(?!\\d)"
+    },
+    "serial_number": {
+     "ascii": "(?<!\\d)\\d{10}(?!\\d)"
+    },
+    "oem_part_number": {
+     "ascii": "(?<!\\d)\\d{7}(?!\\d)"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "siemens_part": "ident_area",
+    "ident_record": "ident_area",
+    "family": "ident_area",
+    "serial_number": "ident_area",
+    "calibration_dataset": "full",
+    "program_number": "full",
+    "oem_part_number": "full"
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "MS43"
+    },
+    {
+     "ascii": "5WK9"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "ME9"
+    },
+    {
+     "ascii": "SID803"
+    },
+    {
+     "ascii": "SID801"
+    },
+    {
+     "ascii": "5WS4"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "BOSCH"
+    }
+   ],
+   "MS43_FILE_SIZE": 524288,
+   "IDENT_BLOCK": [
+    16256,
+    16320
+   ],
+   "SWID_OFFSET": 15412,
+   "PROGRAM_NUMBER_OFFSET": 458682,
+   "SW_NUMBER_TAIL_OFFSET": 458687
+  },
+  "siemens/ppd": {
+   "_doc": "Siemens PPD ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Siemens PPD1.x diesel ECU family:\nPPD1.1, PPD1.2, PPD1.5\n\nThese ECUs were used in VAG 2.0 TDI PD (Pumpe-Düse / unit injector) engines\nfrom approximately 2003–2008.  The Siemens/VDO PPD controller was later\nsucceeded by Continental SID families when common-rail injection replaced\nthe unit injector system.\n\nBinary analysis reference:\n  - File sizes observed: 249856 (250 KB), 2097152 (2 MB), 2097154 (2 MB + 2)\n  - Ident record lives in the first 64 KB\n  - Example ident record:\n    6576286135--    111SN100K5400000111SN100K5400000111SN100K5400000\n    CASN1K54.DAT    03G906018DT R4 2.0l PPD1.2",
+   "PATTERNS": {
+    "ecu_family": {
+     "ascii": "PPD1\\.\\d"
+    },
+    "serial_code": {
+     "ascii": "6576\\d{6}"
+    },
+    "sn_project_code": {
+     "ascii": "SN[01]\\d{2}[A-Z0-9]\\d{4,8}"
+    },
+    "calibration_dataset": {
+     "ascii": "CASN\\d[A-Z0-9]{3,4}\\.DAT"
+    },
+    "oem_part_number": {
+     "ascii": "03G906\\d{3}[A-Z]{0,2}"
+    },
+    "oem_part_full": {
+     "ascii": "03G906\\d{3}[A-Z]{0,2}T?\\s+R4\\s+\\d\\.\\dl\\s+PPD1\\.\\d"
+    },
+    "hw_sw_version": {
+     "ascii": "\\d{4}657628\\.\\d{2}\\.\\d{2}"
+    },
+    "displacement": {
+     "ascii": "R4\\s+\\d\\.\\dl"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "ecu_family": "full",
+    "serial_code": "ident_area",
+    "sn_project_code": "ident_area",
+    "calibration_dataset": "ident_area",
+    "oem_part_number": "ident_area",
+    "oem_part_full": "ident_area",
+    "hw_sw_version": "ident_area",
+    "displacement": "ident_area"
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "PPD1."
+    },
+    {
+     "ascii": "111SN"
+    },
+    {
+     "ascii": "CASN"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "PM3"
+    }
+   ]
+  },
+  "siemens/sid801": {
+   "_doc": "Siemens SID 801 / SID 801A ECU binary extractor.\n\nImplements BaseManufacturerExtractor for the Siemens SID801 diesel ECU family,\nused primarily in PSA (Peugeot/Citroën) and Ford vehicles with HDi engines\n(DW10 / DW12 families, 2.0 HDi and 2.2 HDi).\n\nBinary characteristics:\n  - File size: exactly 512 KB (524288 bytes)\n  - Hardware part numbers use the Siemens 5WS4 prefix\n  - Ident record format: 5WS4xxxxX-T <9-digit serial> <date+serial>S2<version>\n  - Project codes: PM3xxxxx\n  - S-record references: S118xxxxxx, S120xxxxxx, S220xxxxxx\n  - Calibration dataset files: CAPM3xxx.DAT\n\nThe analyzer.py is manufacturer-agnostic — it discovers this extractor\nvia the registry in manufacturers/__init__.py.",
+   "PATTERNS": {
+    "hardware_number": {
+     "ascii": "5WS4\\d{4,5}[A-Z]?-T"
+    },
+    "ident_record": {
+     "ascii": "5WS4\\d{4,5}[A-Z]?-T\\s+\\d{9}\\s+[\\d]{11,17}S2[\\dA-Z]{10,14}"
+    },
+    "software_version": {
+     "ascii": "(?<!\\d)\\d{9}(?!\\d)"
+    },
+    "project_code": {
+     "ascii": "PM3\\d{4,5}[A-Z0-9]{0,3}"
+    },
+    "calibration_dataset": {
+     "ascii": "CAPM3\\d{3,4}\\.DAT"
+    },
+    "s_record_ref": {
+     "ascii": "S[12][12]\\d{7,10}[A-Z0-9]{0,2}"
+    },
+    "pm_block_ref": {
+     "ascii": "111PM3\\d{4,6}"
+    },
+    "psa_part_number": {
+     "ascii": "(?<!\\d)96\\d{8}(?!\\d)"
+    },
+    "ecu_family": {
+     "ascii": "SID801A?"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "hardware_number": "ident_area",
+    "ident_record": "ident_area",
+    "software_version": "ident_area",
+    "project_code": "extended",
+    "pm_block_ref": "extended",
+    "s_record_ref": "ident_area",
+    "calibration_dataset": "full",
+    "psa_part_number": "full",
+    "ecu_family": "full"
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "5WS4"
+    },
+    {
+     "ascii": "PM3"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "SID803"
+    }
+   ],
+   "SID801_FILE_SIZE": 524288,
+   "SID801_HEADER_TYPE_A": {
+    "hex": "c0f0a014"
+   },
+   "SID801_HEADER_TYPE_B": {
+    "hex": "fa004604"
+   }
+  },
+  "siemens/sid803": {
+   "_doc": "Siemens SID803 / SID803A ECU family package.\n\nThis package implements the binary extractor for the Siemens SID803 and\nSID803A diesel ECU families, used in PSA (Peugeot/Citroën), Ford, and\nJaguar/Land Rover diesel applications from the mid-2000s onward.\n\nTwo sub-groups are supported:\n\n  SID803  (458–462 KB)\n    - PO project references (PO011, PO220, PO320)\n    - T5_AA0Y1PO0AA00 records\n    - 111PO repeated blocks\n    - S120 S-record references\n    - No embedded 5WS4 hardware part in some files\n\n  SID803A (2 MB / 2097152 bytes)\n    - 5WS4 hardware part numbers (5WS40262B-T, 5WS40612B-T)\n    - S122 S-record references (higher series than SID801)\n    - PO220, PO320 project codes\n    - 111PO blocks\n    - FOIX references (FOIXS160001225B0)\n    - CAPO calibration datasets\n\nModules:\n    patterns  — Regex patterns, search regions, detection/exclusion signatures\n    extractor — SiemensSID803Extractor (BaseManufacturerExtractor subclass)",
+   "PATTERNS": {
+    "hardware_number": {
+     "ascii": "5WS4\\d{4,5}[A-Z]?-T"
+    },
+    "ident_record": {
+     "ascii": "5WS4\\d{4,5}[A-Z]?-T\\s+\\d{14,17}"
+    },
+    "project_code": {
+     "ascii": "PO\\d{3,5}"
+    },
+    "po_block": {
+     "ascii": "111PO\\d{3}"
+    },
+    "s_record_ref": {
+     "ascii": "S12[02]\\d{6,9}[A-Z0-9]{0,2}"
+    },
+    "calibration_dataset": {
+     "ascii": "CAPO\\d{4}"
+    },
+    "foix_ref": {
+     "ascii": "FOIXS\\d{10,14}[A-Z0-9]{0,4}"
+    },
+    "ecu_family": {
+     "ascii": "SID803A?"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "hardware_number": "ident_area",
+    "ident_record": "ident_area",
+    "project_code": "full",
+    "po_block": "full",
+    "s_record_ref": "full",
+    "calibration_dataset": "full",
+    "foix_ref": "ident_area",
+    "ecu_family": "full"
+   },
+   "VALID_FILE_SIZES": [
+    2097152,
+    458752,
+    462848
+   ],
+   "SID803A_FILE_SIZE": 2097152,
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "111PO"
+    },
+    {
+     "ascii": "PO2"
+    },
+    {
+     "ascii": "PO3"
+    },
+    {
+     "ascii": "S122"
+    },
+    {
+     "ascii": "SID803"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "PM3"
+    }
+   ]
+  },
+  "siemens/simos": {
+   "_doc": "Siemens SIMOS ECU binary extractor.\n\nImplements BaseManufacturerExtractor for Siemens SIMOS ECU families:\nSIMOS, SIMOS2, SIMOS3\n\nSIMOS ECUs were used primarily in VAG (VW/Audi/Skoda/Seat) petrol vehicles\nfrom the late 1990s through the mid-2000s.  Three binary sub-types exist:\n\n  A) 131 KB (131072 bytes) — SIMOS EEPROM (27c010 style)\n     Header prefix: \\x02 (1 byte) — 8051 reset vector style.\n     Known variants: \\x02\\x58\\x95\\x05, \\x02\\x56\\x9f\\x05.\n     Very sparse ASCII — essentially no readable strings.\n\n  B) 262 KB (262144 bytes) — SIMOS 2.x EEPROM dumps\n     Header prefixes: \\xc0\\x64 (VW Golf 4), \\xfa\\x00 (Skoda Octavia).\n     Very sparse ASCII — identifiers mostly live in filenames only.\n\n  C) 524 KB (524288 bytes) — SIMOS 3.x full flash\n     Header prefix: \\xf0\\x30 (2 bytes) — common to ALL 524KB bins.\n     Known variants: \\xf0\\x30\\xe8\\x44, \\xf0\\x30\\x58\\x74,\n                     \\xf0\\x30\\xa0\\x4c, \\xf0\\x30\\xc0\\x6c.\n     Most bins are \"dark\" (no readable strings).  Rare exceptions carry\n     a full OEM ident block with Siemens part number, SIMOS family label,\n     VAG part number, project codes, and calibration dataset references.\n\nDetection is medium-difficulty: most bins con",
+   "PATTERNS": {
+    "siemens_part": {
+     "ascii": "5WP4\\d{3,5}"
+    },
+    "simos_label": {
+     "ascii": "SIMOS\\s+\\d{4}"
+    },
+    "ecu_family": {
+     "ascii": "SIMOS"
+    },
+    "oem_ident": {
+     "ascii": "[0-9][0-9A-Z]{2}\\d{3}\\d{3}[A-Z]{0,2}\\s+\\d\\.\\dl\\s+R4/2V\\s+SIMOS"
+    },
+    "oem_part_number": {
+     "ascii": "0[46][7A]906\\d{3}[A-Z]{0,2}"
+    },
+    "project_code": {
+     "ascii": "s21[\\d_][A-Z0-9]{0,6}"
+    },
+    "calibration_dataset": {
+     "ascii": "cas21\\d{3}\\.DAT"
+    },
+    "serial_code": {
+     "ascii": "6577\\d{6}"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "siemens_part": "full",
+    "simos_label": "full",
+    "oem_ident": "full",
+    "oem_part_number": "full",
+    "project_code": "full",
+    "calibration_dataset": "full",
+    "serial_code": "full",
+    "ecu_family": "full"
+   },
+   "SIMOS_524KB_HEADER": {
+    "hex": "f030"
+   },
+   "SIMOS_262KB_HEADER": {
+    "hex": "c064"
+   },
+   "SIMOS_131KB_HEADER": {
+    "hex": "02"
+   },
+   "SIMOS_262KB_HEADERS": [
+    {
+     "hex": "c064"
+    },
+    {
+     "hex": "fa00"
+    }
+   ],
+   "VALID_SIZES": [
+    131072,
+    262144,
+    524288
+   ],
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "SIMOS"
+    },
+    {
+     "ascii": "5WP4"
+    },
+    {
+     "ascii": "111s21"
+    },
+    {
+     "ascii": "s21_"
+    },
+    {
+     "ascii": "cas21"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "MED17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "0261"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "PM3"
+    },
+    {
+     "ascii": "PPD"
+    },
+    {
+     "ascii": "5WS4"
+    },
+    {
+     "ascii": "5WK9"
+    },
+    {
+     "ascii": "SID80"
+    }
+   ],
+   "FAMILY_BY_SIZE": {
+    "131072": "SIMOS",
+    "262144": "SIMOS2",
+    "524288": "SIMOS3"
+   }
+  },
+  "siemens/simtec56": {
+   "_doc": "Siemens Simtec 56 ECU binary extractor.\n\nCovers the Siemens Simtec 56 family used in Opel/Vauxhall vehicles with\nX18XE and X20XEV engines (1995–2000).  Typical vehicles include Vectra B,\nAstra F/G, Omega B, and Calibra.\n\nBinary characteristics:\n  - File size: exactly 131 072 bytes (128 KB)\n  - CPU: Intel 8051 / Siemens C166 derivative\n  - Header: \\x02\\x00\\xb0 — 8051-style LJMP reset vector\n  - Identification: RS/RT ident record containing GM part number,\n    production serial, and Siemens 5WK9 part number in a single\n    continuous ASCII string\n\nDetection strategy:\n  1. Size gate: exactly 131 072 bytes (128 KB)\n  2. Exclusion: reject if any Bosch / Delphi / Marelli signature is found\n  3. Positive: require \"5WK9\" Siemens part prefix in the binary\n  4. Positive: require RS/RT ident record prefix (R[ST] + 8-digit GM part)\n  5. Weak positive: header magic \\x02\\x00\\xb0 (8051 LJMP)\n\nAll sub-field extraction (GM part number, serial number) is performed by\nparsing the full ident_record match rather than by separate lookbehind\npatterns — Python's ``re`` module does not support variable-length\nlookbehinds.",
+   "IDENT_SPLIT_RE": {
+    "regex": "(R[ST])(\\d{8})\\s+(\\d{12,16}[a-z])(5WK9\\d{4})(\\d{1,2})"
+   },
+   "PATTERNS": {
+    "ident_record": {
+     "ascii": "R[ST]\\d{8}\\s+\\d{12,16}[a-z]5WK9\\d{4,6}"
+    },
+    "siemens_part": {
+     "ascii": "5WK9\\d{4}"
+    },
+    "engine_code": {
+     "ascii": "X\\d{2}[A-Z]{2,3}"
+    },
+    "vin": {
+     "ascii": "W[A-Z0-9]{16}"
+    },
+    "calibration_ref": {
+     "ascii": "(?<![A-Za-z])S\\d{5,6}"
+    },
+    "calibration_code": {
+     "ascii": "(?<![A-Za-z])S001\\d{6}"
+    }
+   },
+   "PATTERN_REGIONS": {
+    "ident_record": "full",
+    "siemens_part": "full",
+    "engine_code": "full",
+    "vin": "full",
+    "calibration_ref": "full",
+    "calibration_code": "full"
+   },
+   "DETECTION_SIGNATURES": [
+    {
+     "ascii": "5WK9"
+    }
+   ],
+   "EXCLUSION_SIGNATURES": [
+    {
+     "ascii": "EDC17"
+    },
+    {
+     "ascii": "MEDC17"
+    },
+    {
+     "ascii": "ME7."
+    },
+    {
+     "ascii": "BOSCH"
+    },
+    {
+     "ascii": "0261"
+    },
+    {
+     "ascii": "MOTRONIC"
+    },
+    {
+     "ascii": "PM3"
+    },
+    {
+     "ascii": "PPD"
+    }
+   ],
+   "SIMTEC56_HEADER": {
+    "hex": "0200b0"
+   },
+   "IDENT_PREFIXES": [
+    {
+     "ascii": "RS"
+    },
+    {
+     "ascii": "RT"
+    }
+   ],
+   "SIMTEC56_FILE_SIZE": 131072
+  }
+ }
+}

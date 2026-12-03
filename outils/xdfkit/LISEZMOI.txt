@@ -1,0 +1,5 @@
+xdfkit.exe — convertisseur de définitions de cartes (WinOLS KP, TunerPro XDF, A2L, DAMOS, CSV WinOLS).
+Projet d'origine xdfkit de nyetlabs : https://github.com/nyetlabs/xdfkit (commit b6a2826 du 03/12/2026),
+compilé sans modification pour Windows 64 bits.
+Licence : GNU LGPL 3.0 (voir COPYING.LESSER et COPYING). Les sources sont disponibles à l'adresse ci-dessus.
+MapGab l'utilise comme programme séparé pour exporter ses cartes en map pack et lire les .kp.

@@ -1,0 +1,31 @@
+# Données personnelles et fichiers calculateur : jamais sur GitHub
+fichiers/
+bibliotheque/
+profils/
+logs/
+logs_*/
+sauvegardes/
+echange_vm/
+voix/
+debug/
+mapgab.log
+*.log
+savoir/donnees/*.db
+savoir/donnees/*.db.gz
+# Fichiers calculateur / projets / définitions constructeur
+*.bin
+*.ori
+*.mod
+*.ols
+*.a2l
+*.dam
+*.damos
+*.hex
+*.s19
+# Outils compilés (récupérés à l'installation)
+outils/xdfkit/*.exe
+mapgab/outils/*.msi
+# Python
+.venv/
+__pycache__/
+*.pyc

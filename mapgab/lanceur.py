@@ -1,0 +1,133 @@
+"""Lance MapGab dans sa propre fenêtre (WebView2 de Windows). Repli : navigateur par défaut."""
+import sys
+from pathlib import Path
+if sys.stdout is None or sys.stderr is None:   # lancé sans console (pythonw) : journal dans un fichier
+    _log = open(Path(__file__).resolve().parent.parent / "mapgab.log", "a", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr = _log
+import os
+import socket
+import threading
+import time
+import webbrowser
+import uvicorn
+from .serveur import app
+
+HOTE, PORT = "127.0.0.1", 7860
+
+
+def _libre(port):
+    with socket.socket() as s:
+        return s.connect_ex((HOTE, port)) != 0
+
+
+RACINE = Path(__file__).resolve().parent
+
+
+def _empreinte():
+    return max((f.stat().st_mtime for ext in ("*.py", "*.js", "*.html", "*.css", "*.ps1", "*.json")
+                for f in RACINE.rglob(ext) if "__pycache__" not in f.parts and "piper" not in f.parts
+                and not f.name.endswith(".onnx.json")), default=0)
+
+
+def _surveiller_mises_a_jour():
+    """Quand des fichiers de MapGab sont mis à jour, MapGab redémarre tout seul dès qu'il est inoccupé
+    (code de sortie 3 : lancer.bat le relance)."""
+    from . import progression as PG
+    from .serveur import S, DIAG
+    ref = _empreinte()
+    while True:
+        time.sleep(15)
+        try:
+            if _empreinte() == ref:
+                continue
+            time.sleep(5)                       # laisser finir la copie de tous les fichiers
+            # on attend la fin d'une analyse, d'un pilotage WinOLS/ECM ou d'un log ; l'apprentissage de la
+            # bibliothèque, lui, reprend tout seul où il en était après le redémarrage
+            while [t for t in PG.liste() if not t["fini"] and not t["nom"].startswith("Bibliothèque")] \
+                    or getattr(DIAG, "fichier", None):
+                time.sleep(5)                   # pas pendant une analyse, un pilotage WinOLS ou un log
+            S.log("Mise à jour de MapGab installée : redémarrage automatique…", "ok")
+            time.sleep(2)
+            os._exit(3)
+        except Exception as e:  # noqa
+            print("surveillance mises à jour :", e)
+
+
+def main():
+    port = PORT if _libre(PORT) else next(p for p in range(7861, 7900) if _libre(p))
+    url = f"http://{HOTE}:{port}"
+    srv = uvicorn.Server(uvicorn.Config(app, host=HOTE, port=port, log_level="warning"))
+    threading.Thread(target=srv.run, daemon=True).start()
+    threading.Thread(target=_surveiller_mises_a_jour, daemon=True).start()
+    for _ in range(50):
+        if srv.started:
+            break
+        time.sleep(0.1)
+    try:
+        import webview
+
+        class Api:
+            def presse_papiers_lire(self):
+                """Texte du presse-papiers Windows (la fenêtre intégrée n'a pas de menu « Coller »)."""
+                import ctypes
+                u, k = ctypes.windll.user32, ctypes.windll.kernel32
+                u.GetClipboardData.restype = ctypes.c_void_p
+                k.GlobalLock.restype = ctypes.c_void_p
+                k.GlobalLock.argtypes = [ctypes.c_void_p]
+                k.GlobalUnlock.argtypes = [ctypes.c_void_p]
+                if not u.OpenClipboard(None):
+                    return ""
+                try:
+                    h = u.GetClipboardData(13)          # CF_UNICODETEXT
+                    if not h:
+                        return ""
+                    pt = k.GlobalLock(h)
+                    try:
+                        return ctypes.wstring_at(pt) if pt else ""
+                    finally:
+                        k.GlobalUnlock(h)
+                finally:
+                    u.CloseClipboard()
+
+            def presse_papiers_ecrire(self, texte):
+                import ctypes
+                u, k = ctypes.windll.user32, ctypes.windll.kernel32
+                k.GlobalAlloc.restype = ctypes.c_void_p
+                k.GlobalLock.restype = ctypes.c_void_p
+                k.GlobalLock.argtypes = [ctypes.c_void_p]
+                k.GlobalUnlock.argtypes = [ctypes.c_void_p]
+                u.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+                data = (texte or "").encode("utf-16-le") + b"\x00\x00"
+                if not u.OpenClipboard(None):
+                    return False
+                try:
+                    u.EmptyClipboard()
+                    h = k.GlobalAlloc(0x0002, len(data))
+                    pt = k.GlobalLock(h)
+                    ctypes.memmove(pt, data, len(data))
+                    k.GlobalUnlock(h)
+                    u.SetClipboardData(13, h)
+                    return True
+                finally:
+                    u.CloseClipboard()
+
+            def choisir_dossier(self):
+                r = webview.windows[0].create_file_dialog(webview.FOLDER_DIALOG)
+                return r[0] if r else ""
+
+        webview.create_window("MapGab — calibration locale", url, width=1500, height=920, min_size=(1100, 700),
+                              background_color="#0f1216", js_api=Api())
+        webview.start()
+    except Exception as e:  # pas de WebView2 : on ouvre le navigateur
+        print(f"Fenêtre intégrée indisponible ({e}), ouverture dans le navigateur : {url}")
+        webbrowser.open(url)
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+    srv.should_exit = True
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,136 @@
+"""Recettes de stage automatiques, appliquées par rôle de carte (profil calculateur).
+Stage 1 et 2, puis « stage max » par paliers : chaque palier n'est permis que si le log du précédent est sain
+(limites.controler). Les plafonds matériels du profil (embrayage, turbo, rail, lambda) ne sont jamais dépassés."""
+import numpy as np
+from .maps import trouver_cartes
+from . import profils as P, modif
+
+RECETTES = {
+    "1": {"demande": 10, "limiteur": 10, "fumee": -4, "lambda_plancher": 1.05, "turbo": 5, "turbo_plus_mbar": 0,
+          "rail": 4, "pedale_min": 0.6, "regime_min": 1500, "regime_max": 4750},
+    "2": {"demande": 18, "limiteur": 18, "fumee": -7, "lambda_plancher": 1.03, "turbo": 10, "turbo_plus_mbar": 150,
+          "rail": 6, "pedale_min": 0.5, "regime_min": 1500, "regime_max": 4750},
+}
+PALIERS_MAX = 8
+
+
+def _effectif(m):
+    from .expertise import effectif
+    return effectif(m)
+
+
+def recette_max(n: int):
+    """Palier n du stage max : au-delà du stage 2, +4 % de couple, +3 % / +60 mbar de turbo et +1,5 % de rail par palier."""
+    n = max(1, min(PALIERS_MAX, int(n)))
+    return {"demande": 18 + 4 * n, "limiteur": 18 + 4 * n, "fumee": -7 - n, "lambda_plancher": max(1.02, 1.03 - 0.002 * n),
+            "turbo": 10 + 3 * n, "turbo_plus_mbar": 150 + 60 * n, "rail": 6 + 1.5 * n, "pedale_min": 0.5,
+            "regime_min": 1250, "regime_max": 4750}
+
+
+def recette_de(stage):
+    s = str(stage).lower()
+    if s.startswith("max"):
+        return recette_max(int(s[3:] or 1))
+    if s not in RECETTES:
+        raise ValueError("Stage 3 et 4 : pas de recette automatique (calibration au banc selon le matériel).")
+    return RECETTES[s]
+
+
+# Contrôle technique : carto « propre », plus sobre en fumée que l'origine (test d'opacité diesel en accélération
+# libre). Lambda mini relevée (moins de gazole quand l'air manque), pression de rail un peu plus haute (pulvérisation
+# plus fine). Couple, turbo et limiteurs ne sont pas augmentés. Prévue pour rester dans la voiture.
+CT = {"fumee": 12, "lambda_plancher": 1.30, "rail": 4}
+
+
+def appliquer_ct(data, profil, journal, log, par, ok, note):
+    M, E = profil["moteur"], P.ECHELLES
+    if not P.adresses(profil, "limiteur_fumee"):
+        raise ValueError("Mode contrôle technique : la carte « limiteur de fumée » doit d'abord être identifiée (onglet Profil / Identification)")
+    plancher = CT["lambda_plancher"] / E["lambda"]
+    for a in P.adresses(profil, "limiteur_fumee"):
+        c = ok(par[a])
+        o = c.lire(bytes(data)).astype(float)
+        m = np.maximum(o * (1 + CT["fumee"] / 100), plancher)
+        data[c.data_offset:c.fin] = c.encoder(m)
+        note("limiteur_fumee", c, {"carte": c.nom, "max_avant": int(o.max()), "max_apres": int(np.rint(m).max()),
+                                   "cellules_changees": int((np.rint(m) != o).sum())})
+    if P.adresses(profil, "consigne_rail"):
+        c = ok(par[P.adresses(profil, "consigne_rail")[0]])
+        note("consigne_rail", c, modif.modifier_carte(data, c, pourcent=CT["rail"], valeur_max=M["rail_max_bar"] / E["rail"]))
+    log("Contrôle technique : moins de fumée à l'accélération (lambda mini relevée), puissance pleine charge un peu en "
+        "dessous de l'origine")
+    return journal
+
+
+def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=print, cartes=None):
+    R = recette_de(stage) if str(stage).lower() != "ct" else None
+    if R is not None and str(stage).lower().startswith("max"):
+        n, ok_ = int(str(stage)[3:] or 1), int(profil["moteur"].get("palier_valide", 0))
+        if n > ok_ + 1:
+            raise ValueError(f"Palier {n} refusé : le palier {ok_ + 1} doit d'abord être validé par un log pied au plancher")
+    manque = P.manquants(profil) if R is not None else []
+    if manque:
+        raise ValueError("Profil incomplet : " + ", ".join(P.ROLES[m][0] for m in manque))
+    M, E = profil["moteur"], P.ECHELLES   # stage sans log : limites du profil, jamais la zone de tolérance
+    if R is not None:
+        R = {**R, "regime_max": P.regime_gain(M)}          # gain jusqu'à 5000 tr/min par défaut, 5500 au plus
+    cs = trouver_cartes(bytes(data), courbes=True)
+    tout = list(cs) + list(cartes or [])               # cartes de MapGab (définitions, WinOLS, ECM) comprises
+    par0 = {c.offset: c for c in cs} | {c.data_offset: c for c in cs}
+    par0 |= {c.offset: c for c in cartes or []} | {c.data_offset: c for c in cartes or []}
+
+    class _Par(dict):
+        def __missing__(self, a):
+            c = next((c for c in tout if min(c.offset, c.data_offset) <= a < c.fin), None)
+            if c is None:
+                roles = [P.ROLES[r][0] for r in profil.get("cartes", {}) if r in P.ROLES and a in P.adresses(profil, r)]
+                raise ValueError(f"Carte du profil introuvable à 0x{a:X}" + (f" ({', '.join(roles)})" if roles else "")
+                                 + " : réassigne-la dans l'onglet Profil")
+            return c
+    par = _Par(par0)
+    interdit = {int(a, 16) for a in profil.get("interdites", {})}
+    X = lambda c, v: int(np.searchsorted(c.axe_x, v))
+    lim_nm = M["limite_embrayage_nm"] / E["couple"]
+
+    def ok(c):
+        if c.offset in interdit or c.data_offset in interdit:
+            raise ValueError(f"Carte {c.nom} protégée par le profil")
+        return c
+
+    def note(role, c, r):
+        r |= {"role": P.ROLES[role][0]}
+        journal.append(r)
+        log(f"{P.ROLES[role][0]} ({c.nom}) : {r.get('max_avant')} → {r.get('max_apres')}, {r.get('cellules_changees')} cellules")
+
+    if R is None:
+        return appliquer_ct(data, profil, journal, log, par, ok, note)
+    for a in P.adresses(profil, "demande_conducteur"):
+        c = ok(par[a])
+        y0 = int(np.searchsorted(c.axe_y, c.axe_y[-1] * R["pedale_min"]))
+        note("demande_conducteur", c, modif.modifier_carte(data, c, pourcent=R["demande"], lignes=(y0, None),
+             colonnes=(X(c, R["regime_min"]), X(c, R["regime_max"]) + 1), valeur_max=lim_nm + 300, plafond=max(40, R["demande"] + 5)))
+    c = ok(par[P.adresses(profil, "limiteur_couple")[0]])
+    note("limiteur_couple", c, modif.modifier_carte(data, c, pourcent=R["limiteur"],
+         colonnes=(X(c, R["regime_min"] + 250), X(c, R["regime_max"]) + 1), valeur_max=lim_nm, plafond=max(40, R["limiteur"] + 5)))
+    plancher = max(R["lambda_plancher"], 1.0) / E["lambda"]
+    for a in P.adresses(profil, "limiteur_fumee"):
+        c = ok(par[a])
+        o = c.lire(bytes(data)).astype(float)
+        m = np.where(o > plancher, np.maximum(o * (1 + R["fumee"] / 100), plancher), o)
+        data[c.data_offset:c.fin] = c.encoder(m)
+        note("limiteur_fumee", c, {"carte": c.nom, "max_avant": int(o.max()), "max_apres": int(np.rint(m).max()),
+                                   "cellules_changees": int((np.rint(m) != o).sum())})
+    c = ok(par[P.adresses(profil, "consigne_turbo")[0]])
+    pmax = min(c.lire(bytes(data)).max() + R["turbo_plus_mbar"], M.get("turbo_max_mbar", 2600) / E["turbo"])
+    q0 = int(np.searchsorted(c.axe_y, 3500))
+    note("consigne_turbo", c, modif.modifier_carte(data, c, pourcent=R["turbo"], lignes=(q0, None),
+         colonnes=(X(c, 1750), X(c, R["regime_max"] - 250) + 1), valeur_max=pmax))
+    if R["turbo_plus_mbar"] and P.adresses(profil, "turbo_max"):
+        c = ok(par[P.adresses(profil, "turbo_max")[0]])
+        note("turbo_max", c, modif.modifier_carte(data, c, offset=R["turbo_plus_mbar"], plafond=30,
+             valeur_max=M.get("turbo_max_mbar", 2600) / E["turbo"] + 100))
+    if P.adresses(profil, "consigne_rail"):
+        c = ok(par[P.adresses(profil, "consigne_rail")[0]])
+        note("consigne_rail", c, modif.modifier_carte(data, c, pourcent=R["rail"],
+             lignes=(int(np.searchsorted(c.axe_y, 3000)), None), valeur_max=M["rail_max_bar"] / E["rail"]))
+    return journal

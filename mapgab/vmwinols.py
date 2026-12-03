@@ -1,0 +1,872 @@
+"""VM WinOLS (version complète, dans une machine virtuelle) : détection et démarrage.
+
+MapGab cherche la VM dont le nom contient « winols » dans VirtualBox (VBoxManage) et dans VMware Player
+(liste des VM récentes). Ce qu'il trouve est noté dans bibliotheque/vms_detectees.json.
+"""
+import json
+import os
+import threading
+import re
+import subprocess
+import time
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+DETECTEES = RACINE / "bibliotheque" / "vms_detectees.json"
+REGLAGES = RACINE / "bibliotheque" / "winols_vm" / "reglages.json"
+VBOXMANAGE = [r"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe",
+              r"C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe"]
+VMRUN = r"C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe"
+VMPLAYER = r"C:\Program Files (x86)\VMware\VMware Workstation\vmplayer.exe"
+SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def _vbox():
+    return next((p for p in VBOXMANAGE if Path(p).exists()), None)
+
+
+def _cmd(args, delai=60):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=delai, creationflags=SANS_FENETRE,
+                           encoding="utf-8", errors="replace")
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except Exception as e:  # noqa
+        return -1, str(e) or type(e).__name__
+
+
+def vms_virtualbox():
+    vb = _vbox()
+    if not vb:
+        return []
+    _, txt = _cmd([vb, "list", "vms"])
+    _, actives = _cmd([vb, "list", "runningvms"])
+    out = []
+    for nom, uuid in re.findall(r'^"(.*)"\s+\{([0-9a-f-]+)\}', txt, re.M):
+        _, info = _cmd([vb, "showvminfo", uuid, "--machinereadable"])
+        g = dict(re.findall(r'^"?([\w/]+)"?="?(.*?)"?$', info, re.M))
+        partages = re.findall(r'^SharedFolderNameMachineMapping\d+="(.*)"', info, re.M)
+        out.append({"type": "virtualbox", "nom": nom, "id": uuid, "os": g.get("ostype", ""),
+                    "etat": g.get("VMState", ""), "active": uuid in actives,
+                    "fichier": g.get("CfgFile", ""), "partages": partages})
+    return out
+
+
+def vms_vmware():
+    pref = Path(os.environ.get("APPDATA", "")) / "VMware" / "preferences.ini"
+    out = []
+    try:
+        txt = pref.read_text(encoding="utf-8", errors="ignore")
+    except Exception:  # noqa
+        return out
+    noms = dict(re.findall(r'pref\.mruVM(\d+)\.displayName\s*=\s*"([^"]*)"', txt))
+    for n, f in re.findall(r'pref\.mruVM(\d+)\.filename\s*=\s*"([^"]*)"', txt):
+        if Path(f).exists():
+            out.append({"type": "vmware", "nom": noms.get(n, Path(f).stem), "id": f, "fichier": f})
+    return out
+
+
+def detecter():
+    """Toutes les VM connues, et celle de WinOLS si son nom la désigne."""
+    vms = vms_virtualbox() + vms_vmware()
+    winols = [v for v in vms if "winols" in (v["nom"] + v.get("fichier", "")).lower().replace(" ", "")]
+    res = {"quand": time.strftime("%Y-%m-%d %H:%M:%S"), "vms": vms, "winols": winols[0] if winols else None}
+    try:
+        DETECTEES.parent.mkdir(parents=True, exist_ok=True)
+        DETECTEES.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:  # noqa
+        pass
+    return res
+
+
+def reglages():
+    try:
+        return json.loads(REGLAGES.read_text(encoding="utf-8"))
+    except Exception:  # noqa
+        return {}
+
+
+def vm():
+    r = reglages()
+    if r.get("id") and (r.get("type") != "vmware" or Path(r.get("fichier", "")).exists()):
+        return r
+    v = detecter()["winols"]
+    if not v:                          # poste externe : VM copiée dans le dossier « VM » à côté de MapGab
+        f = [x for x in (RACINE / "VM").glob("**/*.vmx") if "winols" in str(x).lower().replace(" ", "")]
+        if f:
+            v = {"type": "vmware", "nom": f[0].stem, "id": str(f[0]), "fichier": str(f[0])}
+    if v and r.get("id"):              # garde les réglages (mot de passe VNC, clavier…) avec le nouveau chemin
+        v = {**r, **v}
+    return v
+
+
+# ---------------------------------------------------------------- VM VMware « WinOls »
+ECHANGE = RACINE / "echange_vm"
+PARTAGE_INVITE = r"\\vmware-host\Shared Folders\MapGab"
+
+
+def vmx():
+    v = vm()
+    return v["fichier"] if v and v.get("type") == "vmware" else ""
+
+
+def fenetre():
+    """Fenêtre VMware Player de la VM WinOLS (titre « WinOls - 4.51 NP - VMware Workstation 16 Player »)."""
+    from pywinauto import Desktop
+    for w in Desktop(backend="win32").windows():
+        try:
+            t = (w.window_text() or "").lower()
+            if "winols" in t.replace(" ", "") and ("vmware" in t or w.class_name().startswith("VMUI")) and w.is_visible():
+                return w
+        except Exception:  # noqa
+            continue
+    return None
+
+
+def _vmrun(*args, delai=120):
+    return _cmd([VMRUN, "-T", "player", *args], delai)
+
+
+def allumee():
+    """La VM tourne-t-elle (avec ou sans fenêtre) ?"""
+    x = vmx()
+    if not x:
+        return False
+    c, out = _vmrun("list", delai=30)
+    return Path(x).name.lower() in (out or "").lower()
+
+
+def demarrer(log=print):
+    """Démarre (ou reprend) la VM WinOLS SANS fenêtre VMware Player : Player désactive de force le serveur VNC
+    intégré (« -sRemoteDisplay.vnc.enabled=FALSE ») ; lancée par vmrun « nogui », le VNC reste actif."""
+    x = vmx()
+    if not x:
+        raise RuntimeError("VM WinOLS introuvable")
+    port = vnc_vmware()
+    if allumee():
+        if not port or _port_ouvert("127.0.0.1", port, 1.5):
+            return True
+        # ouverte dans la fenêtre Player : VNC coupé -> mise en veille puis reprise sans fenêtre
+        log("VM WinOLS : ouverte dans VMware Player (VNC coupé par Player) : mise en veille puis reprise sans fenêtre…")
+        _vmrun("suspend", x, "hard", delai=240)
+        fin = time.time() + 120
+        while time.time() < fin and allumee():
+            time.sleep(3)
+    while SAUVEGARDE_EN_COURS.is_set():
+        time.sleep(5)
+    _regler_vmx(log)
+    _mdp_vnc_dans_vmx(log, sans_mdp=reglages().get("vnc_mdp", VNC_MDP) == "")
+    log("VM WinOLS : démarrage (sans fenêtre, pilotée par VNC)…")
+    c, out = _vmrun("start", x, "nogui", delai=300)
+    if c != 0:
+        log(f"VM WinOLS : démarrage sans fenêtre refusé ({(out or '').strip()[:120]}), ouverture dans Player")
+        subprocess.Popen([VMPLAYER, x])
+    fin = time.time() + 150
+    while time.time() < fin:
+        if port and _port_ouvert("127.0.0.1", port, 1.5):
+            break
+        time.sleep(3)
+    partage(log)
+    return allumee()
+
+
+def _mdp_vnc_dans_vmx(log=print, sans_mdp=False):
+    """VM arrêtée ou en veille : remplace le mot de passe VNC chiffré (inconnu) par celui de MapGab.
+    VMware Player n'a pas l'onglet « VNC Connections » : seul le fichier .vmx permet de le régler."""
+    try:
+        f = Path(vmx())
+        txt = f.read_text(encoding="utf-8", errors="ignore")
+        mdp = reglages().get("vnc_mdp", VNC_MDP)
+        if not sans_mdp and f'RemoteDisplay.vnc.password = "{mdp}"' in txt and "RemoteDisplay.vnc.key" not in txt:
+            return False
+        bak = f.with_suffix(".vmx.avant_mdp_vnc.bak")
+        if not bak.exists():
+            __import__("shutil").copy2(f, bak)
+        txt = re.sub(r'^RemoteDisplay\.vnc\.(key|password|ip)\s*=.*\n', "", txt, flags=re.M)
+        txt = txt.rstrip("\n") + '\nRemoteDisplay.vnc.ip = "127.0.0.1"\n'      # VNC joignable depuis ce PC seulement
+        if not sans_mdp:
+            txt = txt.rstrip("\n") + f'\nRemoteDisplay.vnc.password = "{mdp}"\n'
+        f.write_text(txt, encoding="utf-8")
+        log("VM WinOLS : " + ("VNC sans mot de passe (accessible seulement depuis ce PC)" if sans_mdp
+                              else "mot de passe VNC de MapGab réglé dans la VM"))
+        return True
+    except Exception as e:  # noqa
+        log(f"VM WinOLS : réglage du mot de passe VNC impossible ({e})")
+        return False
+
+
+def _regler_vmx(log=print):
+    """VM arrêtée ou en veille : clavier français pour le VNC de VMware (sinon Windows 7 reçoit un clavier QWERTY)."""
+    try:
+        f = Path(vmx())
+        txt = f.read_text(encoding="utf-8", errors="ignore")
+        # disque « non persistant » : tout ce qui est installé ou réglé dans la VM était perdu à l'arrêt.
+        # On le rend persistant, seulement VM éteinte (pas en veille : la veille dépend de l'ancien disque).
+        en_veille = any(f.parent.glob("*.vmss"))
+        if re.search(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', txt) and not sauvegarde_faite():
+            log("VM WinOLS : disque laissé non persistant tant que la sauvegarde sur E: n'est pas terminée")
+        elif re.search(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', txt) and not en_veille:
+            __import__("shutil").copy2(f, f.with_suffix(".vmx.avant_persistant.bak"))
+            txt = re.sub(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', 'scsi0:0.mode = "persistent"', txt)
+            txt = re.sub(r'^scsi0:0\.redo\s*=.*\n', "", txt, flags=re.M)
+            f.write_text(txt, encoding="utf-8")
+            log("VM WinOLS : disque rendu persistant (les réglages et logiciels installés sont désormais gardés)")
+        elif en_veille and "nonpersistent" in txt:
+            log("VM WinOLS : disque encore non persistant ; arrête Windows dans la VM (Démarrer > Arrêter) "
+                "pour que MapGab le rende persistant au prochain démarrage")
+        # Windows 7 de la VM est en clavier anglais (EN) : la table VNC doit être « us » (une table « fr »
+        # transforme a->q, w->z, m->;)
+        if re.search(r'^RemoteDisplay\.vnc\.keyMap\s*=\s*"(?!us")', txt, re.M):
+            txt = re.sub(r'^RemoteDisplay\.vnc\.keyMap\s*=.*\n', "", txt, flags=re.M)
+            f.write_text(txt, encoding="utf-8")
+            log("VM WinOLS : clavier VNC remis en anglais (comme Windows dans la VM)")
+    except Exception:  # noqa
+        pass
+
+
+def partage(log=print):
+    """Dossier partagé « MapGab » (= echange_vm) visible dans la VM : \\\\vmware-host\\Shared Folders\\MapGab."""
+    ECHANGE.mkdir(parents=True, exist_ok=True)
+    x = vmx()
+    if not x:
+        return False
+    _vmrun("enableSharedFolders", x, delai=60)
+    c, out = _vmrun("addSharedFolder", x, "MapGab", str(ECHANGE), delai=60)
+    if "exist" in (out or "").lower():
+        c = 0
+    if c != 0:
+        c, out = _vmrun("setSharedFolderState", x, "MapGab", str(ECHANGE), "writable", delai=60)
+    log(f"VM WinOLS : dossier partagé MapGab {'prêt' if c == 0 else '(' + out.strip()[:120] + ')'}")
+    return c == 0
+
+
+def veille(log=print):
+    """Mise en veille de la VM (reprise rapide). Ne lève jamais d'erreur."""
+    x = vmx()
+    try:
+        if x:
+            c, _ = _vmrun("suspend", x, "hard", delai=180)
+            if c == 0 or not allumee():
+                log("VM WinOLS : mise en veille")
+                return True
+    except Exception:  # noqa
+        pass
+    f = fenetre()
+    if f:
+        try:
+            f.close()
+            time.sleep(2)
+            from pywinauto import keyboard
+            keyboard.send_keys("{ENTER}")
+        except Exception:  # noqa
+            pass
+    return not allumee()
+
+
+def raccourcis():
+    """Raccourcis « VM WinOLS » et « VM ECM Titanium » dans le dossier MapGab."""
+    cibles = {}
+    w = vmx()
+    if w:
+        cibles["VM WinOLS"] = w
+    try:
+        from . import ecm
+        e = ecm.trouver_vmx()
+        if e:
+            cibles["VM ECM Titanium"] = e
+    except Exception:  # noqa
+        pass
+    for nom, f in cibles.items():
+        lnk = RACINE / f"{nom}.lnk"
+        if lnk.exists():
+            continue
+        ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('" + str(lnk).replace("'", "''") + "');"
+              "$s.TargetPath='" + VMPLAYER + "';$s.Arguments='\"" + f.replace("'", "''") + "\"';"
+              "$s.WorkingDirectory='" + str(Path(f).parent).replace("'", "''") + "';$s.Save()")
+        _cmd(["powershell", "-NoProfile", "-Command", ps], 30)
+    r = reglages()
+    if w and not r.get("id"):
+        REGLAGES.parent.mkdir(parents=True, exist_ok=True)
+        REGLAGES.write_text(json.dumps({"type": "vmware", "nom": "WinOLS", "id": w, "fichier": w}, ensure_ascii=False),
+                            encoding="utf-8")
+    return list(cibles)
+
+
+# ---------------------------------------------------------------- pilotage de WinOLS 4.51 dans la VM, par VNC
+PILOTE_PRET = True
+VNC_MDP = "mapgab"
+MSI_VNC = "tightvnc-2.8.85-gpl-setup-32bit.msi"
+DEBUG = RACINE / "bibliotheque" / "debug"
+
+
+class EtapeVm(Exception):
+    pass
+
+
+def _port_ouvert(ip, port=5900, delai=0.4):
+    import socket
+    try:
+        with socket.create_connection((ip, port), timeout=delai):
+            return True
+    except OSError:
+        return False
+
+
+def _ip_par_mac():
+    """Adresse MAC de la VM (fichier .vmx) retrouvée dans la table ARP de Windows."""
+    try:
+        txt = Path(vmx()).read_text(encoding="utf-8", errors="ignore")
+        macs = [m.lower().replace(":", "-") for m in
+                re.findall(r'ethernet\d+\.(?:generatedAddress|address)\s*=\s*"([0-9a-fA-F:]+)"', txt)]
+        _, arp = _cmd(["arp", "-a"], 20)
+        for l in arp.splitlines():
+            if any(mac in l.lower() for mac in macs):
+                return l.split()[0]
+    except Exception:  # noqa
+        pass
+    return None
+
+
+def _ip_par_balayage():
+    """Balaye les réseaux VMware de l'hôte (VMnet1 / VMnet8) à la recherche d'un serveur VNC."""
+    from concurrent.futures import ThreadPoolExecutor
+    _, txt = _cmd(["ipconfig"], 20)
+    reseaux, dans = [], False
+    for l in txt.splitlines():
+        if re.search(r"VMnet\d", l):
+            dans = True
+        elif l and not l.startswith(" "):
+            dans = False
+        m = re.search(r"IPv4.*?:\s*(\d+\.\d+\.\d+)\.(\d+)", l)
+        if dans and m:
+            reseaux.append((m.group(1), int(m.group(2))))
+    for base, hote in reseaux:
+        ips = [f"{base}.{i}" for i in range(2, 255) if i != hote]
+        with ThreadPoolExecutor(64) as ex:
+            for ip, ok in zip(ips, ex.map(_port_ouvert, ips)):
+                if ok:
+                    return ip
+    return None
+
+
+def ip_invitee(log=print, delai=240):
+    """IP de la VM : mémorisée, puis VMware Tools, puis table ARP, puis balayage des réseaux VMware (port 5900)."""
+    r = reglages()
+    if r.get("ip") and _port_ouvert(r["ip"], delai=1.5):
+        return r["ip"]
+    fin = time.time() + delai
+    while time.time() < fin:
+        c, out = _vmrun("getGuestIPAddress", vmx(), delai=30)
+        m = re.search(r"(\d+\.\d+\.\d+\.\d+)", out or "")
+        ip = (m.group(1) if c == 0 and m else None) or _ip_par_mac() or _ip_par_balayage()
+        if ip:
+            if _port_ouvert(ip, delai=1.5):
+                r["ip"] = ip
+                REGLAGES.parent.mkdir(parents=True, exist_ok=True)
+                REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+            return ip
+        time.sleep(10)
+    raise EtapeVm("adresse IP de la VM WinOLS introuvable : la VM a-t-elle une carte réseau (NAT ou Host-only) ? "
+                  "TightVNC Server est-il installé dedans (installer_vnc.bat) ?")
+
+
+def vnc_vmware():
+    """Serveur VNC intégré à VMware (option « VNC Connections » de la VM) : il tourne sur le PC lui-même,
+    sans réseau ni logiciel dans la VM. Renvoie le port, ou None s'il n'est pas activé."""
+    try:
+        txt = Path(vmx()).read_text(encoding="utf-8", errors="ignore")
+    except Exception:  # noqa
+        return None
+    if not re.search(r'RemoteDisplay\.vnc\.enabled\s*=\s*"TRUE"', txt, re.I):
+        return None
+    m = re.search(r'RemoteDisplay\.vnc\.port\s*=\s*"(\d+)"', txt)
+    return int(m.group(1)) if m else 5900
+
+
+def _essayer_vnc(hote, port, log):
+    """Une seule tentative avec le mot de passe retenu : VMware bloque un moment après un mauvais mot de passe."""
+    from .vnc import Vnc
+    return Vnc(hote, port, reglages().get("vnc_mdp", VNC_MDP))
+
+
+import threading
+DEMANDE_MDP = {"attente": False, "evt": threading.Event(), "mdp": None}
+
+
+def demander_mdp(log, delai=600):
+    """Demande le mot de passe VNC à l'utilisateur (fenêtre dans MapGab) et l'attend."""
+    DEMANDE_MDP["mdp"] = None
+    DEMANDE_MDP["evt"].clear()
+    DEMANDE_MDP["attente"] = True
+    log("VM WinOLS : tape le mot de passe VNC de la VM dans la fenêtre ouverte par MapGab")
+    try:
+        if not DEMANDE_MDP["evt"].wait(delai) or not DEMANDE_MDP["mdp"]:
+            raise EtapeVm("mot de passe VNC non saisi")
+    finally:
+        DEMANDE_MDP["attente"] = False
+    r = reglages(); r["vnc_mdp"] = DEMANDE_MDP["mdp"]
+    REGLAGES.parent.mkdir(parents=True, exist_ok=True)
+    REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+
+
+def recevoir_mdp(mdp):
+    DEMANDE_MDP["mdp"] = mdp
+    DEMANDE_MDP["evt"].set()
+
+
+def connecter_vnc(log=print, delai=180):
+    from .vnc import Vnc
+    port = vnc_vmware()
+    if port:                                    # 1) VNC intégré à VMware, sur ce PC (le plus fiable)
+        fin, err = time.time() + 90, ""
+        while time.time() < fin:
+            try:
+                v = _essayer_vnc("127.0.0.1", port, log)
+                log(f"VM WinOLS : connecté par le VNC de VMware (port {port}, écran {v.w}×{v.h})")
+                return v
+            except Exception as e:  # noqa
+                err = str(e) or type(e).__name__
+                print("VNC VMware :", err)
+                essai = getattr(connecter_vnc, "mdp_regle", 0)
+                if "mot de passe" in err and essai < 2:
+                    # mot de passe inconnu : veille, réglage du mot de passe de MapGab dans la VM (puis, si
+                    # VMware ne l'accepte pas, VNC sans mot de passe), reprise
+                    connecter_vnc.mdp_regle = essai + 1
+                    log("VM WinOLS : mot de passe VNC inconnu, MapGab règle le sien (veille + reprise de la VM)…")
+                    r = reglages(); r["vnc_mdp"] = VNC_MDP
+                    REGLAGES.parent.mkdir(parents=True, exist_ok=True)
+                    REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+                    _vmrun("suspend", vmx(), "hard", delai=240)
+                    t0 = time.time()
+                    while time.time() - t0 < 120 and allumee():
+                        time.sleep(3)
+                    _mdp_vnc_dans_vmx(log, sans_mdp=essai == 1)
+                    if essai == 1:
+                        r = reglages(); r["vnc_mdp"] = ""
+                        REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+                    _vmrun("start", vmx(), "nogui", delai=300)
+                    t0 = time.time()
+                    while time.time() - t0 < 150 and not _port_ouvert("127.0.0.1", port, 1.5):
+                        time.sleep(3)
+                    fin = max(fin, time.time() + 60)
+                    continue
+                if "mot de passe" in err:
+                    demander_mdp(log)          # l'utilisateur tape le mot de passe, puis on réessaie
+                    time.sleep(8)              # VMware fait patienter après un mot de passe refusé
+                    fin = max(fin, time.time() + 60)
+                    continue
+                time.sleep(6)
+        log(f"VM WinOLS : VNC de VMware (port {port}) sans réponse ({err}), essai par le réseau de la VM…")
+        if not vmx():
+            raise EtapeVm("VM WinOLS introuvable")
+    ip = ip_invitee(log)
+    mdp = reglages().get("vnc_mdp", VNC_MDP)
+    fin, err = time.time() + delai, ""
+    while time.time() < fin:
+        try:
+            v = Vnc(ip, 5900, mdp)
+            log(f"VM WinOLS : connecté par VNC ({ip}, écran {v.w}×{v.h})")
+            return v
+        except Exception as e:  # noqa
+            err = str(e) or type(e).__name__
+            time.sleep(5)
+    raise EtapeVm(f"TightVNC Server ne répond pas dans la VM ({ip} : {err}). Dans la VM, lance une fois "
+                  r"\\vmware-host\Shared Folders\MapGab\installer_vnc.bat (clic droit > Exécuter en tant qu'administrateur)")
+
+
+class Ecran:
+    """Écran de la VM vu par VNC + lecture OCR, coordonnées = pixels de la VM."""
+
+    def __init__(self, v):
+        self.v, self.img, self.lignes = v, None, []
+
+    def lire(self):
+        from . import ocr, apercu
+        self.img = self.v.capture()
+        apercu.publier(self.img, "WinOLS (VM)")
+        self.lignes = ocr.lire_image(self.img)
+        return self.lignes
+
+    def texte(self):
+        return " | ".join(l["t"] for l in self.lignes)
+
+    def cherche(self, motif, lignes=None, dernier=False):
+        from .ocr import x_de
+        lignes = self.lignes if lignes is None else lignes
+        tr = [l for l in lignes if re.search(motif, l["t"], re.I)]
+        if not tr:
+            return None
+        l = max(tr, key=lambda l: l["y"]) if dernier else tr[0]
+        return {**l, "x": x_de(l, motif.lstrip("^").rstrip("$"))}
+
+    def attendre(self, motif, delai=30, absent=False):
+        fin = time.time() + delai
+        while time.time() < fin:
+            self.lire()
+            l = self.cherche(motif)
+            if (l is None) == absent:
+                return l or True
+            time.sleep(1.5)
+        return None
+
+    def clic_texte(self, l, dx=10, double=False):
+        from . import apercu
+        apercu.clic(l["x"] + dx, l["y"])
+        self.v.clic(l["x"] + dx, l["y"], double=double)
+
+    def debug(self, nom):
+        try:
+            DEBUG.mkdir(parents=True, exist_ok=True)
+            base = DEBUG / f"{time.strftime('%Y%m%d_%H%M%S')}_{nom}"
+            if self.img is not None:
+                self.img.save(str(base) + ".jpg", quality=75)
+            Path(str(base) + ".txt").write_text(json.dumps(self.lignes, ensure_ascii=False, indent=1), encoding="utf-8")
+            return str(base)
+        except Exception:  # noqa
+            return None
+
+
+MSG_OK = r"^\W*(OK|Oui|Yes|Ja|Restart Later|Red[ée]marrer plus tard|Plus tard|Later)\W*$"
+MSG_NON = r"^\W*(Non|No|Nein|Ne pas enregistrer|Don't Save|Nicht speichern)\W*$"
+IMPORT = r"Import|Assistant|Wizard|Ouvrir|Open|[ÖO]ffnen"
+FIN_IMPORT = r"Terminer imm|Finish imm|Sofort fertig|Terminer|Finish|Fertig stellen|Fertigstellen"
+SUIVANT = r"^\W*(Suivant|Next|Weiter)\b"
+ENTETE = re.compile(r"(Cartes?\s+potentielles?|Potential maps?|M[öo]gliche Kennfelder|Kennfeldvorschl\w*)\s*\((\d+)\)", re.I)
+LIGNE = re.compile(r"^\W*([0-9A-F]{4,8})\s+(.+?)\s*$", re.I)
+
+
+def _fermer_messages(e):
+    """Petites boîtes (redémarrer plus tard, info, avertissements) : bouton OK / Plus tard."""
+    for _ in range(4):
+        b = e.cherche(r"Restart Later|Red[ée]marrer plus tard")
+        if not b:
+            b = e.cherche(MSG_OK) if re.search(r"Microsoft Windows|Information|Hinweis|Avertissement|Warning|Achtung",
+                                                e.texte(), re.I) else None
+        if not b:
+            return
+        e.clic_texte(b, dx=5)
+        time.sleep(1.5)
+        e.lire()
+
+
+def _winols_ouvert(e):
+    t = e.texte()
+    return bool(re.search(r"WinOLS\s*4\.\d|Map selection|Projects,\s*Versions|S[ée]lection (des )?cartes|"
+                          r"Kennfeldauswahl|Press F1 to receive help", t, re.I) or
+                (re.search(r"\bProje[ck]t", t) and re.search(r"Hardware|Miscell|Window|Fen[êe]tre|Ansicht|View", t)))
+
+
+def _lancer_winols(e, log):
+    log("VM WinOLS : lancement de WinOLS…")
+    for _ in range(3):
+        e.v.bouger(e.v.w // 2, e.v.h // 2)                       # la souris ne doit pas cacher le nom de l'icône
+        time.sleep(0.5)
+        e.lire()
+        ic = e.cherche(r"^\W*W\w{0,3}\s?OLS\W*$")
+        r = reglages()
+        if ic:
+            pos = (ic["x"] + 12, ic["y"] - 30)                  # l'icône est au-dessus de son nom
+            if r.get("icone_winols") != list(pos):
+                r["icone_winols"] = list(pos)
+                REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+        elif r.get("icone_winols"):
+            pos = tuple(r["icone_winols"])
+        else:
+            pos = (57, 210)                                      # 2e icône en haut à gauche (sous la Corbeille)
+        e.v.clic(*pos, double=True)
+        for _ in range(40):
+            time.sleep(3)
+            e.lire()
+            _fermer_messages(e)
+            if _winols_ouvert(e):
+                return
+    raise EtapeVm("WinOLS ne s'ouvre pas dans la VM")
+
+
+DIALOGUE_FICHIER = r"File name|Nom du fichier|Dateiname|Look in|Rechercher dans|Suchen in"
+
+
+def _fermer_aide(e):
+    """Fenêtre d'aide de WinOLS (« Hide Back Forward Home Print ») ouverte par erreur : on la ferme par sa croix."""
+    if e.cherche(r"Hide.*Back.*Forward|^\W*Hide\W*$") and e.cherche(r"WinOLS 4\.50"):
+        t = e.cherche(r"WinOLS 4\.50")
+        e.v.clic(e.v.w - 20, t["y"])
+        time.sleep(1)
+        e.lire()
+
+
+def _menu(e, nom, items):
+    """Ouvre un menu de WinOLS par la souris et clique la première entrée trouvée parmi `items` (regex)."""
+    m = next((l for l in e.lignes if l["y"] < 80 and re.search(nom, l["t"])), None)
+    if not m:
+        return False
+    from .ocr import x_de
+    e.v.clic(x_de(m, nom) + 15, m["y"])
+    time.sleep(1.2)
+    e.lire()
+    for it in items:
+        l = next((l for l in e.lignes if l["y"] > m["y"] + 8 and re.search(it, l["t"], re.I)), None)
+        if l:
+            e.v.clic(x_de(l, it) + 20, l["y"])
+            return True
+    e.v.touche("esc")
+    e.v.touche("esc")
+    return False
+
+
+def _saisir(e, texte, y_champ, motif):
+    """Tape un texte dans le champ cliqué et vérifie à l'écran (QWERTY, puis AZERTY si VMware convertit)."""
+    modes = {"normal": e.v.taper, "us_via_fr": e.v.taper_us_via_fr, "azerty": e.v.taper_azerty}
+    connu = reglages().get("mode_clavier")
+    ordre = ([connu] if connu in modes else []) + [m for m in ("us_via_fr", "normal", "azerty") if m != connu]
+    for mode in ordre:
+        taper = modes[mode]
+        e.v.touche("end")                           # vide le champ sans dépendre de la touche A
+        e.v.touche("shift+home")
+        e.v.touche("delete")
+        taper(texte)
+        time.sleep(0.6)
+        e.lire()
+        if any(abs(l["y"] - y_champ) < 18 and re.search(motif, l["t"], re.I) for l in e.lignes):
+            r = reglages()
+            if r.get("mode_clavier") != mode:            # on retient la bonne façon de taper
+                r["mode_clavier"] = mode
+                REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+            return True
+    e.debug("vmwinols_saisie")
+    return False
+
+
+def _importer(e, dossier_invite, log):
+    """Project > Import directory : le dossier partagé ne contient que la carto à importer."""
+    log("VM WinOLS : import du fichier (Project > Import directory)")
+    for essai in range(3):
+        e.lire()
+        _fermer_aide(e)
+        if e.cherche(r"Import directory|Source folder"):
+            break
+        if not _menu(e, r"Proje[ck]t|Projet", [r"Import\s*dir|Import\s*folder|R[ée]pertoire|Verzeichnis"]):
+            e.v.touche("esc")
+        time.sleep(2.5)
+        e.lire()
+        if e.cherche(r"Import directory|Source folder"):
+            break
+        e.v.touche("esc")
+    else:
+        e.debug("vmwinols_import")
+        raise EtapeVm("la fenêtre « Import directory » de WinOLS ne s'ouvre pas")
+    lab = e.cherche(r"Source folder|Dossier source|Quellordner")
+    y = lab["y"] + 33 if lab else 95                     # le champ est juste sous l'étiquette
+    deja = any(abs(l["y"] - y) < 18 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
+    if deja:
+        log("VM WinOLS : dossier d'import déjà renseigné (retenu par WinOLS)")
+    e.v.clic(e.v.w // 3, y)
+    if not deja and not _saisir(e, dossier_invite, y, r"MapGab\W{0,2}import.?winols"):
+        raise EtapeVm("impossible d'écrire le dossier à importer dans WinOLS")
+    ok = e.cherche(r"^\W*OK\W*$", dernier=True)
+    if ok:
+        e.clic_texte(ok, dx=8)
+    else:
+        e.v.touche("enter")
+    # import : messages, assistant éventuel, puis fin
+    for _ in range(30):
+        time.sleep(2.5)
+        e.lire()
+        if e.cherche(r"Import directory|Source folder"):
+            continue                                   # encore ouvert (import en cours)
+        b = e.cherche(FIN_IMPORT) or e.cherche(SUIVANT)
+        if b:
+            e.clic_texte(b, dx=8)
+            continue
+        if e.cherche(MSG_OK):
+            e.clic_texte(e.cherche(MSG_OK), dx=5)
+            continue
+        if _winols_ouvert(e):
+            break
+    # « la recherche a trouvé N cartes » et autres messages
+    for _ in range(5):
+        time.sleep(1.5)
+        e.lire()
+        b = e.cherche(MSG_OK)
+        if not b:
+            break
+        e.clic_texte(b, dx=5)
+
+
+def _lire_liste(e, log, max_pages=120):
+    """Liste des cartes du projet (panneau de gauche) : adresse + nom, page par page."""
+    e.lire()
+    ent = [(l, ENTETE.search(l["t"])) for l in e.lignes if ENTETE.search(l["t"])]
+    attendu = int(ent[-1][1].group(2)) if ent else 0
+    cible = ent[-1][0] if ent else next((l for l in e.lignes if LIGNE.match(l["t"])), None)
+    if not cible:
+        e.debug("vmwinols_liste")
+        raise EtapeVm("liste des cartes introuvable à l'écran de la VM")
+    e.clic_texte(cible, dx=15)
+    if ent:
+        e.v.touche("right")
+        time.sleep(0.6)
+        e.v.touche("down")
+    log(f"VM WinOLS : lecture de la liste des cartes{f' ({attendu} annoncées)' if attendu else ''}…")
+    trouvees, vides, y0 = {}, 0, cible["y"]
+    for page in range(max_pages):
+        time.sleep(0.5)
+        nouv = 0
+        for l in e.lire():
+            if page == 0 and l["y"] <= y0:
+                continue
+            m = LIGNE.match(l["t"])
+            if not m:
+                continue
+            try:
+                a = int(m.group(1), 16)
+            except ValueError:
+                continue
+            nom = m.group(2).strip().strip('"“”«»')
+            if a in trouvees or len(nom) < 2:
+                continue
+            trouvees[a] = {"adresse": a, "type": nom, "nom": nom}
+            nouv += 1
+        if attendu and len(trouvees) >= attendu:
+            break
+        vides = vides + 1 if nouv == 0 else 0
+        if vides >= 3:
+            break
+        e.v.touche("pgdn")
+    log(f"VM WinOLS : {len(trouvees)} cartes lues")
+    return sorted(trouvees.values(), key=lambda d: d["adresse"]), attendu
+
+
+def _fermer_winols(e, log):
+    """Ferme WinOLS sans rien enregistrer."""
+    for _ in range(6):
+        e.v.touche("alt+f4")
+        time.sleep(2)
+        e.lire()
+        b = e.cherche(MSG_NON)
+        if b:
+            e.clic_texte(b, dx=5)
+            time.sleep(2)
+            e.lire()
+        if not _winols_ouvert(e):
+            log("VM WinOLS : WinOLS refermé (rien n'est enregistré)")
+            return
+
+
+def piloter(chemin, log=print):
+    """Ouvre le fichier dans WinOLS 4.51 (VM), relève la liste des cartes (adresse + nom) et referme tout.
+    Renvoie (liste, attendu)."""
+    import shutil
+    ECHANGE.mkdir(parents=True, exist_ok=True)
+    dossier = ECHANGE / "import_winols"
+    dossier.mkdir(parents=True, exist_ok=True)
+    for f in dossier.iterdir():
+        if f.is_file():
+            f.unlink()
+    shutil.copy2(chemin, dossier / "carto.bin")
+    if not demarrer(log):
+        raise EtapeVm("la VM WinOLS ne démarre pas")
+    partage(log)
+    v = connecter_vnc(log)
+    e = Ecran(v)
+    try:
+        e.lire()
+        _fermer_messages(e)
+        if not _winols_ouvert(e):
+            _lancer_winols(e, log)
+        _importer(e, PARTAGE_INVITE + r"\import_winols", log)
+        liste, attendu = _lire_liste(e, log)
+        if not liste:
+            e.debug("vmwinols_vide")
+        return liste, attendu
+    except Exception:
+        e.debug("vmwinols")
+        raise
+    finally:
+        try:
+            _fermer_winols(e, log)
+        except Exception:  # noqa
+            pass
+        v.fermer()
+        veille(log)
+        try:
+            (ECHANGE / "import_winols" / "carto.bin").unlink()
+        except OSError:
+            pass
+
+
+def preparer_vnc():
+    """Dépose l'installateur TightVNC Server et son script dans le dossier partagé (une seule fois)."""
+    src = RACINE / "mapgab" / "outils" / MSI_VNC
+    ECHANGE.mkdir(parents=True, exist_ok=True)
+    try:
+        if src.exists() and not (ECHANGE / MSI_VNC).exists():
+            import shutil
+            shutil.copy2(src, ECHANGE / MSI_VNC)
+        mdp = reglages().get("vnc_mdp", VNC_MDP)
+        bat = ("@echo off\r\necho Installation de TightVNC Server pour MapGab...\r\n"
+               f'copy /y "%~dp0{MSI_VNC}" "%TEMP%\\{MSI_VNC}" >nul\r\n'
+               f'msiexec /i "%TEMP%\\{MSI_VNC}" /qb /norestart ADDLOCAL=Server SERVER_REGISTER_AS_SERVICE=1 '
+               "SERVER_ADD_FIREWALL_EXCEPTION=1 SERVER_ALLOW_SAS=1 SET_USEVNCAUTHENTICATION=1 "
+               f"VALUE_OF_USEVNCAUTHENTICATION=1 SET_PASSWORD=1 VALUE_OF_PASSWORD={mdp} "
+               "SET_USECONTROLAUTHENTICATION=1 VALUE_OF_USECONTROLAUTHENTICATION=1 SET_CONTROLPASSWORD=1 "
+               f"VALUE_OF_CONTROLPASSWORD={mdp}\r\n"
+               "netsh advfirewall firewall add rule name=\"MapGab VNC\" dir=in action=allow protocol=TCP localport=5900 >nul\r\n"
+               "echo Termine. Tu peux fermer cette fenetre.\r\npause\r\n")
+        (ECHANGE / "installer_vnc.bat").write_bytes(bat.encode("ascii"))
+    except Exception:  # noqa
+        pass
+
+
+
+# ---------------------------------------------------------------- sauvegarde de la VM (disque E:)
+SAUVEGARDE_RACINE = Path("E:/Sauvegarde VM WinOLS")
+SAUVEGARDE_EN_COURS = threading.Event()
+
+
+def sauvegarde_faite():
+    return any(SAUVEGARDE_RACINE.glob("*/SAUVEGARDE_COMPLETE.txt"))
+
+
+def sauvegarder(log=print, tache=None):
+    """Copie complète du dossier de la VM WinOLS (état d'origine) sur E:, avant toute modification du disque.
+    Le disque d'origine est en mode non persistant : il n'est jamais écrit, la copie est donc fidèle même VM allumée."""
+    import shutil
+    src = Path(vmx()).parent
+    if not src.exists():
+        raise EtapeVm("dossier de la VM WinOLS introuvable")
+    fichiers = [f for f in src.iterdir() if f.is_file() and not re.search(r"\.(lck|vmem|vmss)$|REDO_|\.dmp$|scoreboard|\.log$", f.name, re.I)]
+    total = sum(f.stat().st_size for f in fichiers)
+    if not Path("E:/").exists():
+        raise EtapeVm("disque E: introuvable")
+    libre = shutil.disk_usage("E:/").free
+    if libre < total * 1.05:
+        raise EtapeVm(f"pas assez de place sur E: ({libre / 1e9:.1f} Go libres, {total / 1e9:.1f} Go nécessaires)")
+    dest = SAUVEGARDE_RACINE / (src.name + " - " + time.strftime("%Y-%m-%d %H%M"))
+    dest.mkdir(parents=True, exist_ok=True)
+    SAUVEGARDE_EN_COURS.set()
+    try:
+        log(f"Sauvegarde de la VM WinOLS vers {dest} ({total / 1e9:.1f} Go)…")
+        fait = 0
+        for f in sorted(fichiers, key=lambda f: f.stat().st_size):
+            with open(f, "rb") as a, open(dest / f.name, "wb") as b:
+                while True:
+                    bloc = a.read(8 << 20)
+                    if not bloc:
+                        break
+                    b.write(bloc)
+                    fait += len(bloc)
+                    if tache and fait % (64 << 20) < (8 << 20):
+                        tache.avance(fait=fait, total=total, etape=f"{f.name} — {fait / 1e9:.1f} / {total / 1e9:.1f} Go")
+            shutil.copystat(f, dest / f.name)
+        # contrôle : mêmes tailles
+        for f in fichiers:
+            if (dest / f.name).stat().st_size != f.stat().st_size:
+                raise EtapeVm(f"copie incomplète de {f.name}")
+        (dest / "SAUVEGARDE_COMPLETE.txt").write_text(
+            "Sauvegarde de la VM WinOLS faite par MapGab le " + time.strftime("%d/%m/%Y %H:%M") + ".\r\n"
+            f"Source : {src}\r\n\r\nPour revenir à cet état : VM éteinte, recopier tous ces fichiers dans le dossier "
+            "source (en remplaçant), sauf ce texte.\r\n", encoding="utf-8")
+        log(f"Sauvegarde de la VM WinOLS terminée : {dest}")
+        return str(dest)
+    finally:
+        SAUVEGARDE_EN_COURS.clear()

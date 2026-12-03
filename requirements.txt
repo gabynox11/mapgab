@@ -1,0 +1,9 @@
+numpy
+requests
+fastapi
+uvicorn
+python-multipart
+plotly
+pywebview
+pyserial
+pywinauto; sys_platform == "win32"

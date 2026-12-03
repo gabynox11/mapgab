@@ -1,0 +1,258 @@
+{
+  "nom": "Alfa Romeo GT (937) 1.9 JTDm 16v",
+  "source": "Schéma de la prise de diagnostic GT / 147 (portal-diagnostov), AlfaOBD supported_cars, notices des rallonges MultiECUScan",
+  "prise": [
+    {
+      "broche": "1",
+      "ligne": "K-line",
+      "vers": "ABS (M50)"
+    },
+    {
+      "broche": "3",
+      "ligne": "K-line",
+      "vers": "Airbag (M60)"
+    },
+    {
+      "broche": "6 / 14",
+      "ligne": "B-CAN 50 kbit/s",
+      "vers": "Body computer, tableau de bord, porte, radio, climatisation"
+    },
+    {
+      "broche": "7",
+      "ligne": "K-line",
+      "vers": "Moteur (M10), Selespeed (M54) si montée"
+    },
+    {
+      "broche": "12",
+      "ligne": "K-line",
+      "vers": "Phares xénon (F10/F11) si montés"
+    },
+    {
+      "broche": "2 / 10",
+      "ligne": "C-CAN",
+      "vers": "non utilisées"
+    },
+    {
+      "broche": "4, 5 / 16",
+      "ligne": "masse / +12 V",
+      "vers": "alimentation"
+    }
+  ],
+  "rallonges": [
+    {
+      "id": "aucune",
+      "nom": "Aucune (vLinker en direct)",
+      "couleur": "#8A94A6",
+      "cablage": "—",
+      "usage": "Moteur (broche 7) et tout le B-CAN (6/14)",
+      "can": true
+    },
+    {
+      "id": "verte",
+      "nom": "Verte (Adapter 1)",
+      "couleur": "#3DDC84",
+      "cablage": "outil 7 → voiture 1, 7, 9, 12",
+      "usage": "ABS (+ moteur)",
+      "can": false
+    },
+    {
+      "id": "rouge",
+      "nom": "Rouge (Adapter 2)",
+      "couleur": "#FF453A",
+      "cablage": "outil 7 → voiture 3 seule",
+      "usage": "Airbag — toujours seule, jamais avec la verte",
+      "can": false
+    }
+  ],
+  "modules": [
+    {
+      "id": "moteur",
+      "nom": "Moteur Bosch EDC16C39",
+      "ref": "M10",
+      "fonction": "Injection, turbo, rampe, préchauffage",
+      "ligne": "kline",
+      "broche": "7",
+      "rallonge": "aucune",
+      "adresses": [
+        "10"
+      ],
+      "mots": [
+        "EDC16",
+        "0281",
+        "BOSCH",
+        "MOTORE",
+        "ENGINE"
+      ],
+      "statut": "confirme",
+      "note": "Confirmé 0x10 en init rapide (20/11) : plan Fiat 51836096, HW 0281015228, SW 1037395299, homologation 9374S."
+    },
+    {
+      "id": "selespeed",
+      "nom": "Boîte Selespeed",
+      "ref": "M54",
+      "fonction": "Boîte robotisée",
+      "ligne": "kline",
+      "broche": "7",
+      "rallonge": "aucune",
+      "adresses": [],
+      "mots": [
+        "SELESPEED",
+        "CFC",
+        "TCU"
+      ],
+      "statut": "optionnel",
+      "note": "Seulement si montée (1.9 JTDm : boîte manuelle a priori)."
+    },
+    {
+      "id": "abs",
+      "nom": "ABS / contrôle de stabilité",
+      "ref": "M50",
+      "fonction": "Freinage antiblocage, ESP si équipée",
+      "ligne": "kline",
+      "broche": "1",
+      "rallonge": "verte",
+      "adresses": [
+        "20"
+      ],
+      "mots": [
+        "ABS",
+        "ESP",
+        "VDC",
+        "BOSCH 5",
+        "MK60",
+        "ATE"
+      ],
+      "statut": "confirme",
+      "note": "Confirmé 0x20 (20/11) : répond avec la rallonge verte, pas en direct. HW 71747779, SW BB60318."
+    },
+    {
+      "id": "airbag",
+      "nom": "Airbag",
+      "ref": "M60",
+      "fonction": "Airbags, prétensionneurs",
+      "ligne": "kline",
+      "broche": "3",
+      "rallonge": "rouge",
+      "adresses": [],
+      "mots": [
+        "AIRBAG",
+        "AIR BAG",
+        "SRS",
+        "NAB"
+      ],
+      "statut": "a_trouver",
+      "note": "Rallonge rouge seule. Certains airbags K-line ne répondent pas à un ELM."
+    },
+    {
+      "id": "xenon",
+      "nom": "Phares xénon",
+      "ref": "F10/F11",
+      "fonction": "Correcteur de portée",
+      "ligne": "kline",
+      "broche": "12",
+      "rallonge": "verte",
+      "adresses": [],
+      "mots": [
+        "XENON",
+        "AFS",
+        "LWR",
+        "FARI"
+      ],
+      "statut": "absent",
+      "note": "Non monté sur cette GT (confirmé le 19/11)."
+    },
+    {
+      "id": "body",
+      "nom": "Body computer",
+      "ref": "M1 / B2",
+      "fonction": "Éclairage, essuie-glaces, verrouillage, antidémarrage, passerelle réseau",
+      "ligne": "bcan",
+      "broche": "6/14",
+      "rallonge": "aucune",
+      "adresses": [],
+      "mots": [
+        "BODY",
+        "NBC",
+        "NODO",
+        "BSI",
+        "CENTRAL"
+      ],
+      "statut": "confirme",
+      "note": "Confirmé 22/11 : CAN 50 kbit/s 11 bits, requête 7B0 / réponse 7C0, adressage étendu 04/F1, KWP2000. Marelli plan 50513031, HW 01890140010, SW 09890100003. Lecture via Défauts → body computer."
+    },
+    {
+      "id": "tableau",
+      "nom": "Tableau de bord",
+      "ref": "E50",
+      "fonction": "Compteurs, voyants, entretien",
+      "ligne": "bcan",
+      "broche": "6/14",
+      "rallonge": "aucune",
+      "adresses": [],
+      "mots": [
+        "QUADRO",
+        "CLUSTER",
+        "NQS",
+        "INSTRUMENT",
+        "DASH"
+      ],
+      "statut": "a_trouver",
+      "note": ""
+    },
+    {
+      "id": "porte",
+      "nom": "Porte (conducteur)",
+      "ref": "H44",
+      "fonction": "Lève-vitres, rétroviseurs",
+      "ligne": "bcan",
+      "broche": "6/14",
+      "rallonge": "aucune",
+      "adresses": [],
+      "mots": [
+        "PORTA",
+        "DOOR",
+        "NPG",
+        "NPP"
+      ],
+      "statut": "a_trouver",
+      "note": ""
+    },
+    {
+      "id": "radio",
+      "nom": "Radio / Connect",
+      "ref": "P20",
+      "fonction": "Audio, téléphone, navigation",
+      "ligne": "bcan",
+      "broche": "6/14",
+      "rallonge": "aucune",
+      "adresses": [],
+      "mots": [
+        "RADIO",
+        "CONNECT",
+        "NAV",
+        "BLAUPUNKT",
+        "MAGNETI"
+      ],
+      "statut": "optionnel",
+      "note": "Selon équipement."
+    },
+    {
+      "id": "clim",
+      "nom": "Climatisation",
+      "ref": "M70",
+      "fonction": "Climatisation automatique",
+      "ligne": "bcan",
+      "broche": "6/14",
+      "rallonge": "aucune",
+      "adresses": [],
+      "mots": [
+        "CLIMA",
+        "HVAC",
+        "CLIMATE",
+        "NCL"
+      ],
+      "statut": "a_trouver",
+      "note": ""
+    }
+  ]
+}

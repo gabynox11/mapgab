@@ -1,0 +1,22 @@
+# Lexique du mappeur (argot et abréviations à comprendre)
+- carto, map, mappe, fichier, bin, ori : le contenu du calculateur ; « ori » = origine, « modif »/« mod » = modifié.
+- carte, table, champ, map de … : une cartographie précise (2D/3D) dans le fichier.
+- stage 1 / st1 : reprog sans pièce ; stage 2 : avec pièces (échappement, intercooler…) ; « 1+ », « 1++ » : stage 1 poussé ; stage 3/4 : turbo/injecteurs plus gros.
+- reprog, remap, repro, flash, flasher, écrire, lire, lecture/écriture OBD, boot, bench, tricore : programmation du calculateur.
+- ECU, calculateur, boîtier, EDC (diesel Bosch), MED/ME (essence Bosch), SID/PCR (Siemens/Continental), DCM (Delphi), MJD/IAW (Marelli).
+- damos, A2L, XDF, KP, définition, driver : description des cartes (adresses, axes, unités).
+- checksum, CS, CRC : somme de contrôle ; « CS OK » = corrigée.
+- couple, Nm, limiteur de couple (torque limiter), demande conducteur (driver's wish, pédale), couple → quantité (torque to IQ).
+- IQ, quantité, débit, mg/cp : gazole injecté par cycle ; SOI = avance, durée/durée d'injection (duration).
+- limiteur de fumée, smoke, smoke map, lambda mini : plafond de gazole selon l'air ; « ça fume » = trop riche.
+- boost, pression turbo, consigne turbo, overboost : surpression ; overboost = dépassement de consigne (ou overboost temporaire voulu) ; underboost = manque de pression ; SVBL/turbo max = limite de sécurité.
+- N75, VNT, géométrie variable, wastegate, actionneur : pilotage du turbo.
+- rail, pression rail, common rail, CR, régulateur (DRV/MPROP) : pression du gazole.
+- MAF, débitmètre, masse d'air, MAP sensor (capteur de pression) : mesure de l'air.
+- EGT, T° échappement, sonde EGT ; IAT, T° air admission ; ECT, T° eau.
+- FAP/DPF, EGR/vanne EGR, AdBlue/SCR, swirl/volets d'admission : dépollution.
+- rupteur, limiteur de régime, cut ; launch, pop & bang, crackle : options moteur.
+- embrayage qui patine, bi-masse : limites mécaniques du couple.
+- log, logger, datalog, enregistrement, OBD, Multiecuscan, VCDS : mesures moteur.
+- banc, dyno, passage au banc, ch roue / ch moteur, pertes de transmission.
+- mode limp, mode dégradé, mode sécurité : le calculateur bride le moteur (défaut).

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MapGab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/style.css?v=20261203s">
+<script src="/plotly.js"></script>
+</head>
+<body>
+<header>
+  <div class="logo">Map<span>Gab</span></div>
+  <div class="fichier">
+    <select id="selFichier"><option value="">— choisir un fichier —</option></select>
+    <label class="btn discret" title="Importer un fichier calculateur (.bin, .hex, .s19…) ou une définition (.a2l, .dam, .xdf, .kp, .csv)">Importer…<input type="file" id="inpImport" hidden></label>
+  </div>
+  <div id="puceEcu" class="puce vide">aucun fichier</div>
+  <div id="puceModifs" class="puce vide">0 modification</div>
+  <div class="droite">
+    <button class="btn discret" id="btnOptVoix" title="Options : choisir et écouter la voix des annonces">🔊 Voix</button>
+    <span id="puceIA" class="puce vide" title="Assistant IA local">IA</span>
+    <button class="btn discret" id="btnAnnuler">Annuler tout</button>
+    <button class="btn principal" id="btnEnregistrer">Enregistrer</button>
+  </div>
+</header>
+
+<nav>
+  <button data-vue="accueil" class="actif"><i>◎</i>Fichier</button>
+  <button data-vue="cartes"><i>▦</i>Cartes</button>
+  <button data-vue="ident"><i>🎯</i>Identification <span id="badgeIdent" class="badge" hidden></span></button>
+  <button data-vue="stage"><i>⚡</i>Stage</button>
+  <button data-vue="banc"><i>📈</i>Banc virtuel</button>
+  <button data-vue="diag"><i>🔌</i>Diagnostic</button>
+  <button data-vue="biblio"><i>🗄</i>Bibliothèque</button>
+  <button data-vue="ia"><i>💬</i>Assistant</button>
+  <button data-vue="profil"><i>⚙</i>Profil</button>
+  <div id="travauxBloc" hidden><div class="travaux-titre">Travaux en cours</div><div id="travaux"></div></div>
+</nav>
+
+<main>
+  <!-- ACCUEIL -->
+  <section id="v-accueil" class="vue actif">
+    <h1>Fichier</h1>
+    <p class="aide">Choisis ou importe un fichier en haut. L'original n'est jamais modifié : tu travailles sur une copie, et
+      « Enregistrer » crée un nouveau fichier daté.</p>
+    <div id="zoneDepot" class="depot">Glisse ici un fichier calculateur (.bin, .ori, .hex, .s19…) ou une définition (.a2l, .dam, .xdf, .kp, .csv)</div>
+    <div class="grille3" id="tuilesId"></div>
+    <div class="carte-panneau"><h3>Identification</h3><div id="detailsId" class="kv">—</div></div>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>Expertise</h3><span><button class="btn discret" id="btnExpertise" title="Elle se fait déjà toute seule ; ce bouton la relance">Relancer</button></span></div>
+      <p class="petit">Automatique : à chaque carto ouverte, après chaque stage et à chaque nouveau log, MapGab vérifie le
+        fichier, le compare à l'origine et à la version précédente, croise avec ton profil et tes logs, laisse l'IA choisir
+        les réglages et les applique sur la copie de travail (« Annuler tout » pour revenir). Le map pack WinOLS (.kp)
+        est écrit en même temps dans fichiers\definitions. Rien n'est écrit sans « Enregistrer ».</p>
+      <div id="expRes"></div>
+    </div>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>Comparer avec WinOLS</h3>
+        <span><button class="btn principal" id="wPiloter">Analyser avec WinOLS</button> <button class="btn discret" id="wLire">Lire WinOLS ouvert</button> <button class="btn discret" id="wColler">Coller une liste</button>
+        <button class="btn discret" id="wComp">Afficher</button></span></div>
+      <p class="petit">« Analyser avec WinOLS » : MapGab ouvre seul WinOLS (version gratuite), importe le fichier, active la reconnaissance
+        constructeur, lit les « Cartes potentielles » et les superpose à ses cartes avec un avis. Ne touche pas à WinOLS pendant ce temps.
+        Nécessite MapGab lancé avec <b>lancer_admin.bat</b>. Aucun projet n'est enregistré : à la fin, ferme WinOLS sans enregistrer.</p>
+      <div class="ligne-form"><label><input type="checkbox" id="wAuto" checked> Lancer automatiquement à chaque fichier ouvert</label>
+        <label>WinOLS : <input id="wExe" placeholder="C:\Program Files\EVC\WinOLS_Demo\ols.64bit.exe" style="width:340px"></label></div>
+      <textarea id="wTexte" hidden placeholder="Colle ici la liste WinOLS (une carte par ligne : adresse puis type)" style="width:100%;height:120px;background:var(--panneau2);color:var(--texte);border:1px solid var(--bord);border-radius:8px"></textarea>
+      <div class="ligne-form"><label>Afficher <select id="wFiltre"><option value="">tout</option><option>désaccord</option><option>WinOLS seul</option><option>MapGab seul</option><option>commune</option></select></label></div>
+      <div id="wRes"></div>
+    </div>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>Comparer avec ECM Titanium (VM)</h3>
+        <span><button class="btn principal" id="eLancer">Analyser avec ECM</button> <button class="btn discret" id="eComp">Afficher</button></span></div>
+      <p class="petit">MapGab démarre la machine virtuelle ECM Titanium (VMware), y dépose le fichier par le dossier partagé « MapGab »,
+        laisse ECM trouver le driver, ouvre chaque carte pour relever son nom, son adresse et sa taille, puis compare. Rien n'est modifié
+        dans ECM. Ne touche pas à la souris pendant l'analyse (quelques minutes). Les résultats sont gardés : le même logiciel n'est analysé qu'une fois.</p>
+      <div class="ligne-form"><label><input type="checkbox" id="eAuto" checked> Lancer automatiquement à chaque fichier ouvert (après WinOLS)</label>
+        <label>VM : <input id="eVmx" placeholder="trouvée automatiquement (fichier .vmx)" style="width:340px"></label></div>
+      <div class="ligne-form"><label>Afficher <select id="eFiltre"><option value="">tout</option><option>désaccord</option><option value="WinOLS seul">ECM seul</option><option>MapGab seul</option><option>commune</option></select></label></div>
+      <div id="eRes"></div>
+    </div>
+    <div class="carte-panneau">
+      <h3>Transférer une définition</h3>
+      <p class="petit">Pour un logiciel sans A2L / DAMOS : MapGab prend la définition d'un autre logiciel de la même famille
+        (apprise dans la Bibliothèque) et retrouve chacune de ses cartes dans ce fichier, même déplacée ou recalibrée.
+        C'est fait automatiquement à l'ouverture si une définition de la même famille existe. Précision mesurée sur des
+        logiciels proches : ~96 % (chaque carte indique sa méthode et sa confiance, vérifie celles sous 90 %).</p>
+      <div class="ligne-form"><select id="defSrc" style="min-width:420px"></select>
+        <button class="btn principal" id="defTransf">Transférer</button></div>
+    </div>
+  </section>
+
+  <!-- CARTES -->
+  <section id="v-cartes" class="vue">
+    <div class="deux-col">
+      <div class="liste-cartes">
+        <input id="rechCarte" placeholder="Rechercher (nom, rôle, adresse)…">
+        <label class="petit"><input type="checkbox" id="chkRoles"> seulement les cartes du profil</label>
+        <div class="ligne-form petit"><button class="btn discret" id="btnPackKP" title="Toutes les cartes de MapGab, nommées et rangées par dossier, à importer dans WinOLS">⬇ Map pack WinOLS (.kp)</button>
+          <button class="btn discret" id="btnPackXDF" title="Même chose pour TunerPro">⬇ XDF</button></div>
+        <div id="listeCartes"></div>
+      </div>
+      <div class="detail-carte">
+        <div class="titre-carte"><h2 id="nomCarte">Choisis une carte</h2><span id="roleCarte" class="puce vide"></span></div>
+        <p class="petit" id="descCarte"></p>
+        <div class="onglets" id="ongletsVue">
+          <button data-m="valeurs" class="actif">Valeurs</button><button data-m="ecart">Écart %</button>
+          <button data-m="3d">3D</button><button data-m="tableau">Tableau</button>
+          <label class="petit" style="margin-left:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="chkPhys" checked> unités réelles</label>
+        </div>
+        <div id="graphCarte" class="graph"></div>
+        <div id="tableCarte" class="tableau" hidden></div>
+        <div class="carte-panneau">
+          <h3>Superposer un log</h3>
+          <div class="ligne-form">
+            <select id="ovLog"><option value="">— aucun —</option></select>
+            <label>X <select id="ovX"></select></label><label>Y <select id="ovY"></select></label>
+            <label>× X <input type="number" id="ovFx" value="1" step="any"></label>
+            <label>× Y <input type="number" id="ovFy" value="1" step="any"></label>
+            <button class="btn" id="ovAff">Afficher les points</button>
+          </div>
+        </div>
+        <div class="carte-panneau modif">
+          <h3>Modifier la carte</h3>
+          <div class="ligne-form">
+            <label>Gain <input type="number" id="mPct" value="5" step="0.5"> %</label>
+            <label>Lignes (axe Y) de <select id="mY0"></select> à <select id="mY1"></select></label>
+            <label>Colonnes (axe X) de <select id="mX0"></select> à <select id="mX1"></select></label>
+            <label>Plafond <input type="number" id="mMax" placeholder="aucun"></label>
+            <button class="btn principal" id="btnModifier">Appliquer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE -->
+  <section id="v-ident" class="vue">
+    <h1>Identification par logs guidés</h1>
+    <p class="aide">Quand la définition manque, MapGab identifie lui-même les cartes de stage à partir de logs courts et ciblés.
+    Chaque étape a ses paramètres présélectionnés, ses phases chronométrées, et s'arrête toute seule dès que les mesures utiles
+    sont enregistrées. L'analyse se fait aussitôt. Seules les cartes ainsi confirmées (ou décrites par une vraie définition)
+    peuvent être modifiées par un stage.</p>
+    <div id="identEtat"></div>
+    <div id="identSuivi"></div>
+    <div id="identEtapes"></div>
+  </section>
+
+  <section id="v-stage" class="vue">
+    <h1>Stage</h1>
+    <p class="aide">Le stage est appliqué sur le fichier d'origine, puis le banc virtuel se lance automatiquement.</p>
+    <div class="grille4" id="cartesStage"></div>
+    <div class="carte-panneau" id="planStage" style="border-color:var(--accent)">
+      <div class="titre-carte"><h3>Compléter le profil par des logs</h3>
+        <span class="onglets-mini" id="psStages"><button class="btn discret" data-ps="1">Stage 1</button> <button class="btn discret" data-ps="2">Stage 2</button>
+        <button class="btn discret" data-ps="3">Stage 3</button> <button class="btn discret" data-ps="4">Stage 4 / profil complet</button></span></div>
+      <div id="psCorps" class="petit">Ouvre un fichier pour voir ce qu'il manque.</div>
+    </div>
+    <div class="carte-panneau"><h3>Dernières modifications</h3><div id="journalStage" class="journal">—</div></div>
+  </section>
+
+  <!-- BANC -->
+  <section id="v-banc" class="vue">
+    <div class="titre-carte"><h1>Banc virtuel</h1><button class="btn principal" id="btnBanc">Lancer le banc</button></div>
+    <div class="grille4" id="tuilesBanc"></div>
+    <div class="graph grand" id="graphPuissance"></div>
+    <div class="deux-egal">
+      <div class="graph" id="graphLambda"></div>
+      <div class="graph" id="graphTurbo"></div>
+    </div>
+    <div class="carte-panneau"><h3>Contrôles</h3><div id="alertes"></div><p class="petit" id="avertBanc"></p></div>
+  </section>
+
+  <!-- DIAGNOSTIC -->
+  <section id="v-diag" class="vue">
+    <div class="titre-carte"><h1>Diagnostic</h1><span id="diagEtat" class="puce vide">déconnecté</span></div>
+    <div class="carte-panneau" id="planLog" hidden style="border-color:var(--accent)">
+      <div class="titre-carte"><h3>Log de reconnaissance proposé</h3>
+        <span><button class="btn principal" id="plLancer">Lancer le log</button> <button class="btn discret" id="plStop" hidden>Arrêter et analyser</button></span></div>
+      <div id="plCorps" class="petit"></div>
+    </div>
+    <div class="onglets" id="ongletsDiag">
+      <button data-d="connexion" class="actif">Connexion</button><button data-d="tdb">Tableau de bord</button>
+      <button data-d="defauts">Défauts</button><button data-d="logs">Logs</button>
+    </div>
+
+    <div id="d-connexion" class="sous actif">
+      <p class="aide">Branche ton interface (vLinker MC+ / ELM327) sur la prise OBD, contact mis. En Bluetooth, elle apparaît
+        comme un port COM « Bluetooth » une fois appairée dans Windows. Ferme MultiECUScan ou AlfaOBD s'ils utilisent le même port.
+        MapGab est en <b>lecture seule</b> : il ne peut que lire et effacer les défauts, jamais écrire dans le calculateur.</p>
+      <div class="ligne-form">
+        <label>Port <select id="dPort"></select></label>
+        <button class="btn discret" id="dRafr">↻</button>
+        <label>Mode <select id="dMode">
+          <option value="obd">OBD standard (toutes voitures)</option>
+          <option value="fiat">Fiat / Alfa / Lancia (calculateur moteur, K-line)</option>
+          <option value="demo">Démo (sans voiture)</option></select></label>
+        <label id="dCstL" title="À la connexion, MapGab lit le VIN, cherche sur Internet le protocole du constructeur (base OBDb) et ne garde que les paramètres auxquels la voiture répond. Sinon : protocole générique."><input type="checkbox" id="dCst" checked> Protocole constructeur (Internet)</label>
+        <label id="dEcuL">Calculateur <select id="dEcu"></select></label>
+        <button class="btn principal" id="dConnecter">Connecter</button>
+        <button class="btn discret" id="dDeconnecter">Déconnecter</button>
+      </div>
+      <div class="carte-panneau"><h3>Identification</h3><div id="dIdent" class="kv">—</div>
+        <div class="ligne-form" id="dCstChoix" hidden><label>Protocole constructeur <select id="dCstModele"></select></label>
+          <span class="petit">Source : base communautaire OBDb (github.com/OBDb, licence CC-BY-SA)</span></div></div>
+      <div class="carte-panneau"><h3>Paramètres à lire <span class="petit">(moins de paramètres = lecture plus rapide)</span></h3>
+        <div id="dCanaux" class="canaux"></div>
+        <button class="btn" id="dAppCanaux">Appliquer la sélection</button></div>
+    </div>
+
+    <div id="d-tdb" class="sous">
+      <div class="ligne-form">
+        <input id="dNomLog" placeholder="Nom du log (ex. tirage 3e)" style="width:240px">
+        <button class="btn principal" id="dRec">● Enregistrer</button>
+        <button class="btn discret" id="dStop">■ Arrêter</button>
+        <span class="petit" id="dCadence"></span>
+      </div>
+      <div class="jauges" id="dJauges"></div>
+      <div class="graph grand" id="dGraphe"></div>
+    </div>
+
+    <div id="d-defauts" class="sous">
+      <div class="ligne-form">
+        <button class="btn principal" id="dLireDef">Lire les défauts</button>
+        <button class="btn" id="dEffDef" style="border-color:var(--danger);color:var(--danger)">Effacer les défauts</button>
+        <button class="btn" id="dScan">Scanner tous les modules (K-line)</button>
+      </div>
+      <div id="dModules"></div>
+      <div id="dDefauts"><p class="petit">Connecte-toi puis lis les défauts.</p></div>
+    </div>
+
+    <div id="d-logs" class="sous">
+      <div class="ligne-form">
+        <select id="dLogs" style="min-width:320px"></select>
+        <button class="btn" id="dOuvrirLog">Afficher</button>
+        <label class="btn discret">Importer un log (AlfaLog, ObdLog, MultiECUScan…)<input type="file" id="dImpLog" accept=".csv,.txt" hidden></label>
+      </div>
+      <div id="dLogCols" class="canaux"></div>
+      <div class="graph grand" id="dLogGraphe"></div>
+      <p class="petit">Astuce : dans l'onglet Cartes, « Superposer un log » place ces points de fonctionnement sur la carte.</p>
+      <div class="carte-panneau">
+        <div class="titre-carte"><h3>Identifier les cartes avec ce log</h3><button class="btn principal" id="iLancer">Identifier</button></div>
+        <p class="petit">Ouvre d'abord le fichier du calculateur de la voiture loguée. MapGab compare chaque carte aux consignes
+          du log (turbo, rampe, air demandés, avance…) et retrouve celles qui les reproduisent, avec leurs axes et échelles.
+          Conseil : un log de 3 à 5 minutes de conduite variée (bas et hauts régimes, charges différentes).</p>
+        <div id="iRes"></div>
+      </div>
+      <div class="carte-panneau">
+        <h3>Puissance mesurée sur route (tirage)</h3>
+        <p class="petit">Log d'un tirage pleine charge sur un seul rapport, avec le régime (et la vitesse en OBD standard).
+          Sans vitesse (mode Fiat), indique le rapport. Comparé au banc virtuel si un fichier est ouvert.</p>
+        <div class="ligne-form">
+          <label>Véhicule <select id="tVeh"></select></label>
+          <label>Rapport <select id="tRap"><option value="0">auto (vitesse)</option><option>1</option><option>2</option>
+            <option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+          <button class="btn principal" id="tCalc">Calculer</button>
+        </div>
+        <div class="grille4" id="tTuiles"></div>
+        <div class="graph" id="tGraphe" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BIBLIOTHEQUE -->
+  <section id="v-biblio" class="vue">
+    <h1>Bibliothèque auto-apprenante</h1>
+    <p class="aide">Ajoute un disque ou un dossier contenant des fichiers (ori et modifiés). MapGab les indexe en tâche de fond,
+      trouve seul les paires origine/modifié et apprend les modifications. Il revérifie le dossier régulièrement : il suffit
+      d'y déposer de nouveaux fichiers pour qu'il s'améliore.</p>
+    <div class="carte-panneau" id="bProg" hidden>
+      <div class="titre-carte"><h3>Apprentissage en cours</h3><span id="bProgPct" class="puce ok">0 %</span></div>
+      <div class="bp grande"><i id="bProgBarre"></i></div>
+      <div class="ligne-form petit"><span id="bProgEtape"></span><span id="bProgReste" style="margin-left:auto"></span></div>
+      <div class="petit">Phases : inventaire 0-5 % · indexation 5-55 % · comparaison ori/modifié 55-85 % · définitions 85-97 % · WinOLS et base 97-100 %</div>
+    </div>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>Catalogue de tous tes fichiers</h3><span id="catEtat" class="puce">—</span></div>
+      <p class="petit">Scan unique de tous les disques (fait tout seul au premier démarrage), puis classement Marque › Modèle ›
+        Calculateur › Logiciel. Les fichiers restent où ils sont. Nouveau fichier : dépose-le dans MapGab\fichiers, il est
+        pris en compte au démarrage suivant. Export : bibliotheque\catalogue.csv.</p>
+      <input id="catRech" placeholder="Chercher : alfa gt, edc16c39, 1037395299, golf pcr…" style="width:100%">
+      <div id="catArbre" class="petit" style="margin:8px 0"></div>
+      <div id="catListe" style="max-height:360px;overflow:auto"></div>
+    </div>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>Empreintes de contenu</h3><span id="empEtat" class="puce">—</span></div>
+      <p class="petit">Pour retrouver un fichier proche même quand le numéro de logiciel est inconnu. Le calcul se fait
+        tout seul la nuit (23 h → 7 h) si le PC reste allumé, sans mise en veille pendant ce temps, et reprend où il s'était
+        arrêté. Il se met en pause quand tu travailles sur une carto.</p>
+      <button class="btn discret" id="btnEmpLancer">Lancer maintenant</button>
+      <button class="btn discret" id="btnEmpStop">Arrêter</button>
+    </div>
+    <h3>Disques branchés <span class="petit">(clique pour choisir le dossier)</span></h3>
+    <div id="disques" class="disques"></div>
+    <div class="ligne-form">
+      <input id="inpDossier" placeholder="ou colle un chemin, ex. E:\Cartos" style="flex:1">
+      <button class="btn" id="btnParcourir">Parcourir…</button>
+      <button class="btn principal" id="btnAjDossier">Ajouter</button>
+      <button class="btn discret" id="btnIndexer">Analyser maintenant</button>
+    </div>
+    <div id="explorateur" class="carte-panneau" hidden>
+      <div class="titre-carte"><h3 id="exChemin"></h3>
+        <span><button class="btn principal" id="exChoisir">Choisir ce dossier</button> <button class="btn discret" id="exFermer">Fermer</button></span></div>
+      <div id="exListe" class="ex-liste"></div>
+    </div>
+    <div id="listeDossiers"></div>
+    <div class="grille4" id="tuilesBiblio"></div>
+    <div class="carte-panneau" id="savoirBloc">
+      <div class="ligne-form" style="justify-content:space-between">
+        <h3 style="margin:0">Connaissances de MapGab (apprentissage traçable)</h3>
+        <span><label class="petit"><input type="checkbox" id="savoirActif"> activé</label>
+        <button class="btn" id="savoirTest" title="Mesure la fiabilité sur des logiciels jamais vus">Tester la fiabilité</button></span>
+      </div>
+      <p class="petit">Chaque carte a un niveau calculé d'après les preuves : inconnue → hypothèse → déduite → extraite (1 source)
+      → recoupée (sources indépendantes) → vérifiée (+ contrôles) → confirmée (log réel). Rien n'est jamais écrasé.</p>
+      <div class="grille4" id="savoirNiveaux"></div>
+      <div class="petit" id="savoirTestRes"></div>
+    </div>
+    <div class="carte-panneau"><h3>Par calculateur</h3><div id="parEcu"></div></div>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>Propositions pour le fichier ouvert</h3>
+        <span><button class="btn discret" id="btnProps">Chercher</button>
+        <button class="btn principal" id="btnAppProps">Appliquer la sélection</button></span></div>
+      <div id="props">Ouvre un fichier puis clique sur Chercher.</div>
+    </div>
+  </section>
+
+  <!-- IA -->
+  <section id="v-ia" class="vue">
+    <h1>Assistant <span class="petit" style="font-weight:400">— modèle du téléphone :
+      <select id="selModeleIA"><option value="auto">automatique</option></select></span></h1>
+    <p class="aide">Ton IA locale travaille avec les outils du logiciel : elle peut lister et lire les cartes, appliquer un stage,
+      lancer le banc et commenter. Chaque action apparaît à droite dans « Ce qui se passe ».</p>
+    <div id="fil" class="fil"></div>
+    <div class="ligne-form">
+      <input id="inpChat" placeholder="Ex. fais un stage 1 et dis-moi si c'est sûr" style="flex:1">
+      <button class="btn" id="btnMicro" title="Dicter la question (reconnaissance vocale locale)">🎤</button>
+      <button class="btn principal" id="btnChat">Envoyer</button>
+      <button class="btn discret" id="btnNouvelle" title="Vider la conversation">Nouvelle conversation</button>
+    </div>
+    <div class="suggestions">
+      <button>Fais un stage 1 et commente le banc</button>
+      <button>Quelles cartes sont modifiées ?</button>
+      <button>Montre-moi le limiteur de couple</button>
+    </div>
+      <div class="carte-panneau" id="voixBloc">
+      <h3>Voix des annonces</h3>
+      <p class="petit">Voix naturelle (Piper) : synthèse neuronale qui tourne sur ton PC, sans Internet une fois téléchargée
+      (≈ 80 Mo la première fois). La voix Windows reste utilisée en secours.</p>
+      <div class="ligne-form">
+        <label>Voix <select id="voixChoix"></select></label>
+        <label>Débit <input type="range" id="voixVitesse" min="0.8" max="1.3" step="0.05" style="width:140px"> <span id="voixVitTxt" class="petit"></span></label>
+        <button class="btn" id="voixTest">▶ Écouter</button>
+        <span id="voixEtat" class="petit"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFIL -->
+  <section id="v-profil" class="vue">
+    <h1>Profil du calculateur</h1>
+    <p class="aide">Indique quelle carte joue quel rôle (nécessaire pour le stage automatique et le banc), et les données du moteur.
+      Le profil est retrouvé automatiquement pour ce numéro de logiciel.</p>
+    <div class="deux-egal">
+      <div class="carte-panneau"><h3>Cartes</h3><div id="formRoles"></div></div>
+      <div class="carte-panneau"><h3>Moteur</h3><div id="formMoteur"></div></div>
+    </div>
+    <button class="btn principal" id="btnProfil">Enregistrer le profil</button>
+  </section>
+</main>
+
+<aside>
+  <h3>Ce qui se passe</h3>
+  <div id="evenements"></div>
+</aside>
+
+<div id="mdpVnc" class="modale-mdp" hidden><div class="carte-panneau">
+  <h3>Mot de passe VNC de la VM WinOLS</h3>
+  <p class="petit">MapGab doit prendre la main sur la VM WinOLS. Tape le mot de passe VNC de la VM
+  (VMware : Player &gt; Manage &gt; Virtual Machine Settings &gt; Options &gt; VNC Connections). Il sera retenu.</p>
+  <input type="password" id="mdpVncChamp" autocomplete="off" placeholder="mot de passe">
+  <button class="btn principal" id="mdpVncOk">Continuer</button></div></div>
+<div id="toast"></div>
+<div id="barreHaut"><i></i></div>
+<div id="modVoix" class="modale-mdp" hidden>
+  <div class="carte-panneau" style="width:min(560px,94vw);max-height:90vh;overflow:auto">
+    <div class="ligne-form" style="justify-content:space-between"><h3 style="margin:0">🔊 Voix des annonces</h3>
+      <button class="btn discret" id="mvFermer">Fermer</button></div>
+    <p class="petit">Écoute chaque voix, puis garde celle qui te convient. Voix naturelles (Piper) : sur ton PC, sans Internet
+    une fois téléchargées (≈ 60 Mo par voix, la première écoute prend un peu plus de temps).</p>
+    <div class="ligne-form"><label>Débit <input type="range" id="mvVitesse" min="0.8" max="1.3" step="0.05" style="width:160px">
+      <span id="mvVitTxt" class="petit"></span></label>
+      <label><input type="checkbox" id="mvSalut"> Dire bonjour à l'ouverture</label></div>
+    <div id="mvListe"></div>
+    <p class="petit" id="mvEtat"></p>
+  </div>
+</div>
+<div id="modVeh" class="modale-mdp" hidden>
+  <div class="carte-panneau" style="width:min(520px,94vw)">
+    <div class="ligne-form" style="justify-content:space-between"><h3 style="margin:0">🚗 Quel véhicule ?</h3>
+      <button class="btn discret" id="mhFermer">Plus tard</button></div>
+    <p class="petit" id="mhTexte">MapGab n'a trouvé ni la marque ni le modèle (fichier, VIN, bibliothèque, Internet).
+    Indique-les : ils seront gardés pour ce logiciel et ECM Titanium relancera sa recherche avec.</p>
+    <div class="ligne-form"><label>Marque <input id="mhMarque" placeholder="ex. Alfa Romeo" list="mhMarques"></label>
+      <label>Modèle <input id="mhModele" placeholder="ex. GT"></label></div>
+    <div class="ligne-form"><label>Moteur <input id="mhMoteur" placeholder="ex. 1.9 JTDM 16v"></label>
+      <label>Puissance (ch) <input id="mhPuiss" placeholder="ex. 150" style="width:80px"></label></div>
+    <datalist id="mhMarques"><option>Alfa Romeo</option><option>Lancia</option><option>Fiat</option><option>Volkswagen</option>
+      <option>Audi</option><option>Seat</option><option>Skoda</option><option>BMW</option><option>Mercedes</option>
+      <option>Peugeot</option><option>Citroen</option><option>Renault</option><option>Opel</option><option>Ford</option></datalist>
+    <div class="ligne-form" style="justify-content:flex-end"><button class="btn" id="mhValider">Valider</button></div>
+  </div>
+</div>
+<div id="apercu" hidden>
+  <div class="ap-tete"><span class="ap-point"></span><span id="apSrc">VM</span>
+    <span style="flex:1"></span><button id="apTaille" title="Agrandir / réduire">⤢</button>
+    <button id="apMasquer" title="Masquer jusqu'à la prochaine analyse">✕</button></div>
+  <img id="apImg" alt="Écran de la VM en direct">
+</div>
+<script src="/static/app.js?v=20261203s"></script>
+</body>
+</html>

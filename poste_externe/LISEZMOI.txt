@@ -1,0 +1,30 @@
+﻿MapGab sur disque dur externe (poste de travail complet : MapGab, IA, VM WinOLS et ECM)
+========================================================================================
+Il faut : un SSD externe USB 3 (ou plus rapide), 256 Go conseillés, une image ISO de Windows 10/11
+(outil de création de média de Microsoft) et Rufus (rufus.ie, version portable).
+
+1. Créer le Windows du disque (sur ce PC)
+   Rufus > Périphérique : le disque externe (cocher « Afficher les disques USB » si besoin)
+   > Image : l'ISO Windows > Option d'image : « Windows To Go » > Démarrer.
+   ATTENTION : le disque externe est entièrement effacé.
+
+2. Copier MapGab, les VM et l'IA (sur ce PC)
+   Éteindre normalement les VM WinOLS et ECM (pas de mise en veille), puis double-cliquer
+   MapGab\poste_externe\1_preparer_disque.bat. Avant, télécharger l'installateur de VMware
+   Workstation (gratuit) dans Téléchargements : il sera copié sur le disque.
+
+3. Démarrer sur le disque (n'importe quel PC)
+   Disque branché, allumer le PC en appuyant sur le menu de démarrage (F12 sur Dell, F8/F11/Échap
+   selon les marques) et choisir le disque USB. Terminer la configuration de Windows.
+
+4. Installer une seule fois (sur le Windows du disque)
+   Double-cliquer C:\MapGab\poste_externe\2_installer_poste.bat (connexion Internet nécessaire).
+
+Ensuite : brancher, démarrer sur le disque, lancer MapGab. Tout fonctionne comme sur ce PC.
+
+Bon à savoir
+- La virtualisation (VT-x / AMD-V) doit être activée dans le BIOS du PC utilisé, sinon les VM ne démarrent pas.
+- Licence Windows : la licence de ce Dell est liée à ce PC. Sur ce Dell, le Windows du disque s'active en
+  général tout seul. Sur un autre PC, il lui faut sa propre licence ; sans licence, Windows fonctionne
+  avec un filigrane et la personnalisation bloquée.
+- Licences WinOLS / ECM liées au matériel : elles peuvent se bloquer si le PC hôte change.
