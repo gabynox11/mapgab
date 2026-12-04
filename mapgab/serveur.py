@@ -3268,3 +3268,42 @@ async def _sans_cache(requete, suite):
     if requete.url.path == "/" or requete.url.path.startswith("/static/"):
         rep.headers["Cache-Control"] = "no-store, must-revalidate"
     return rep
+
+
+# ---- Langue de l'interface (fr / en) -------------------------------------------------------------------------------
+from . import langue as LG
+MANQUANTES = RACINE / "bibliotheque" / "traductions_manquantes.json"
+
+
+@app.get("/api/langue")
+def langue_get():
+    return {"langue": LG.get(), "langues": list(LG.LANGUES)}
+
+
+@app.post("/api/langue")
+def langue_set(d: dict):
+    try:
+        l = LG.set(str(d.get("langue", "")))
+    except ValueError:
+        raise HTTPException(400, "Langue inconnue")
+    S.log("Language: English" if l == "en" else "Langue : français", "ok")
+    return {"langue": l}
+
+
+@app.post("/api/langue/manquants")
+def langue_manquants(d: dict):
+    """Phrases affichées sans traduction : la liste sert à compléter static/i18n/<langue>.json."""
+    l = str(d.get("langue", "en"))
+    try:
+        tout = json.loads(MANQUANTES.read_text(encoding="utf-8")) if MANQUANTES.exists() else {}
+    except ValueError:
+        tout = {}
+    t = tout.setdefault(l, {})
+    for p in (d.get("phrases") or [])[:500]:
+        p = str(p)[:600]
+        t[p] = t.get(p, 0) + 1
+    if len(t) > 5000:
+        tout[l] = dict(sorted(t.items(), key=lambda x: -x[1])[:5000])
+    MANQUANTES.parent.mkdir(parents=True, exist_ok=True)
+    MANQUANTES.write_text(json.dumps(tout, ensure_ascii=False, indent=0), encoding="utf-8")
+    return {"ok": True, "total": len(tout[l])}

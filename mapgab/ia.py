@@ -478,9 +478,14 @@ def retenir(texte):
     MEMOIRE.write_text("\n".join(lignes[-40:]) + "\n", encoding="utf-8")
 
 
+def _langue():
+    from . import langue
+    return langue.consigne_ia()
+
+
 def _avec_memoire(systeme):
     m = memoire()
-    return systeme + ("\nCe que tu sais déjà de ton utilisateur et de votre travail :\n" + m if m else "")
+    return systeme + ("\nCe que tu sais déjà de ton utilisateur et de votre travail :\n" + m if m else "") + _langue()
 
 
 def noter_echange(question, reponse):

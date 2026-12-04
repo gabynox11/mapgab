@@ -33,7 +33,7 @@ API = "https://api.github.com"
 
 # ---- ce que le poste source publie -------------------------------------------------------------------------
 INCLURE = ["mapgab/**/*.py", "mapgab/static/*.js", "mapgab/static/*.html", "mapgab/static/*.css",
-           "mapgab/outils/*.ps1", "mapgab/diag/donnees/*.json",
+           "mapgab/outils/*.ps1", "mapgab/diag/donnees/*.json", "mapgab/static/i18n/*.json",
            "savoir/*.py", "savoir/*.md", "savoir/tests/*.py",
            "savoir/donnees/glossaire_symboles.json", "savoir/donnees/signatures_ecu_openremap.json",
            "connaissances/*.md", "communaute/**/*.json", "communaute/**/*.md",

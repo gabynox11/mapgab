@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/style.css?v=20261204a">
+<link rel="stylesheet" href="/static/style.css?v=20261204b">
 <script src="/plotly.js"></script>
 </head>
 <body>
@@ -17,6 +17,7 @@
   <div id="puceEcu" class="puce vide">aucun fichier</div>
   <div id="puceModifs" class="puce vide">0 modification</div>
   <div class="droite">
+    <select id="selLangue" class="langue" data-no-i18n title="Langue / Language"><option value="fr">FR</option><option value="en">EN</option></select>
     <button class="btn discret" id="btnOptVoix" title="Options : choisir et écouter la voix des annonces">🔊 Voix</button>
     <span id="puceIA" class="puce vide" title="Assistant IA local">IA</span>
     <button class="btn discret" id="btnAnnuler">Annuler tout</button>
@@ -424,6 +425,7 @@
     <button id="apMasquer" title="Masquer jusqu'à la prochaine analyse">✕</button></div>
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
-<script src="/static/app.js?v=20261204a"></script>
+<script src="/static/i18n.js?v=20261204b"></script>
+<script src="/static/app.js?v=20261204b"></script>
 </body>
 </html>

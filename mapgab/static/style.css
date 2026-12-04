@@ -284,3 +284,4 @@ img,svg,canvas{max-width:100%}
 #cartesStage{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 
 #btnMicro.enregistre{background:#d33;border-color:#d33;color:#fff;animation:apPulse 1.2s infinite}
+select.langue { width: auto; padding: 4px 6px; font-weight: 600; }
