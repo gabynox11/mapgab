@@ -11,6 +11,18 @@ n'est envoyé dans le cloud. Projet en français, open source, ouvert aux contri
 > responsable de ce que vous écrivez dans un calculateur. MapGab **ne contient et n'accepte aucune fonction de
 > suppression du FAP, de l'EGR, de l'AdBlue/SCR ou du catalyseur**.
 
+## Aperçu
+
+| Fichier et identification | Expertise automatique |
+|---|---|
+| ![Fichier](docs/captures/01_fichier.png) | ![Expertise](docs/captures/02_expertise.png) |
+| **Cartes (vue 3D, rôles reconnus)** | **Stages** |
+| ![Cartes](docs/captures/03_carte_3d.png) | ![Stages](docs/captures/04_stages.png) |
+| **Banc virtuel** | **Bibliothèque et reconnaissance par la forme** |
+| ![Banc virtuel](docs/captures/05_banc_virtuel.png) | ![Bibliothèque](docs/captures/06_bibliotheque.png) |
+
+*Captures réalisées sur un fichier de démonstration (EDC16C39), VIN effacé.*
+
 ## Ce que fait MapGab
 
 - **Lecture et identification** : formats bruts, Intel HEX, Motorola S19 ; famille de calculateur (Bosch EDC15/16/17,
