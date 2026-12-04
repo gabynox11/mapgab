@@ -59,6 +59,13 @@ n'est envoyé dans le cloud. Projet en français, open source, ouvert aux contri
 Certains réglages (chemins des VM, lecteurs de sauvegarde) sont encore propres à la machine d'origine : voir
 `mapgab/vmwinols.py` et `mapgab/ecm.py`. Les rendre configurables est une bonne première contribution.
 
+## Mises à jour automatiques
+
+À chaque démarrage, MapGab vérifie s'il existe une nouvelle version sur GitHub. Si oui, il la contrôle (aucun
+fichier cassé n'est installé), garde une copie des fichiers remplacés dans `sauvegardes\mises_a_jour\`, l'installe
+et redémarre tout seul. **Vos fichiers, profils, bibliothèque et logs ne sont jamais touchés.** Pour désactiver les
+mises à jour, créez un fichier vide `pas_de_mise_a_jour.txt` à la racine du dossier MapGab.
+
 ## Contribuer
 
 Voir [CONTRIBUER.md](CONTRIBUER.md) : code, connaissances, profils de calculateurs vérifiés. **Ne publiez jamais** un

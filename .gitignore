@@ -29,3 +29,9 @@ mapgab/outils/*.msi
 .venv/
 __pycache__/
 *.pyc
+# Mises à jour automatiques : réglages propres à chaque poste
+poste_source.txt
+publication_jeton.txt
+pas_de_mise_a_jour.txt
+.maj_etat.json
+*.maj

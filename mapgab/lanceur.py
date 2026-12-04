@@ -59,6 +59,9 @@ def main():
     srv = uvicorn.Server(uvicorn.Config(app, host=HOTE, port=port, log_level="warning"))
     threading.Thread(target=srv.run, daemon=True).start()
     threading.Thread(target=_surveiller_mises_a_jour, daemon=True).start()
+    from . import maj                           # mise à jour par GitHub (ou publication, sur le poste source)
+    from .serveur import S
+    threading.Thread(target=maj.demarrer, args=(S.log,), daemon=True).start()
     for _ in range(50):
         if srv.started:
             break
