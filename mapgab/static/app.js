@@ -1376,3 +1376,16 @@ async function majCatalogue() {
 }
 let _catT; $("#catRech").oninput = () => { clearTimeout(_catT); _catT = setTimeout(majCatalogue, 400); };
 majCatalogue(); setInterval(() => { if ($("#v-biblio").classList.contains("actif")) majCatalogue(); }, 15000);
+
+
+// ---- Formes de cartes (communauté)
+async function majFormes() {
+  try { const f = await api("/api/formes"); $("#formesEtat").textContent = `${f.locales} apprises ici · ${f.communautaires} de la communauté`; } catch (e) {}
+}
+$("#btnFormesPartager").onclick = async () => {
+  try {
+    const r = await api("/api/formes/partager", {json: {}});
+    $("#formesLien").innerHTML = `${r.formes} formes prêtes : ${_esc(r.chemin)}<br>Dépose ce fichier sur <b>${_esc(r.envoyer)}</b> (GitHub propose alors une contribution).`;
+  } catch (e) {}
+};
+majFormes();

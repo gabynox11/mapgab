@@ -170,6 +170,7 @@ def _demarrage():
     _surveiller_logs()
     from . import empreintes as EM
     EM.veilleur(lambda t: S.log(t, "biblio"), _tache_empreintes)
+    threading.Thread(target=synchro_formes, daemon=True).start()
     from . import catalogue as CA
     CA.au_demarrage(lambda t: S.log(t, "biblio"), _tache_catalogue)
 
@@ -498,6 +499,7 @@ def _ouvrir(o, t, auto=True):
             S.log(f"Base universelle : {n_u} carte(s) nommée(s) d'après leur forme (taille et axes)", "biblio")
     except Exception as e:  # noqa
         S.log(f"Nommage par la forme impossible : {e}", "attention")
+    _formes_ouverture()
     S.freq = biblio.frequence_modif(S.cartes)
     if S.reco:
         S.log(f"Reconnaissance : {len(S.reco)} cartes identifiées grâce à la bibliothèque", "biblio")
@@ -754,6 +756,53 @@ def vehicule_set(b: Vehicule):
         if relance:
             S.log("ECM Titanium relancé avec ces informations (recherche par marque et modèle)", "biblio")
     return {"vehicule": v, "texte": VH.resume(v), "ecm_relance": relance}
+
+
+def _famille_ouverte():
+    try:
+        return ((S.ident or {}).get("familles") or [{}])[0].get("famille", "") or \
+            ((S.ident or {}).get("universel") or {}).get("famille", "") or ""
+    except Exception:  # noqa
+        return ""
+
+
+def _formes_ouverture():
+    """1. Une définition (DAMOS, A2L, XDF, KP) est appliquée : MapGab en tire des formes ANONYMES (dimensions, plages
+    d'axes et de valeurs, rôle) qui lui servent ensuite sur toutes les cartos de la même famille.
+    2. Les cartes encore sans rôle sont reconnues par leur forme (règles MapGab + formes apprises et partagées)."""
+    from . import forme as FO, reconnaissance as RC
+    fam = _famille_ouverte()
+    try:
+        connus = {}
+        for c in S.defs:
+            r = RC.role_depuis_nom(c.nom)
+            if r in FO.NOMS:
+                connus[c.offset] = r
+        if connus:
+            n = FO.apprendre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)], connus, fam, "définition")
+            if n:
+                S.log(f"Formes apprises de la définition : {n} (anonymes, partageables avec la communauté)", "biblio")
+    except Exception as e:  # noqa
+        S.log(f"Apprentissage des formes : {e}", "attention")
+    try:
+        brutes = [c for c in S.cartes if not isinstance(c, DF.CarteDef)]
+        rf = FO.reconnaitre(S.base, brutes, fam)
+        n_f = 0
+        for c in brutes:
+            x = rf.get(c.offset)
+            if c.offset in S.reco or not x or x["confiance"] < 0.6:
+                continue
+            if not c.nom or c.nom.startswith("CARTE_"):
+                c.nom = x["nom"]
+            S.reco[c.offset] = {"nom": x["nom"], "role": x["role"],
+                                "confiance": round(x["confiance"] * (1 if x.get("principale") else 0.8), 2),
+                                "source": f"forme ({x['par']})", "exemple": ""}
+            n_f += 1
+        if n_f:
+            S.log(f"Reconnaissance par la forme : {n_f} carte(s) nommée(s) "
+                  f"({sum(1 for x in rf.values() if x.get('principale'))} rôles principaux)", "biblio")
+    except Exception as e:  # noqa
+        S.log(f"Reconnaissance par la forme : {e}", "attention")
 
 
 def _recherches_auto(p):
@@ -1228,6 +1277,70 @@ def catalogue_scanner():
         return {"ok": True, "deja": True}
     _tache_catalogue(lambda t: CA.scanner(lambda x: S.log(x, "biblio"), t))
     return {"ok": True}
+
+
+DEPOT_GITHUB = "gabynox11/mapgab"
+
+
+def synchro_formes():
+    """Télécharge les formes partagées par la communauté (dépôt GitHub public, lecture seule)."""
+    from . import forme as FO
+    import requests
+    try:
+        r = requests.get(f"https://api.github.com/repos/{DEPOT_GITHUB}/contents/communaute/formes", timeout=15)
+        if r.status_code != 200:
+            return 0
+        FO.COMMUN.mkdir(parents=True, exist_ok=True)
+        n = 0
+        for f in r.json():
+            if f.get("name", "").endswith(".json") and f.get("download_url"):
+                d = requests.get(f["download_url"], timeout=20)
+                if d.ok:
+                    (FO.COMMUN / f["name"]).write_bytes(d.content)
+                    n += 1
+        if n:
+            S.log(f"Formes communautaires à jour : {n} fichier(s) de {DEPOT_GITHUB}", "biblio")
+        return n
+    except Exception:  # noqa — hors ligne : on garde la dernière copie
+        return 0
+
+
+@app.get("/api/formes")
+def formes_etat():
+    from . import forme as FO
+    try:
+        n_loc = len(json.loads(FO.LOCAL.read_text(encoding="utf-8")).get("prototypes", []))
+    except (OSError, ValueError):
+        n_loc = 0
+    n_com = sum(len(json.loads(f.read_text(encoding="utf-8")).get("prototypes", []))
+                for f in FO.COMMUN.glob("*.json")) if FO.COMMUN.exists() else 0
+    return {"locales": n_loc, "communautaires": n_com}
+
+
+@app.post("/api/formes/partager")
+def formes_partager():
+    """Prépare le fichier à partager : uniquement des formes anonymes (aucune adresse, aucun nom, aucune donnée)."""
+    from . import forme as FO
+    try:
+        protos = json.loads(FO.LOCAL.read_text(encoding="utf-8")).get("prototypes", [])
+    except (OSError, ValueError):
+        protos = []
+    if not protos:
+        raise HTTPException(400, "Aucune forme apprise pour l'instant (ouvre une carto avec une définition, ou valide un profil)")
+    cles = ("nx", "ny", "ax", "ay", "x0", "x1", "y0", "y1", "vmin", "vmax", "role", "famille")
+    propres = [{k: p[k] for k in cles if k in p} for p in protos]
+    sortie = RACINE / "a_partager" / f"formes_{time.strftime('%Y%m%d_%H%M')}.json"
+    sortie.parent.mkdir(exist_ok=True)
+    sortie.write_text(json.dumps({"format": "mapgab-formes/1", "prototypes": propres}, ensure_ascii=False, indent=0),
+                      encoding="utf-8")
+    S.log(f"Formes prêtes à partager : {sortie} ({len(propres)} formes, anonymes)", "ok")
+    if sys.platform == "win32":
+        try:
+            subprocess.Popen(["explorer", "/select,", str(sortie)])
+        except OSError:
+            pass
+    return {"chemin": str(sortie), "formes": len(propres),
+            "envoyer": f"https://github.com/{DEPOT_GITHUB}/upload/main/communaute/formes"}
 
 
 @app.get("/api/empreintes")
@@ -2062,6 +2175,13 @@ def profil_set(p: dict):
     P.sauver(S.sw, S.profil)
     n = biblio.apprendre_profil(S.base, S.profil, "toi (onglet Profil)")
     S.log(f"Profil enregistré — {n} carte(s) ajoutée(s) à la base de reconnaissance", "ok")
+    try:                                      # profil confirmé par toi : formes anonymes apprises
+        from . import forme as FO
+        connus = {int(a, 16): r for r in P.ROLES for a in [hex(x) for x in P.adresses(S.profil, r)]}
+        FO.apprendre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)], connus, _famille_ouverte(),
+                     "profil confirmé")
+    except Exception as e:  # noqa
+        S.log(f"Formes du profil : {e}", "attention")
     return {"manquants": P.manquants(S.profil)}
 
 

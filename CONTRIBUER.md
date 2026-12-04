@@ -8,6 +8,11 @@ Merci ! Tout le monde peut proposer des améliorations par *pull request*.
 - **Profils communautaires** (`communaute/profils/<n°logiciel>.json`) : rôles des cartes d'un logiciel précis,
   **trouvés et vérifiés par vous** (sur vos fichiers, vos logs), avec le format ci-dessous.
 
+- **Formes de cartes** (`communaute/formes/*.json`) : dans MapGab, onglet Bibliothèque → « Partager mes formes ».
+  Le fichier ne contient que des caractéristiques anonymes (dimensions, plages d'axes et de valeurs, rôle) : ni
+  adresse, ni nom de carte, ni donnée de fichier. Elles peuvent avoir été apprises chez vous à partir d'une
+  définition : seule la forme est partagée, jamais son contenu. Déposez le fichier dans `communaute/formes`.
+
 ## Ce qui est refusé
 - Tout fichier calculateur (`.bin`, `.ori`, `.hex`…), projet WinOLS, DAMOS ou A2L constructeur, ou des adresses copiées
   d'une définition protégée.

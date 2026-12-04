@@ -15,7 +15,8 @@ n'est envoyé dans le cloud. Projet en français, open source, ouvert aux contri
 
 - **Lecture et identification** : formats bruts, Intel HEX, Motorola S19 ; famille de calculateur (Bosch EDC15/16/17,
   ME7/MED, Siemens SID/PCR, Marelli, Delphi…), n° logiciel et matériel, VIN.
-- **Cartes** : détection automatique (EDC15/16/17), reconnaissance par une bibliothèque de fichiers apprise sur vos
+- **Cartes** : détection automatique (EDC15/16/17), **rôle reconnu par la forme** (turbo, couple, fumée, rail,
+  injection…) grâce à des formes anonymes partagées par la communauté (`communaute/formes`), reconnaissance par une bibliothèque de fichiers apprise sur vos
   propres paires origine/modifié, import de définitions **A2L, DAMOS, XDF, map packs WinOLS (.kp)**.
 - **Véhicule** : marque, modèle, moteur déduits du fichier, du VIN (décodage hors ligne + NHTSA), du nom de fichier et
   d'une base ouverte de 31 000 moteurs ; fiche technique (ch, Nm, cylindrée) recoupée sur Internet.

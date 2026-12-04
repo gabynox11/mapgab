@@ -132,12 +132,16 @@ def comparer(data, ori, prec, cartes, profil):
             if not ch_o and not ch_p:
                 continue
             dec = 3 if role == "limiteur_fumee" else 0
+            alt = False
+            if role == "turbo_max" and mo is not None and c.ny > 1:
+                lignes_bas = [i for i, y in enumerate(c.axe_y) if y < 900]   # axe Y = pression atmosphérique
+                alt = bool(lignes_bas) and bool((mn[lignes_bas, :] > mo[lignes_bas, :]).any())
             lignes.append({
                 "role": role, "carte": lib, "adresse": hex(c.offset), "unite": unite, "axe_x": list(c.axe_x),
                 "origine": None if o is None else np.round(o, dec).tolist(),
                 "precedente": None if p is None else np.round(p, dec).tolist(),
                 "nouvelle": np.round(n, dec).tolist(),
-                "cellules_vs_precedente": ch_p, "cellules_vs_origine": ch_o,
+                "cellules_vs_precedente": ch_p, "cellules_vs_origine": ch_o, "alt_relevee": alt,
                 "extreme": {"origine": None if mo is None else round(float(mo.min() if dec else mo.max()), dec),
                             "precedente": None if mp is None else round(float(mp.min() if dec else mp.max()), dec),
                             "nouvelle": round(float(mn.min() if dec else mn.max()), dec)}})
@@ -207,11 +211,16 @@ def coherence(data, ref, cartes, profil, lignes):
             c = _carte(cartes, off)
             if c is not None:
                 m = c.lire(data).astype(float)
-                j = int(np.argmin([abs(x - 1013) for x in c.axe_x]))
-                tm = {"niveau_mer": float(m[:, j].max())}
+                i = int(np.argmin([abs(y - 1013) for y in c.axe_y])) if c.ny > 1 else 0
+                tm = {"niveau_mer": float(m[i, :].max())}
     else:
-        j = int(np.argmin([abs(x - 1013) for x in tm["axe_x"]]))
-        tm = {"niveau_mer": tm["nouvelle"][j]}
+        tm = None
+        for off in P.adresses(profil, "turbo_max"):
+            c = _carte(cartes, off)
+            if c is not None:
+                m = c.lire(data).astype(float)
+                i = int(np.argmin([abs(y - 1013) for y in c.axe_y])) if c.ny > 1 else 0
+                tm = {"niveau_mer": float(m[i, :].max())}
     if ct and tm and ct["extreme"]["nouvelle"] > tm["niveau_mer"]:
         pts.append({"niveau": "attention",
                     "texte": f"Consigne turbo {ct['extreme']['nouvelle']:.0f} mbar au-dessus du plafond turbo maxi "
@@ -296,9 +305,7 @@ def vigilance(lignes, moteur, profil, depass, autres, chk):
         elif not depass:
             ajoute("info", "Turbo : aucun log avec consigne et pression mesurée pour vérifier le dépassement réel.")
     tm = L.get("turbo_max")
-    if tm and tm["origine"] and tm["axe_x"]:
-        bas = [i for i, x in enumerate(tm["axe_x"]) if x < 900]
-        if bas and any(tm["nouvelle"][i] > tm["origine"][i] for i in bas):
+    if tm and tm.get("alt_relevee"):
             ajoute("attention", "Turbo maxi relevé aussi à basse pression atmosphérique (altitude) : l'origine y "
                                 "protégeait le turbo de la survitesse.")
     fu = L.get("limiteur_fumee")
@@ -472,9 +479,9 @@ def corrections(data, ori, prec, cartes, profil, moteur, depass, pts):
                 continue
             m, o = c.lire(data).astype(float), c.lire(ori).astype(float)
             n = m.copy()
-            for j, x in enumerate(c.axe_x):
-                if x < 900:
-                    n[:, j] = np.minimum(m[:, j], o[:, j])
+            for i, y in enumerate(c.axe_y if c.ny > 1 else []):
+                if y < 900:                                  # axe Y = pression atmosphérique
+                    n[i, :] = np.minimum(m[i, :], o[i, :])
             if (n != m).any():
                 mats.append((c, n))
         if mats:

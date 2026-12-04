@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/style.css?v=20261203s">
+<link rel="stylesheet" href="/static/style.css?v=20261204a">
 <script src="/plotly.js"></script>
 </head>
 <body>
@@ -273,6 +273,14 @@
       <div class="petit">Phases : inventaire 0-5 % · indexation 5-55 % · comparaison ori/modifié 55-85 % · définitions 85-97 % · WinOLS et base 97-100 %</div>
     </div>
     <div class="carte-panneau">
+      <div class="titre-carte"><h3>Reconnaissance des cartes par la forme</h3><span id="formesEtat" class="puce">—</span></div>
+      <p class="petit">MapGab reconnaît le rôle des cartes (turbo, couple, fumée, rail…) à leur forme. Chaque définition
+        (DAMOS, A2L, XDF, KP) ou profil que tu valides lui apprend des formes <b>anonymes</b> : dimensions, plages d'axes
+        et de valeurs, rôle. Ni adresse, ni nom, ni donnée de fichier. Partagées sur GitHub, elles servent à tout le monde ;
+        celles de la communauté sont téléchargées à chaque démarrage.</p>
+      <button class="btn discret" id="btnFormesPartager">Partager mes formes</button> <span id="formesLien" class="petit"></span>
+    </div>
+    <div class="carte-panneau">
       <div class="titre-carte"><h3>Catalogue de tous tes fichiers</h3><span id="catEtat" class="puce">—</span></div>
       <p class="petit">Scan unique de tous les disques (fait tout seul au premier démarrage), puis classement Marque › Modèle ›
         Calculateur › Logiciel. Les fichiers restent où ils sont. Nouveau fichier : dépose-le dans MapGab\fichiers, il est
@@ -416,6 +424,6 @@
     <button id="apMasquer" title="Masquer jusqu'à la prochaine analyse">✕</button></div>
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
-<script src="/static/app.js?v=20261203s"></script>
+<script src="/static/app.js?v=20261204a"></script>
 </body>
 </html>
