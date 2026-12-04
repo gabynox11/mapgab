@@ -1,5 +1,7 @@
 # MapGab
 
+🇬🇧 [English summary](README.en.md) · 💬 [Discussions](https://github.com/gabynox11/mapgab/discussions) · 🚗 [Proposer mon calculateur](https://github.com/gabynox11/mapgab/issues/new/choose)
+
 **Atelier de cartographie moteur local, assisté par une IA locale.** MapGab analyse les fichiers de calculateurs moteur
 (lectures `.bin`, HEX, S19…), retrouve les cartes, identifie le véhicule, prépare des stages, les vérifie par un banc
 virtuel et par vos logs réels, et exporte le tout vers WinOLS ou TunerPro. Tout tourne sur votre PC : aucun fichier

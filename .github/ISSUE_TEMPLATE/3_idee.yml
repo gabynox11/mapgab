@@ -1,0 +1,11 @@
+name: "💡 Idée / Feature request"
+description: "Une fonction qui te manque"
+labels: ["idée"]
+body:
+  - type: textarea
+    id: idee
+    attributes: {label: "Ton idée", placeholder: "Pouvoir… pour…"}
+    validations: {required: true}
+  - type: textarea
+    id: pourquoi
+    attributes: {label: "À quoi ça te servirait ?"}

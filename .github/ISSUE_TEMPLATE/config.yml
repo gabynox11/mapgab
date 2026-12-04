@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "💬 Questions et échanges (Discussions)"
+    url: https://github.com/gabynox11/mapgab/discussions
+    about: "Installation, usage, partage d'expérience : c'est ici."

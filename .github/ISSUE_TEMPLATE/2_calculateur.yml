@@ -1,0 +1,23 @@
+name: "🚗 Proposer mon calculateur / Add my ECU"
+description: "MapGab reconnaît mal (ou pas) les cartes de ton calculateur ? Aide-le."
+labels: ["calculateur", "communauté"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Le plus utile : dans MapGab, onglet **Bibliothèque → « Partager mes formes »**, puis joins le fichier `formes_….json` ici
+        (il ne contient que des formes anonymes : ni adresse, ni nom, ni donnée de fichier).
+        **Jamais** de lecture `.bin`, de DAMOS/A2L constructeur ni de VIN.
+  - type: input
+    id: calc
+    attributes: {label: "Calculateur", placeholder: "Bosch EDC17C46, Siemens SID807, Delphi DCM3.5…"}
+    validations: {required: true}
+  - type: input
+    id: vehicule
+    attributes: {label: "Véhicule / moteur", placeholder: "Peugeot 308 1.6 HDi 112 ch (DV6C)"}
+  - type: textarea
+    id: constat
+    attributes: {label: "Ce que MapGab reconnaît / ne reconnaît pas"}
+  - type: textarea
+    id: formes
+    attributes: {label: "Fichier de formes (glisser ici) ou remarques"}

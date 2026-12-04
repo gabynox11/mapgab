@@ -1,0 +1,20 @@
+name: "🐞 Signaler un problème / Bug report"
+description: "Quelque chose ne marche pas comme prévu"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Merci ! **Ne joins jamais de fichier calculateur, de DAMOS/A2L constructeur ni de VIN.** Le journal « Ce qui se passe » suffit souvent."
+  - type: textarea
+    id: quoi
+    attributes: {label: "Que s'est-il passé ?", placeholder: "J'ai glissé ma lecture EDC16C34, et…"}
+    validations: {required: true}
+  - type: input
+    id: calculateur
+    attributes: {label: "Calculateur et n° logiciel (si connu)", placeholder: "Bosch EDC16C34 1037383785"}
+  - type: textarea
+    id: journal
+    attributes: {label: "Extrait du journal « Ce qui se passe » / de mapgab.log", render: text}
+  - type: input
+    id: version
+    attributes: {label: "Windows / version de MapGab", placeholder: "Windows 11, release v0.1"}
