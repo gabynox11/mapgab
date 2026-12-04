@@ -6,7 +6,7 @@
   const I = window.I18N = {langue: "fr", dico: {}, motifs: [], manquants: new Set(), pret: false};
   const ATTRS = ["title", "placeholder", "aria-label"];
   const NOYAU = /^([^\p{L}\d]*)([\s\S]*?)([^\p{L}\d]*)$/u;
-  const SAUTER = "script,style,textarea,#fil,[data-no-i18n],.js-plotly-plot .modebar";
+  const SAUTER = "script,style,textarea,#fil,#selFichier option:not([value='']),[data-no-i18n],.js-plotly-plot .modebar";
   const norm = s => s.replace(/\s+/g, " ").trim();
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -41,7 +41,8 @@
 
   function noter(s) {
     const n = norm(s);
-    if (n.length > 2 && n.length < 600 && /\p{L}{3,}/u.test(n) && !/^[\d\s.,:;%°/+\-×x()A-Z_]+$/.test(n)) I.manquants.add(n);
+    if (n.length > 2 && n.length < 600 && /\p{L}{3,}/u.test(n) && !/^[\d\s.,:;%°/+\-×x()A-Z_]+$/.test(n)
+        && !/\.(bin|ori|mod|ols|hex|s19|std|dat|org|bat|exe|kp|xdf|a2l|dam|csv|\d{3,4})\b|_|\\|\(\d+ ori\)/i.test(n)) I.manquants.add(n);
   }
   function exclu(el) { return !el || (el.closest && el.closest(SAUTER)); }
 
