@@ -210,6 +210,11 @@ def _verifier_tout():
     (VM WinOLS et ECM trouvées, leurs disques présents, VNC réglé, VMware, WinOLS démo, dossier partagé)."""
     from . import vmwinols, ecm
     ok, pb = [], []
+    try:                                               # WinOLS / ECM Titanium sur le PC ou en VM : chemins réglés seuls
+        from . import logiciels
+        logiciels.detecter(log=lambda t: S.log(t, "biblio"))
+    except Exception as e:  # noqa
+        S.log(f"Recherche des logiciels (WinOLS, ECM) impossible : {e}", "attention")
     try:
         if not Path(ecm.VMRUN).exists():
             pb.append("VMware (vmrun) introuvable")
@@ -3383,3 +3388,18 @@ def installateur_telecharger():
         raise HTTPException(404, "Installateur pas encore disponible")
     webbrowser.open(url)
     return {"ok": True}
+
+
+# ---- Logiciels de cartographie trouvés (WinOLS démo / licence, ECM Titanium, sur le PC ou en VM) -------------------
+@app.get("/api/logiciels")
+def logiciels_get():
+    from . import logiciels
+    r = logiciels.charger()
+    return {**r, "resume": logiciels.resume(r)}
+
+
+@app.post("/api/logiciels/chercher")
+def logiciels_chercher():
+    from . import logiciels
+    r = logiciels.detecter(log=lambda t: S.log(t, "biblio"))
+    return {**r, "resume": logiciels.resume(r)}

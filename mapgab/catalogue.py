@@ -74,6 +74,10 @@ def _puissance2(t):
 def classer(p: Path, taille: int):
     """Type de fichier utile, ou None."""
     s, n = p.suffix.lower(), p.name
+    if s == ".vmx":                                   # machines virtuelles (VM WinOLS / ECM Titanium)
+        return "vm_vmware"
+    if s == ".vbox":
+        return "vm_virtualbox"
     if s in EXT_DEF:
         return "definition"
     if s == ".ols":
@@ -158,6 +162,11 @@ def scanner(log=print, tache=None, stop=None):
             if tache:
                 tache.avance(plus=0, etape=f"Disque {r} — {vus[0]} fichiers vus")
             _marcher(r, vus, trouve, stop)
+        try:                                           # WinOLS / ECM Titanium, sur le PC ou en VM
+            from . import logiciels
+            logiciels.detecter(trouve.get("vm_vmware", []), trouve.get("vm_virtualbox", []), log)
+        except Exception as e:  # noqa
+            log(f"Recherche des logiciels (WinOLS, ECM) impossible : {e}")
         mapgab = str(RACINE)
         utiles = [c for t in ("calculateur", "definition") for c in trouve.get(t, []) if not c.startswith(mapgab)]
         nouveaux = _regrouper(utiles)

@@ -1,0 +1,264 @@
+"""Logiciels de cartographie présents sur ce PC, trouvés tout seuls : WinOLS (démo ou licence, installé sur le PC ou
+dans une machine virtuelle) et ECM Titanium (sur le PC ou en machine virtuelle).
+
+Où MapGab cherche :
+* au démarrage : registre Windows (logiciels installés), Program Files, machines virtuelles connues de VMware
+  (liste des VM récentes) et de VirtualBox ;
+* pendant le scan unique des disques : tous les fichiers de machine virtuelle (.vmx, .vbox), même sur un disque
+  externe ou une VM jamais ouverte sur ce PC.
+
+Le résultat (bibliotheque/logiciels.json) règle tout seul les chemins dont MapGab a besoin, sans jamais remplacer un
+réglage fait à la main.
+"""
+import glob
+import json
+import os
+import re
+import time
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+FICHIER = RACINE / "bibliotheque" / "logiciels.json"
+WINOLS_CFG = RACINE / "bibliotheque" / "winols" / "reglages.json"
+WINOLS = re.compile(r"win\s*ols|\bols\b", re.I)
+ECM = re.compile(r"ecm|titanium|alientech", re.I)
+
+
+def _pf():
+    return [p for p in dict.fromkeys([os.environ.get("ProgramFiles", r"C:\Program Files"),
+                                      os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                                      os.environ.get("ProgramW6432", "")]) if p]
+
+
+def _registre():
+    """(nom, dossier, icône) des logiciels installés."""
+    out = []
+    try:
+        import winreg
+    except ImportError:
+        return out
+    for h, k in ((winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                 (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                 (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")):
+        try:
+            with winreg.OpenKey(h, k) as base:
+                for i in range(winreg.QueryInfoKey(base)[0]):
+                    try:
+                        with winreg.OpenKey(base, winreg.EnumKey(base, i)) as sk:
+                            v = {}
+                            for nom in ("DisplayName", "InstallLocation", "DisplayIcon"):
+                                try:
+                                    v[nom] = str(winreg.QueryValueEx(sk, nom)[0])
+                                except OSError:
+                                    v[nom] = ""
+                            if v["DisplayName"]:
+                                out.append((v["DisplayName"], v["InstallLocation"], v["DisplayIcon"].split(",")[0].strip('"')))
+                    except OSError:
+                        pass
+        except OSError:
+            pass
+    return out
+
+
+def _exe_valide(p):
+    n = Path(p).name.lower()
+    return p and Path(p).is_file() and n.endswith(".exe") and not n.startswith(("unins", "setup", "install", "update"))
+
+
+def winols_local(reg=None):
+    """WinOLS installés sur ce PC : [{exe, edition (démo / licence), nom}]."""
+    cands = []
+    for pf in _pf():
+        cands += glob.glob(os.path.join(pf, "EVC", "*", "ols*.exe")) + glob.glob(os.path.join(pf, "*WinOLS*", "ols*.exe"))
+    for nom, dossier, icone in reg if reg is not None else _registre():
+        if WINOLS.search(nom.replace(" ", "")) or "winols" in nom.lower().replace(" ", ""):
+            if dossier:
+                cands += glob.glob(os.path.join(dossier, "ols*.exe"))
+            if icone.lower().endswith(".exe"):
+                cands.append(icone)
+    out, vus = [], set()
+    for e in cands:
+        k = os.path.normcase(os.path.abspath(e))
+        if k in vus or not _exe_valide(e) or not Path(e).name.lower().startswith("ols"):
+            continue
+        vus.add(k)
+        demo = "demo" in e.lower()
+        out.append({"exe": e, "edition": "démo" if demo else "licence", "nom": Path(e).parent.name})
+    out.sort(key=lambda x: (x["edition"] != "licence", "64" not in Path(x["exe"]).name))   # licence 64 bits d'abord
+    return out
+
+
+def ecm_local(reg=None):
+    """ECM Titanium installé directement sur ce PC (hors machine virtuelle)."""
+    cands = []
+    for pf in _pf():
+        for motif in ("*Alientech*", "*ECM*Titanium*", "*Titanium*"):
+            for d in glob.glob(os.path.join(pf, motif)):
+                cands += glob.glob(os.path.join(d, "*.exe")) + glob.glob(os.path.join(d, "*", "*.exe"))
+    for nom, dossier, icone in reg if reg is not None else _registre():
+        if re.search(r"ecm\s*titanium", nom, re.I):
+            if dossier:
+                cands += glob.glob(os.path.join(dossier, "*.exe"))
+            if icone.lower().endswith(".exe"):
+                cands.append(icone)
+    out, vus = [], set()
+    for e in cands:
+        k = os.path.normcase(os.path.abspath(e))
+        if k in vus or not _exe_valide(e) or not re.search(r"ecm|titanium", Path(e).name, re.I):
+            continue
+        vus.add(k)
+        out.append({"exe": e, "nom": Path(e).parent.name})
+    return out
+
+
+def _infos_vmx(f):
+    try:
+        t = Path(f).read_text(encoding="utf-8", errors="ignore")[:20000]
+    except OSError:
+        return {}
+    nom = re.search(r'^displayName\s*=\s*"([^"]*)"', t, re.M)
+    os_ = re.search(r'^guestOS\s*=\s*"([^"]*)"', t, re.M)
+    return {"nom": nom.group(1) if nom else Path(f).stem, "os": os_.group(1) if os_ else ""}
+
+
+def _infos_vbox(f):
+    try:
+        t = Path(f).read_text(encoding="utf-8", errors="ignore")[:20000]
+    except OSError:
+        return {}
+    nom = re.search(r'<Machine [^>]*name="([^"]*)"', t)
+    os_ = re.search(r'OSType="([^"]*)"', t)
+    return {"nom": nom.group(1) if nom else Path(f).stem, "os": os_.group(1) if os_ else ""}
+
+
+def _role(v):
+    """Ce que contient la VM, d'après son nom et son dossier."""
+    t = f"{v.get('nom', '')} {v.get('fichier', '')}"
+    if ECM.search(t):
+        return "ecm"
+    if WINOLS.search(t.replace("_", " ")) or "winols" in t.lower().replace(" ", ""):
+        return "winols"
+    return ""
+
+
+def machines_virtuelles(vmx_trouves=(), vbox_trouves=()):
+    try:
+        from . import vmwinols
+        connues = vmwinols.vms_virtualbox() + vmwinols.vms_vmware()
+    except Exception:  # noqa
+        connues = []
+    vms, vus = [], set()
+    for v in connues:
+        k = os.path.normcase(v.get("fichier") or v.get("id") or "")
+        if k and k not in vus:
+            vus.add(k)
+            vms.append(v)
+    for f in vmx_trouves:
+        k = os.path.normcase(f)
+        if k not in vus and Path(f).exists():
+            vus.add(k)
+            vms.append({"type": "vmware", "id": f, "fichier": f, **_infos_vmx(f)})
+    for f in vbox_trouves:
+        k = os.path.normcase(f)
+        if k not in vus and Path(f).exists():
+            vus.add(k)
+            i = _infos_vbox(f)
+            vms.append({"type": "virtualbox", "id": i.get("nom", Path(f).stem), "fichier": f, **i})
+    for v in vms:
+        v["role"] = _role(v)
+    return vms
+
+
+def charger():
+    try:
+        return json.loads(FICHIER.read_text(encoding="utf-8"))
+    except Exception:  # noqa
+        return {}
+
+
+def detecter(vmx_trouves=(), vbox_trouves=(), log=print):
+    """Cherche les logiciels, garde le résultat et règle les chemins encore vides. Renvoie le résultat."""
+    ancien = charger()
+    # les VM trouvées par un scan précédent restent connues (un disque externe peut être débranché aujourd'hui)
+    vmx_trouves = list(dict.fromkeys(list(vmx_trouves) + ancien.get("vmx_trouves", [])))
+    vbox_trouves = list(dict.fromkeys(list(vbox_trouves) + ancien.get("vbox_trouves", [])))
+    reg = _registre()
+    res = {"date": time.strftime("%Y-%m-%d %H:%M"), "winols": winols_local(reg), "ecm": ecm_local(reg),
+           "vms": machines_virtuelles(vmx_trouves, vbox_trouves),
+           "vmx_trouves": vmx_trouves, "vbox_trouves": vbox_trouves}
+    res["reglages"] = appliquer(res, log)
+    try:
+        FICHIER.parent.mkdir(parents=True, exist_ok=True)
+        FICHIER.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+    cle = lambda d: {k: v for k, v in d.items() if k not in ("date", "reglages")}
+    if cle(res) != cle(ancien):
+        log("Logiciels trouvés : " + (resume(res) or "ni WinOLS ni ECM Titanium sur ce PC"))
+    return res
+
+
+def resume(res):
+    morceaux = [f"WinOLS {w['edition']} ({w['nom']})" for w in res.get("winols", [])]
+    morceaux += [f"ECM Titanium sur le PC ({e['nom']})" for e in res.get("ecm", [])]
+    morceaux += [f"VM {'WinOLS' if v['role'] == 'winols' else 'ECM Titanium'} « {v.get('nom', '?')} » ({v['type']})"
+                 for v in res.get("vms", []) if v.get("role")]
+    return ", ".join(morceaux)
+
+
+def _lire(p):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception:  # noqa
+        return {}
+
+
+def _ecrire(p, d):
+    Path(p).parent.mkdir(parents=True, exist_ok=True)
+    Path(p).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def appliquer(res, log=print):
+    """Règle ce qui est encore vide : VM ECM, VM WinOLS, WinOLS démo et WinOLS sous licence sur le PC."""
+    fait = []
+    # VM ECM Titanium (VMware : c'est ce que MapGab sait piloter)
+    try:
+        from . import ecm
+        r = ecm.reglages()
+        if not (r.get("vmx") and Path(r["vmx"]).exists()):
+            v = next((v for v in res["vms"] if v["role"] == "ecm" and v["type"] == "vmware" and Path(v["fichier"]).exists()), None)
+            if v:
+                ecm.sauver_reglages({**r, "vmx": v["fichier"]})
+                fait.append(f"VM ECM Titanium : {v.get('nom')}")
+    except Exception as e:  # noqa
+        log(f"Logiciels : réglage de la VM ECM impossible ({e})")
+    # VM WinOLS
+    try:
+        from . import vmwinols
+        r = vmwinols.reglages()
+        ok = r.get("id") and (r.get("type") != "vmware" or Path(r.get("fichier", "")).exists())
+        if not ok:
+            v = next((v for v in res["vms"] if v["role"] == "winols"), None)
+            if v:
+                _ecrire(vmwinols.REGLAGES, {**r, **{k: v[k] for k in ("type", "nom", "id", "fichier") if k in v}})
+                fait.append(f"VM WinOLS : {v.get('nom')}")
+    except Exception as e:  # noqa
+        log(f"Logiciels : réglage de la VM WinOLS impossible ({e})")
+    # WinOLS sur le PC : démo (lecture des cartes potentielles) et licence (pilotage complet sans VM)
+    cfg = _lire(WINOLS_CFG)
+    change = False
+    demo = next((w for w in res["winols"] if w["edition"] == "démo"), None)
+    lic = next((w for w in res["winols"] if w["edition"] == "licence"), None)
+    if demo and not (cfg.get("exe_demo") and Path(cfg["exe_demo"]).exists()):
+        cfg["exe_demo"] = demo["exe"]
+        change = True
+        fait.append(f"WinOLS démo : {demo['nom']}")
+    if lic and not (cfg.get("exe") and Path(cfg["exe"]).exists()):
+        cfg["exe"] = lic["exe"]
+        change = True
+        fait.append(f"WinOLS sous licence : {lic['nom']}")
+    if change:
+        _ecrire(WINOLS_CFG, cfg)
+    if fait:
+        log("Chemins réglés tout seuls : " + ", ".join(fait))
+    return fait

@@ -594,5 +594,22 @@
  "Un installateur règle tout seul Python et les modules, sans erreur possible. Pour garder tes fichiers, profils et bibliothèque, choisis ce dossier pendant l'installation :": "An installer sets up Python and all modules by itself, with no room for error. To keep your files, profiles and library, choose this folder during installation:",
  "Ne plus afficher": "Don't show again",
  "Télécharger": "Download",
- "Le téléchargement s'ouvre dans ton navigateur. Ferme MapGab, lance MapGab-Setup.exe et choisis ce dossier :": "The download opens in your browser. Close MapGab, run MapGab-Setup.exe and choose this folder:"
+ "Le téléchargement s'ouvre dans ton navigateur. Ferme MapGab, lance MapGab-Setup.exe et choisis ce dossier :": "The download opens in your browser. Close MapGab, run MapGab-Setup.exe and choose this folder:",
+ "Logiciels de cartographie trouvés": "Tuning software found",
+ "Chercher à nouveau": "Search again",
+ "WinOLS (démo ou licence) et ECM Titanium, installés sur ce PC ou dans une machine virtuelle : MapGab les trouve tout seul au démarrage et pendant le scan des disques, puis règle leurs chemins (un réglage fait à la main n'est jamais remplacé).": "WinOLS (demo or licensed) and ECM Titanium, installed on this PC or in a virtual machine: MapGab finds them by itself at start-up and during the drive scan, then sets their paths (a manual setting is never replaced).",
+ "🟢 WinOLS {} sur ce PC": "🟢 WinOLS {} on this PC",
+ "démo": "demo",
+ "licence": "licensed",
+ "🟢 ECM Titanium sur ce PC (pilotage automatique : seulement en VM pour l'instant)": "🟢 ECM Titanium on this PC (automatic control: VM only for now)",
+ "🖥️ VM WinOLS « {} » ({})": "🖥️ WinOLS VM “{}” ({})",
+ "🖥️ VM ECM Titanium « {} » ({})": "🖥️ ECM Titanium VM “{}” ({})",
+ "· {} autre(s) machine(s) virtuelle(s) sans WinOLS ni ECM dans le nom": "· {} other virtual machine(s) without WinOLS or ECM in the name",
+ "— Ni WinOLS ni ECM Titanium trouvés pour l'instant": "— Neither WinOLS nor ECM Titanium found yet",
+ "✔ Réglé tout seul : {}": "✔ Set automatically: {}",
+ "🕑 Dernière recherche : {}": "🕑 Last search: {}",
+ "Recherche…": "Searching…",
+ "Recherche impossible": "Search failed",
+ "Logiciels trouvés : {}": "Software found: {}",
+ "Chemins réglés tout seuls : {}": "Paths set automatically: {}"
 }
