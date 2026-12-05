@@ -580,6 +580,10 @@ def discuter_flux(historique, question, modele, contexte=""):
             if rep:                             # coupé en cours de route
                 yield f"\n(Réponse coupée : {detail})"
                 return
+            if essai == 0 and OLLAMA != LOCAL and serveur_ia(forcer=True) == LOCAL:
+                yield "(Le téléphone a décroché : je réponds avec l'IA du PC, un peu plus lente.)\n\n"
+                modele = MODELE
+                continue
             revenu = _attendre_ollama()
             plus_petit = next((n for n in modeles_telephone() if n.startswith("qwen3:8b") and n != modele), None)
             if essai == 0 and revenu and plus_petit and "14b" in modele:
@@ -595,7 +599,7 @@ def discuter_flux(historique, question, modele, contexte=""):
             yield ("(Ollama ne répond plus sur le téléphone : Android l'a sans doute fermé. Ouvre Termux pour "
                    f"le relancer, puis repose la question. Détail : {detail})")
             return
-    if AFFIRME.search(rep):
+    if AFFIRME.search(rep) and sur_telephone():     # sur le PC, la vérification prendrait plusieurs minutes
         yield "\n\n🔎 Vérification sur Internet…"
         yield "\r" + (verifier(historique, question, rep, modele) or "🔎 Rien à vérifier.")
 
@@ -681,7 +685,7 @@ def verifier(historique, question, reponse, modele):
             **({"think": False} if modele.startswith("qwen3") else {}),
             "messages": [{"role": "system", "content": VERIF},
                          {"role": "user", "content": f"Question : {sujet}\nRéponse à vérifier : {reponse[-1500:]}\n"
-                                                     f"Extraits :\n{extraits}"}]}, timeout=(5, 240))
+                                                     f"Extraits :\n{extraits}"}]}, timeout=(5, 90))
         r.raise_for_status()
         t = (r.json().get("message") or {}).get("content", "").strip()
     except requests.RequestException:
@@ -736,7 +740,7 @@ def prechauffer():
 def discuter(historique: list, question: str, outils: dict = None, trace=None, modele=None, fichier=True) -> str:
     outils = outils or {}
     serveur_ia()
-    niveau = _niveau(question, fichier) if sur_telephone() else "complet"
+    niveau = _niveau(question, fichier)
     if not modele:
         modele = modele_adapte(question, niveau) if sur_telephone() else MODELE
     if niveau == "leger":
@@ -761,6 +765,9 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
                               timeout=600)
             r.raise_for_status()
         except requests.RequestException:
+            if OLLAMA != LOCAL and serveur_ia(forcer=True) == LOCAL and modele != MODELE:
+                modele = MODELE                     # le téléphone a décroché : l'IA du PC prend le relais
+                continue
             return (f"Je ne peux pas joindre Ollama. Vérifie qu'il est lancé et que le modèle est installé "
                     f"(commande : ollama pull {modele}).")
         msg = r.json()["message"]

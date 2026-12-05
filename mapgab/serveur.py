@@ -2543,10 +2543,10 @@ def chat(c: Chat):
             S.log(f"IA → outil {nom} {args or ''}", "ia")
         if ia.sur_telephone():
             m = ia.modele_adapte(c.message, ia._niveau(c.message, S.base is not None))
-            t.avance(etape=f"modèle {m}")
-            S.log(f"IA : {m} pour cette question", "ia")
         else:
-            m = None
+            m = ia.MODELE
+        t.avance(etape=f"modèle {m}")
+        S.log(f"IA : {m} pour cette question" + ("" if ia.sur_telephone() else " (PC)"), "ia")
         rep = ia.discuter(c.historique, c.message, outils={**_outils(), **U.outils(S)}, trace=trace, fichier=S.base is not None, modele=m)
     S.log("IA : réponse envoyée", "ia")
     return {"reponse": rep}
@@ -2575,7 +2575,7 @@ def chat_flux(c: Chat):
     """Comme /api/chat, mais la réponse s'affiche au fur et à mesure. Les demandes qui ont besoin des outils de
     MapGab (carto ouverte, stage, banc…) passent par le mode complet et arrivent d'un bloc."""
     from fastapi.responses import StreamingResponse
-    niveau = ia._niveau(c.message, S.base is not None) if ia.sur_telephone() else "complet"
+    niveau = ia._niveau(c.message, S.base is not None)
     if niveau == "complet":
         def bloc():
             rep = chat(c)["reponse"]
@@ -2592,8 +2592,8 @@ def chat_flux(c: Chat):
         ia.retenir(c.message[r.end():])
         S.log("Mémoire de l'IA : noté", "ia")
         return StreamingResponse(iter(["C'est noté, je m'en souviendrai."]), media_type="text/plain; charset=utf-8")
-    m = ia.modele_adapte(c.message, niveau)
-    S.log(f"IA : {m} pour cette question (réponse en direct)", "ia")
+    m = ia.modele_adapte(c.message, niveau) if ia.sur_telephone() else ia.MODELE
+    S.log(f"IA : {m} pour cette question (réponse en direct" + ("" if ia.sur_telephone() else ", PC") + ")", "ia")
 
     def flux():
         rep = ""
