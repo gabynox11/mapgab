@@ -15,7 +15,9 @@ file, no address, no personal data) in `communaute/formes`, which help recogniti
 > ⚠️ No warranty (GPL-3.0). You are solely responsible for what you write to an ECU. MapGab contains **no** DPF/EGR/
 > AdBlue/catalyst removal features and will not accept them.
 
-Install (Windows 10/11): Python 3.12+, run `installer.bat`, then `lancer.bat`. Optional: Ollama for the AI assistant.
+Install (Windows 10/11): **[download MapGab-Setup.exe](https://github.com/gabynox11/mapgab/releases/latest)**, double-click and follow the steps.
+Python and all modules are included; the AI assistant (Ollama + qwen3:4b) is one checkbox. Windows may warn that the installer is
+unsigned: click *More info → Run anyway*. Manual install (developers): Python 3.12+, `installer.bat`, then `lancer.bat`.
 **Automatic updates**: on every start, MapGab checks GitHub for a new version, verifies it, backs up the replaced
 files in `sauvegardes\mises_a_jour\` and installs it, then restarts. Your files, profiles and logs are never touched.
 To opt out, create an empty `pas_de_mise_a_jour.txt` in the MapGab folder.

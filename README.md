@@ -49,12 +49,17 @@ n'est envoyé dans le cloud. Projet en français, open source, ouvert aux contri
 
 ## Installation (Windows 10/11)
 
-1. Installer **Python 3.12+** (cocher « Add to PATH »).
-2. Télécharger ce dépôt, puis lancer `installer.bat` (crée l'environnement et installe les dépendances).
-3. Optionnel : **Ollama** (https://ollama.com) pour l'assistant IA ; la dictée télécharge whisper.cpp au premier usage.
-4. Optionnel : `xdfkit.exe` pour les map packs : compiler https://github.com/nyetlabs/xdfkit
-   (`GOOS=windows go build ./cmd/xdfkit`) et le placer dans `outils\xdfkit\`.
-5. Lancer `lancer.bat`. Déposer vos fichiers dans `fichiers\` : ils restent chez vous (dossier ignoré par Git).
+**Le plus simple : [télécharger MapGab-Setup.exe](https://github.com/gabynox11/mapgab/releases/latest)**, double-cliquer,
+puis « Suivant ». Python et tous les modules sont inclus, rien à installer avant ; l'assistant IA (Ollama + modèle
+qwen3:4b) s'installe en cochant une case. Raccourcis Bureau et menu Démarrer, désinstallation propre depuis
+« Applications » (vos fichiers, profils et bibliothèque sont gardés).
+
+> Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé (certificat payant).
+> Cliquez sur *Informations complémentaires → Exécuter quand même*. Le code est entièrement lisible ici.
+
+**Installation manuelle (développeurs)** : Python 3.12+, télécharger ce dépôt, `installer.bat` puis `lancer.bat`.
+Optionnel : Ollama (https://ollama.com) pour l'assistant IA ; `xdfkit.exe` (https://github.com/nyetlabs/xdfkit) dans
+`outils\xdfkit\` pour les map packs. Déposez vos fichiers dans `fichiers\` : ils restent chez vous.
 
 Certains réglages (chemins des VM, lecteurs de sauvegarde) sont encore propres à la machine d'origine : voir
 `mapgab/vmwinols.py` et `mapgab/ecm.py`. Les rendre configurables est une bonne première contribution.

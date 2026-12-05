@@ -3335,3 +3335,51 @@ def signaler_ouvrir(d: dict):
         raise HTTPException(400, "Adresse refusée")
     webbrowser.open(url)
     return {"ok": True}
+
+
+# ---- Installateur MapGab-Setup.exe proposé aux installations faites avec le zip -----------------------------------
+_INSTALLATEUR = {}
+VU_INSTALLATEUR = RACINE / "bibliotheque" / "installateur_ignore.txt"
+
+
+def _installateur_en_ligne():
+    """Adresse de MapGab-Setup.exe dans la dernière version publiée sur GitHub (vérifié une fois par démarrage)."""
+    if "url" not in _INSTALLATEUR:
+        _INSTALLATEUR["url"] = None
+        try:
+            import requests
+            r = requests.get("https://api.github.com/repos/gabynox11/mapgab/releases/latest", timeout=8,
+                             headers={"Accept": "application/vnd.github+json"})
+            for a in (r.json().get("assets") or []) if r.ok else []:
+                if a.get("name", "").lower().endswith("setup.exe"):
+                    _INSTALLATEUR["url"] = a.get("browser_download_url")
+                    _INSTALLATEUR["page"] = r.json().get("html_url")
+        except Exception:  # noqa
+            pass
+    return _INSTALLATEUR.get("url")
+
+
+@app.get("/api/installateur")
+def installateur_etat():
+    """Proposé seulement si MapGab a été installé à la main (zip + .venv), pas sur le poste source ni après le .exe."""
+    if (RACINE / "poste_source.txt").exists() or (RACINE / "python" / "python.exe").exists() or VU_INSTALLATEUR.exists():
+        return {"proposer": False}
+    url = _installateur_en_ligne()
+    return {"proposer": bool(url), "url": url, "dossier": str(RACINE)}
+
+
+@app.post("/api/installateur/ignorer")
+def installateur_ignorer():
+    VU_INSTALLATEUR.parent.mkdir(parents=True, exist_ok=True)
+    VU_INSTALLATEUR.write_text("1", encoding="utf-8")
+    return {"ok": True}
+
+
+@app.post("/api/installateur/telecharger")
+def installateur_telecharger():
+    import webbrowser
+    url = _installateur_en_ligne()
+    if not url or not url.startswith("https://github.com/gabynox11/mapgab/"):
+        raise HTTPException(404, "Installateur pas encore disponible")
+    webbrowser.open(url)
+    return {"ok": True}

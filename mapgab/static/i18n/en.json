@@ -589,5 +589,10 @@
  "Rapport copié": "Report copied",
  "GitHub s'ouvre. Le journal était long : colle le rapport copié dans le ticket.": "GitHub is opening. The log was long: paste the copied report into the issue.",
  "GitHub s'ouvre dans ton navigateur": "GitHub is opening in your browser",
- "Impossible d'ouvrir GitHub : {}": "Could not open GitHub: {}"
+ "Impossible d'ouvrir GitHub : {}": "Could not open GitHub: {}",
+ "📦 Installation complète disponible : MapGab-Setup.exe": "📦 Full installer available: MapGab-Setup.exe",
+ "Un installateur règle tout seul Python et les modules, sans erreur possible. Pour garder tes fichiers, profils et bibliothèque, choisis ce dossier pendant l'installation :": "An installer sets up Python and all modules by itself, with no room for error. To keep your files, profiles and library, choose this folder during installation:",
+ "Ne plus afficher": "Don't show again",
+ "Télécharger": "Download",
+ "Le téléchargement s'ouvre dans ton navigateur. Ferme MapGab, lance MapGab-Setup.exe et choisis ce dossier :": "The download opens in your browser. Close MapGab, run MapGab-Setup.exe and choose this folder:"
 }
