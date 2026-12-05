@@ -2597,6 +2597,15 @@ def chat_flux(c: Chat):
 
     def flux():
         rep = ""
+        if not ia.sur_telephone():
+            from .signaler import memoire_libre_go
+            libre = memoire_libre_go()
+            if libre is not None and libre < 2.5:
+                avert = (f"(⚠️ Le PC n'a que {libre:.1f} Go de mémoire libre : l'IA du PC va être très lente, voire "
+                         "bloquée. Ferme les machines virtuelles WinOLS / ECM et les programmes lourds, ou relance "
+                         "l'IA du téléphone.)\n\n")
+                S.log(avert.strip("()\n"), "attention")
+                yield avert
         for bout in ia.discuter_flux(c.historique, c.message, m, contexte=_contexte_vehicule()):
             rep += bout
             yield bout

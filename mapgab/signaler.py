@@ -48,6 +48,22 @@ def anonymiser(t):
     return t
 
 
+def memoire_libre_go():
+    """Mémoire vive libre en Go (None si inconnue)."""
+    try:
+        if os.name == "nt":
+            class M(ctypes.Structure):
+                _fields_ = [("l", ctypes.c_ulong), ("c", ctypes.c_ulong), ("t", ctypes.c_ulonglong),
+                            ("a", ctypes.c_ulonglong), ("tp", ctypes.c_ulonglong), ("ap", ctypes.c_ulonglong),
+                            ("tv", ctypes.c_ulonglong), ("av", ctypes.c_ulonglong), ("ae", ctypes.c_ulonglong)]
+            m = M(); m.l = ctypes.sizeof(M)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return m.a / 2**30
+    except Exception:  # noqa
+        pass
+    return None
+
+
 def _memoire_go():
     try:
         if os.name == "nt":
