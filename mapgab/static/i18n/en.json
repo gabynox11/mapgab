@@ -589,5 +589,16 @@
  "Rapport copié": "Report copied",
  "GitHub s'ouvre. Le journal était long : colle le rapport copié dans le ticket.": "GitHub is opening. The log was long: paste the copied report into the issue.",
  "GitHub s'ouvre dans ton navigateur": "GitHub is opening in your browser",
- "Impossible d'ouvrir GitHub : {}": "Could not open GitHub: {}"
+ "Impossible d'ouvrir GitHub : {}": "Could not open GitHub: {}",
+ "Machines virtuelles : chemins des logiciels": "Virtual machines: software paths",
+ "MapGab trouve seul VMware et VirtualBox à leur place habituelle. S'ils sont installés ailleurs, colle ici le chemin du programme (laisse vide pour la recherche automatique). Enregistré dans bibliotheque\\config.json.": "MapGab finds VMware and VirtualBox on its own in their usual place. If they are installed elsewhere, paste the program's path here (leave empty for automatic search). Saved in bibliotheque\\config.json.",
+ "vmrun.exe :": "vmrun.exe:",
+ "vmplayer.exe :": "vmplayer.exe:",
+ "VBoxManage.exe :": "VBoxManage.exe:",
+ "Lettre du dossier partagé « MapGab » dans la VM ECM :": "Drive letter of the shared “MapGab” folder in the ECM VM:",
+ "trouvé automatiquement": "found automatically",
+ "introuvable": "not found",
+ "VMware introuvable": "VMware not found",
+ "ce n'est pas {}.exe : réglage ignoré": "this is not {}.exe: setting ignored",
+ "fichier introuvable (disque débranché ?) : recherche automatique": "file not found (drive unplugged?): automatic search"
 }

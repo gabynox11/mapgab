@@ -324,6 +324,15 @@
       <div class="grille4" id="savoirNiveaux"></div>
       <div class="petit" id="savoirTestRes"></div>
     </div>
+    <div class="carte-panneau" id="cheminsBloc">
+      <div class="titre-carte"><h3>Machines virtuelles : chemins des logiciels</h3><span id="cheminsEtat" class="puce">—</span></div>
+      <p class="petit">MapGab trouve seul VMware et VirtualBox à leur place habituelle. S'ils sont installés ailleurs, colle ici
+        le chemin du programme (laisse vide pour la recherche automatique). Enregistré dans bibliotheque\config.json.</p>
+      <div class="ligne-form"><label>vmrun.exe : <input id="chVmrun" placeholder="trouvé automatiquement" style="width:420px"></label> <span id="chVmrunEtat" class="petit"></span></div>
+      <div class="ligne-form"><label>vmplayer.exe : <input id="chVmplayer" placeholder="trouvé automatiquement" style="width:420px"></label> <span id="chVmplayerEtat" class="petit"></span></div>
+      <div class="ligne-form"><label>VBoxManage.exe : <input id="chVbox" placeholder="trouvé automatiquement" style="width:420px"></label> <span id="chVboxEtat" class="petit"></span></div>
+      <div class="ligne-form"><label>Lettre du dossier partagé « MapGab » dans la VM ECM : <input id="chLecteur" placeholder="Z:" style="width:60px"></label></div>
+    </div>
     <div class="carte-panneau"><h3>Par calculateur</h3><div id="parEcu"></div></div>
     <div class="carte-panneau">
       <div class="titre-carte"><h3>Propositions pour le fichier ouvert</h3>
