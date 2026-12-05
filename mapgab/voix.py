@@ -113,6 +113,46 @@ def installer(cle, log=print):
         _etat["installation"] = None
 
 
+DLL_RUNTIME = ("msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll")
+
+
+def _runtime_pret():
+    return runtime_vc(_exe().parent)
+
+
+def runtime_vc(d):
+    """Piper (et whisper pour la dictée) a besoin du runtime Visual C++ (msvcp140.dll). Absent sur certains PC neufs : on copie à côté de
+    piper.exe les DLL fournies avec MapGab (module msvc-runtime, Python intégré). Sans elles, pas de Piper : la voix
+    Windows prend le relais, sans fenêtre d'erreur."""
+    import os
+    import shutil
+    import sys
+    d = Path(d)
+    if (d / "msvcp140.dll").exists():
+        return True
+    systeme = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "msvcp140.dll"
+    if systeme.exists():
+        return True
+    sources = [Path(p) for b in {sys.prefix, sys.base_prefix} for p in (b, Path(b) / "Scripts", Path(b) / "DLLs")]
+    for nom in DLL_RUNTIME:
+        f = next((s / nom for s in sources if (s / nom).exists()), None)
+        if f and not (d / nom).exists():
+            try:
+                shutil.copy2(f, d / nom)
+            except OSError:
+                pass
+    return (d / "msvcp140.dll").exists()
+
+
+def _sans_fenetre_erreur():
+    """Une DLL manquante ne doit jamais ouvrir de fenêtre « Erreur système » : l'échec revient à MapGab."""
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetErrorMode(0x0001 | 0x0002 | 0x8000)
+    except Exception:  # noqa
+        pass
+
+
 def _wav_piper(texte, cle, vitesse):
     """Fabrique (ou reprend du cache) le fichier son de la phrase."""
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -120,6 +160,9 @@ def _wav_piper(texte, cle, vitesse):
     wav = CACHE / f"{h}.wav"
     if wav.exists():
         return wav
+    if not _runtime_pret():
+        return None
+    _sans_fenetre_erreur()
     _, n, _q, loc = VOIX[cle]
     cmd = [str(_exe()), "--model", str(_modele(cle)), "--output_file", str(wav), "--length_scale", f"{1 / max(0.6, vitesse):.2f}",
            "--sentence_silence", "0.25"]

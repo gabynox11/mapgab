@@ -8,3 +8,4 @@ pywebview
 pyserial
 pywinauto; sys_platform == "win32"
 pillow
+msvc-runtime; sys_platform == "win32"

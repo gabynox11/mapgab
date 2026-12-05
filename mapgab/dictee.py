@@ -172,6 +172,9 @@ def fin():
     if not WAV.exists() or WAV.stat().st_size < 16000:
         return ""
     sortie = WAV.with_suffix("")
+    from .voix import runtime_vc, _sans_fenetre_erreur
+    runtime_vc(_exe().parent)          # runtime Visual C++ absent sur certains PC neufs
+    _sans_fenetre_erreur()
     r = subprocess.run([str(_exe()), "-m", str(_modele()), "-f", str(WAV), "-l", "fr", "-nt", "-otxt",
                         "-of", str(sortie), "--prompt", VOCABULAIRE, "-t", "4"],
                        capture_output=True, timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
