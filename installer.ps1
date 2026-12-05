@@ -23,7 +23,10 @@ Etape "Environnement Python et bibliothèques (~0,6 Go)"
 if (-not (Test-Path ".venv")) { python -m venv .venv }
 & .\.venv\Scripts\python.exe -m pip install --upgrade pip --no-cache-dir -q
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt --no-cache-dir -q
-& .\.venv\Scripts\python.exe -m pip uninstall -y -q gradio gradio_client pandas 2>$null  # ancienne interface, libère ~400 Mo
+# ancienne interface (anciennes installations seulement) : libère ~400 Mo ; absent chez un nouvel utilisateur
+$ErrorActionPreference = "Continue"
+& .\.venv\Scripts\python.exe -m pip uninstall -y -q gradio gradio_client pandas *> $null
+$ErrorActionPreference = "Stop"
 
 Etape "Ollama (moteur d'IA local)"
 if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
@@ -32,8 +35,8 @@ if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
 }
 if (-not (Get-Process ollama -ErrorAction SilentlyContinue)) { Start-Process ollama -ArgumentList "serve" -WindowStyle Hidden; Start-Sleep 4 }
 
-Etape "Modèle qwen2.5:3b (~2 Go)"
-ollama pull qwen2.5:3b
+Etape "Modèle qwen3:4b (~2,5 Go)"
+ollama pull qwen3:4b
 
 Etape "Raccourci sur le bureau"
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\MapGab.lnk")
