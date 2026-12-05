@@ -861,6 +861,26 @@ $("#eLancer").onclick = async () => { await api("/api/ecm/piloter", {json:{}}); 
 const eSauver = () => api("/api/ecm/reglages", {json:{auto:$("#eAuto").checked, vmx:$("#eVmx").value.trim()}});
 $("#eAuto").onchange = eSauver; $("#eVmx").onchange = eSauver;
 api("/api/ecm/reglages").then(r => { $("#eAuto").checked = r.auto; $("#eVmx").value = r.vmx || ""; }).catch(() => {});
+
+// ---------- chemins de VMware / VirtualBox (onglet Bibliothèque) ----------
+const CHEMINS = [["vmrun", "#chVmrun"], ["vmplayer", "#chVmplayer"], ["vboxmanage", "#chVbox"]];
+function afficherChemins(r) {
+  let manque = 0;
+  for (const [cle, sel] of CHEMINS) {
+    const c = r[cle] || {};
+    if (document.activeElement !== $(sel)) $(sel).value = c.regle || "";
+    $(sel + "Etat").textContent = c.probleme ? "⚠ " + c.probleme : (c.trouve ? "✓ " + c.trouve : "introuvable");
+    if (!c.trouve && cle !== "vboxmanage") manque++;
+  }
+  $("#chLecteur").value = r.lecteur_vm || "Z:";
+  const p = $("#cheminsEtat");
+  p.textContent = manque ? "VMware introuvable" : "OK"; p.className = "puce " + (manque ? "attention" : "ok");
+}
+const chSauver = async () => afficherChemins(await api("/api/chemins", {json:{
+  vmrun:$("#chVmrun").value.trim(), vmplayer:$("#chVmplayer").value.trim(),
+  vboxmanage:$("#chVbox").value.trim(), lecteur_vm:$("#chLecteur").value.trim()}}));
+for (const s of ["#chVmrun", "#chVmplayer", "#chVbox", "#chLecteur"]) $(s).onchange = chSauver;
+api("/api/chemins").then(afficherChemins).catch(() => {});
 $("#wColler").onclick = async () => {
   const ta = $("#wTexte");
   if (ta.hidden) { ta.hidden = false; toast("Colle la liste puis reclique sur « Coller une liste »"); return; }

@@ -216,8 +216,9 @@ def _verifier_tout():
     except Exception as e:  # noqa
         S.log(f"Recherche des logiciels (WinOLS, ECM) impossible : {e}", "attention")
     try:
-        if not Path(ecm.VMRUN).exists():
-            pb.append("VMware (vmrun) introuvable")
+        from . import chemins
+        if not chemins.trouver("vmrun"):
+            pb.append("VMware (vmrun) introuvable : indique son chemin dans l'onglet Bibliothèque")
 
         def disques(vmx):
             d = Path(vmx).parent
@@ -1234,6 +1235,26 @@ def ecm_reglages_set(r: ReglagesEcm):
     from . import ecm
     ecm.sauver_reglages(r.dict())
     return ecm.reglages()
+
+
+class ReglagesChemins(BaseModel):
+    vmrun: str = ""
+    vmplayer: str = ""
+    vboxmanage: str = ""
+    lecteur_vm: str = "Z:"
+
+
+@app.get("/api/chemins")
+def chemins_get():
+    """Chemins de VMware / VirtualBox : réglés dans l'onglet Bibliothèque (vide = trouvé automatiquement)."""
+    from . import chemins
+    return chemins.etat()
+
+
+@app.post("/api/chemins")
+def chemins_set(r: ReglagesChemins):
+    from . import chemins
+    return chemins.sauver(r.dict())
 
 
 @app.post("/api/ecm/piloter")

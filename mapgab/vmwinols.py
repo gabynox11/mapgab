@@ -11,18 +11,16 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import chemins
+
 RACINE = Path(__file__).resolve().parent.parent
 DETECTEES = RACINE / "bibliotheque" / "vms_detectees.json"
 REGLAGES = RACINE / "bibliotheque" / "winols_vm" / "reglages.json"
-VBOXMANAGE = [r"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe",
-              r"C:\Program Files (x86)\Oracle\VirtualBox\VBoxManage.exe"]
-VMRUN = r"C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe"
-VMPLAYER = r"C:\Program Files (x86)\VMware\VMware Workstation\vmplayer.exe"
 SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _vbox():
-    return next((p for p in VBOXMANAGE if Path(p).exists()), None)
+    return chemins.trouver("vboxmanage")
 
 
 def _cmd(args, delai=60):
@@ -123,7 +121,7 @@ def fenetre():
 
 
 def _vmrun(*args, delai=120):
-    return _cmd([VMRUN, "-T", "player", *args], delai)
+    return _cmd([chemins.chemin("vmrun"), "-T", "player", *args], delai)
 
 
 def allumee():
@@ -159,7 +157,7 @@ def demarrer(log=print):
     c, out = _vmrun("start", x, "nogui", delai=300)
     if c != 0:
         log(f"VM WinOLS : démarrage sans fenêtre refusé ({(out or '').strip()[:120]}), ouverture dans Player")
-        subprocess.Popen([VMPLAYER, x])
+        subprocess.Popen([chemins.chemin("vmplayer"), x])
     fin = time.time() + 150
     while time.time() < fin:
         if port and _port_ouvert("127.0.0.1", port, 1.5):
@@ -280,7 +278,7 @@ def raccourcis():
         if lnk.exists():
             continue
         ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('" + str(lnk).replace("'", "''") + "');"
-              "$s.TargetPath='" + VMPLAYER + "';$s.Arguments='\"" + f.replace("'", "''") + "\"';"
+              "$s.TargetPath='" + chemins.chemin("vmplayer").replace("'", "''") + "';$s.Arguments='\"" + f.replace("'", "''") + "\"';"
               "$s.WorkingDirectory='" + str(Path(f).parent).replace("'", "''") + "';$s.Save()")
         _cmd(["powershell", "-NoProfile", "-Command", ps], 30)
     r = reglages()

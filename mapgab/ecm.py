@@ -17,12 +17,12 @@ import time
 from pathlib import Path
 
 from .winols import ocr_zone, EtapeRatee
+from . import chemins
 
 RACINE = Path(__file__).resolve().parent.parent
 ECHANGE = RACINE / "echange_vm"
 DOSSIER = RACINE / "bibliotheque" / "ecm"
 REGLAGES = DOSSIER / "reglages.json"
-VMPLAYER = r"C:\Program Files (x86)\VMware\VMware Workstation\vmplayer.exe"
 
 
 def reglages():
@@ -200,17 +200,15 @@ class Ecran:
         time.sleep(0.25)
 
 
-VMRUN = r"C:\Program Files (x86)\VMware\VMware Workstation\vmrun.exe"
-
-
 def fermer_vm(log, vmx=None):
     """Met la VM en veille (reprise rapide la prochaine fois) ; à défaut, ferme la fenêtre VMware."""
     import subprocess
     vmx = vmx or trouver_vmx()
-    if Path(VMRUN).exists() and vmx:
+    vmrun = chemins.trouver("vmrun")
+    if vmrun and vmx:
         for mode in ("hard",):               # « hard » : veille directe, sans attendre les outils de la VM
             try:
-                r = subprocess.run([VMRUN, "-T", "player", "suspend", vmx, mode], capture_output=True, text=True,
+                r = subprocess.run([vmrun, "-T", "player", "suspend", vmx, mode], capture_output=True, text=True,
                                    timeout=180, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 if r.returncode == 0 or not _fenetre_vm():
                     log("ECM : machine virtuelle mise en veille (reprise rapide la prochaine fois)")
@@ -240,11 +238,12 @@ def demarrer_vm(log):
     vmx = trouver_vmx()
     if not vmx:
         raise EtapeRatee("VM ECM Titanium introuvable (indique son fichier .vmx dans l'onglet Bibliothèque)")
-    if not Path(VMPLAYER).exists():
-        raise EtapeRatee("VMware Player introuvable")
+    vmplayer = chemins.trouver("vmplayer")
+    if not vmplayer:
+        raise EtapeRatee("VMware Player introuvable (indique vmplayer.exe dans l'onglet Bibliothèque)")
     import subprocess
     log("ECM : démarrage de la machine virtuelle…")
-    subprocess.Popen([VMPLAYER, vmx])
+    subprocess.Popen([vmplayer, vmx])
     fin = time.time() + 90
     while time.time() < fin and not _fenetre_vm():
         time.sleep(2)
@@ -275,7 +274,7 @@ DEBUG = RACINE / "bibliotheque" / "debug"
 def _vmrun(*args, delai=120):
     import subprocess
     try:
-        r = subprocess.run([VMRUN, "-T", "player", *args], capture_output=True, text=True, timeout=delai,
+        r = subprocess.run([chemins.chemin("vmrun"), "-T", "player", *args], capture_output=True, text=True, timeout=delai,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.returncode, (r.stdout or "") + (r.stderr or "")
     except Exception as ex:  # noqa
@@ -445,7 +444,7 @@ def demarrer_vnc(log):
     """Démarre (ou reprend) la VM ECM sans fenêtre et s'y connecte par VNC. None si impossible (on garde la fenêtre)."""
     from .vnc import Vnc
     vmx = trouver_vmx()
-    if not vmx or not Path(VMRUN).exists():
+    if not vmx or not chemins.trouver("vmrun"):
         return None
     try:
         port, _ = _vnc_vmx(vmx)
@@ -683,9 +682,6 @@ def _etat(e, lignes):
     return "inconnu"
 
 
-CHEMIN_VM = r"Z:\MapGab\carto.bin"
-
-
 def _presse_papiers(texte):
     try:
         import win32clipboard
@@ -761,7 +757,7 @@ def _taper_chemin(e, lignes, forcer=False):
     lab = e.cherche(r"File name|Nom du fichier\s*:", lignes)
     _taper_chemin.essais = getattr(_taper_chemin, "essais", 0) + 1
     z_ok = _taper_chemin.essais % 2 == 1
-    chemin = CHEMIN_VM if z_ok else r"\\vmware-host\Shared Folders\MapGab\carto.bin"
+    chemin = chemins.carto_dans_vm() if z_ok else r"\\vmware-host\Shared Folders\MapGab\carto.bin"
     e.touche("%n")
     time.sleep(0.4)
     e.touche("{END}+{HOME}{DELETE}")
@@ -794,12 +790,13 @@ def _coller_chemin(e, lignes):
     look = e.cherche(r"Look in|Regarder dans", lignes)
     dans_mapgab = bool(look) and any(abs(l["y"] - look["y"]) < 10 and l["x"] > look["x"] and
                                      re.search(r"^\W*Map\s?Gab\W*$", l["t"]) for l in lignes)
-    z_ok = any(re.search(r"vmware.?h\w*st.{0,6}\(?\s?Z", l["t"], re.I) for l in lignes)
+    lettre = re.escape(chemins.lecteur_vm()[0])
+    z_ok = any(re.search(r"vmware.?h\w*st.{0,6}\(?\s?" + lettre, l["t"], re.I) for l in lignes)
     _coller_chemin.essais = getattr(_coller_chemin, "essais", 0) + 1
     if dans_mapgab and _coller_chemin.essais % 3 == 1:
         chemin = "carto.bin"
     elif z_ok and _coller_chemin.essais % 2 == 1:
-        chemin = CHEMIN_VM
+        chemin = chemins.carto_dans_vm()
     else:
         chemin = r"\\vmware-host\Shared Folders\MapGab\carto.bin"
     if not _presse_papiers(chemin):
