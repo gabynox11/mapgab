@@ -573,5 +573,21 @@
  "Lecteur MLS n° {} — voix de livre audio": "MLS reader no. {} — audiobook voice",
  "Voix Windows ({})": "Windows voice ({})",
  "Language: English": "Language: English",
- "Langue : français": "Langue : français"
+ "Langue : français": "Langue : français",
+ "Signaler un problème": "Report a problem",
+ "🐞 Signaler un problème": "🐞 Report a problem",
+ "Décris ce qui ne va pas. MapGab ajoute un bilan de santé de ton installation et la fin du journal, sans fichier, nom de fichier, chemin, numéro de châssis ni donnée personnelle. Tu relis tout, puis GitHub s'ouvre avec le ticket prêt : il ne reste qu'à cliquer sur « Create » (compte GitHub gratuit).": "Describe what's wrong. MapGab adds a health check of your installation and the end of the log, without any file, file name, path, VIN or personal data. You review everything, then GitHub opens with the issue ready: just click “Create” (free GitHub account).",
+ "Que s'est-il passé ?": "What happened?",
+ "ex. le banc affiche 0 ch quand j'ouvre ma carto EDC16C34": "e.g. the dyno shows 0 hp when I open my EDC16C34 tune",
+ "Préparer le rapport": "Prepare the report",
+ "Copier le rapport": "Copy the report",
+ "Ouvrir le ticket sur GitHub": "Open the issue on GitHub",
+ "Décris d'abord le problème en une phrase": "First describe the problem in one sentence",
+ "Rapport impossible : {}": "Report failed: {}",
+ "⚠️ Le bilan a trouvé un souci : {}. C'est peut-être la cause.": "⚠️ The health check found an issue: {}. It may be the cause.",
+ "Bilan de santé : rien d'anormal dans l'installation.": "Health check: nothing abnormal in the installation.",
+ "Rapport copié": "Report copied",
+ "GitHub s'ouvre. Le journal était long : colle le rapport copié dans le ticket.": "GitHub is opening. The log was long: paste the copied report into the issue.",
+ "GitHub s'ouvre dans ton navigateur": "GitHub is opening in your browser",
+ "Impossible d'ouvrir GitHub : {}": "Could not open GitHub: {}"
 }

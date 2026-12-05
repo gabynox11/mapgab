@@ -3307,3 +3307,22 @@ def langue_manquants(d: dict):
     MANQUANTES.parent.mkdir(parents=True, exist_ok=True)
     MANQUANTES.write_text(json.dumps(tout, ensure_ascii=False, indent=0), encoding="utf-8")
     return {"ok": True, "total": len(tout[l])}
+
+
+# ---- Signaler un problème (ticket GitHub anonymisé + bilan de santé) ----------------------------------------------
+from . import signaler as SG
+
+
+@app.post("/api/signaler")
+def signaler_preparer(d: dict):
+    return SG.rapport(S, str(d.get("onglet", ""))[:30], str(d.get("description", ""))[:3000])
+
+
+@app.post("/api/signaler/ouvrir")
+def signaler_ouvrir(d: dict):
+    import webbrowser
+    url = str(d.get("url", ""))
+    if not url.startswith(SG.NOUVEAU_TICKET + "?"):
+        raise HTTPException(400, "Adresse refusée")
+    webbrowser.open(url)
+    return {"ok": True}
