@@ -848,11 +848,8 @@ def _importer(e, dossier_invite, log, ind=None):
     if not deja:
         if _parcourir_dossier(e, y, log):
             log("VM WinOLS : dossier d'import choisi avec la souris (MapGab › import_winols)")
-        else:
-            e.lire()
-            e.v.clic(e.v.w // 3, y)
-            if not _saisir(e, dossier_invite, y, r"MapGab\W{0,2}import.?winols"):
-                raise EtapeVm("impossible d'écrire le dossier à importer dans WinOLS")
+        else:                                          # rien n'est tapé au hasard : le champ resterait faux
+            raise EtapeVm("dossier d'import non choisi dans WinOLS (fenêtre de choix du dossier)")
     ok = e.cherche(r"^\W*OK\W*$", dernier=True)
     if ok:
         e.clic_texte(ok, dx=8)
