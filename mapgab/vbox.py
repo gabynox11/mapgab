@@ -202,8 +202,33 @@ def _liberer_memoire(besoin_mo, log):
     return libre is None or libre >= besoin_mo
 
 
+def _tuer(filtre):
+    ps = (f"Get-CimInstance Win32_Process -Filter \"{filtre}\" | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}")
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=60, creationflags=SANS_FENETRE)
+    except Exception:  # noqa
+        pass
+
+
+def service_ok(log=print):
+    """Le service de VirtualBox répond-il ? Figé (souvent après une VM plantée faute de mémoire) : il est arrêté puis
+    relancé tout seul par la commande suivante. Toutes ses VM étaient de toute façon bloquées."""
+    c, out = _cmd("list", "runningvms", delai=25)
+    if c == 0:
+        return True
+    if "timed out" not in out and "TimeoutExpired" not in out and "délai" not in out:
+        return False
+    log("VirtualBox ne répond plus : redémarrage de son service")
+    _tuer("name='VBoxHeadless.exe' or name='VirtualBoxVM.exe' or name='VirtualBox.exe'")
+    _tuer("name='VBoxSVC.exe'")
+    time.sleep(5)
+    return _cmd("list", "runningvms", delai=60)[0] == 0
+
+
 def demarrer(vm, log=print, delai=180):
     """Démarre ou reprend la VM sans fenêtre. True si elle tourne."""
+    if not service_ok(log):
+        raise RuntimeError("le service de VirtualBox ne répond pas")
     i = info(vm)
     if not i:
         raise RuntimeError("VM VirtualBox introuvable : " + _ident(vm))
@@ -238,6 +263,8 @@ def demarrer(vm, log=print, delai=180):
         if c != 0 and i.get("VMState") == "saved":   # veille illisible : on repart d'un démarrage normal
             log("VM VirtualBox : reprise de la veille impossible, démarrage normal")
             _cmd("discardstate", nom, delai=60)
+            c, out = _cmd("startvm", nom, "--type", "headless", delai=180)
+        if c != 0 and "timed out" in out and service_ok(log):      # service figé pendant le démarrage
             c, out = _cmd("startvm", nom, "--type", "headless", delai=180)
         if c != 0:
             raise RuntimeError("démarrage refusé par VirtualBox : " + out.strip()[:160])
