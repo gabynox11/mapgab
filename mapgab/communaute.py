@@ -74,8 +74,10 @@ def tendances(db, log=print):
     roles = {}
     for sw, off, role, nom, fam in db.execute("SELECT logiciel, offset, role, nom, famille FROM etiquettes"):
         role = role or role_depuis_nom(nom)
-        if role and role not in P.LECTURE_SEULE:
-            roles[(sw, off)] = (role, _famille_generique(fam))
+        fam_g = _famille_generique(fam)
+        # seulement les cartes de performance d'une famille connue (ni EGR, ni capteurs, ni ralenti)
+        if role and role not in P.LECTURE_SEULE and role != "consigne_ralenti" and fam_g:
+            roles[(sw, off)] = (role, fam_g)
     exclues = biblio.paires_suppression(db)          # jamais les cartos « EGR / FAP / AdBlue off »
     for paire, sw, off, ratio in db.execute("SELECT paire, logiciel, offset, ratio FROM apprises"):
         rf = roles.get((sw, off))
@@ -88,7 +90,7 @@ def tendances(db, log=print):
         ch = np.abs(r - 1) > 1e-4
         if ch.any():
             g = float((r[ch].mean() - 1) * 100)
-            if -60 < g < 300:                      # écarte les cartes désactivées ou mal appariées
+            if -40 < g < 80:                       # écarte les cartes désactivées, mal appariées ou mal reconnues
                 gains[rf].append(g)
     out = {}
     for (role, fam), l in gains.items():
