@@ -844,10 +844,20 @@ def _importer_projet(e, fichier_invite, log, ind=None):
         e.v.touche("esc")
     else:
         return False
+    # page « Select file(s) » : le champ du nom est juste au-dessus de la liste des types (« Tuning files »)
+    typ = e.cherche(r"Tuning files|Files of type|All files|Tous les fichiers|Alle Dateien")
     lab = e.cherche(r"File ?name|Dateiname|Nom du fichier|Filename")
-    y = lab["y"] if lab else e.v.h // 3
-    if lab:
-        e.v.clic(int(min(lab["x"] + 9 * len(lab["t"].strip()) + 120, e.v.w - 60)), int(y))
+    if typ:
+        y = int(typ["y"]) - 43
+        e.v.clic(int(typ["x"]) + 150, y)
+    elif lab:
+        y = int(lab["y"])
+        e.v.clic(int(min(lab["x"] + 9 * len(lab["t"].strip()) + 120, e.v.w - 60)), y)
+    else:
+        log("VM WinOLS : champ du fichier introuvable dans l'assistant d'import")
+        e.v.touche("esc")
+        return False
+    time.sleep(0.3)
     if not _saisir(e, fichier_invite, y, r"import.?winols\W{0,2}carto|carto\.bin"):
         log("VM WinOLS : chemin du fichier non accepté dans l'assistant d'import")
         e.v.touche("esc")
