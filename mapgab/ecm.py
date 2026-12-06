@@ -526,6 +526,8 @@ def demarrer_vnc(log):
             while time.time() < fin and _allumee(vmx):
                 time.sleep(3)
         port = _regler_vnc_vmx(vmx, log)
+        from . import vbox
+        vbox.veille_vmware_perimee(vmx, log)
         log("ECM : démarrage de la VM en arrière-plan (aucune fenêtre)…")
         c, out = _vmrun("start", vmx, "nogui", delai=300)
         if c != 0:

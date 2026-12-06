@@ -194,7 +194,20 @@ def _pilotage(v, vmrun, vbox=None):
         return ""
     if v["type"] == "vmware":
         return "automatique" if vmrun else "VMware (vmrun) introuvable : indique son chemin plus bas"
-    return "automatique" if vbox else "VirtualBox (VBoxManage) introuvable : indique son chemin plus bas"
+    if not vbox:
+        return "VirtualBox (VBoxManage) introuvable : indique son chemin plus bas"
+    try:
+        from . import vbox as VB
+        autre = VB.disque_vmware(VB.info(v))
+    except Exception:  # noqa
+        autre = None
+    if autre:
+        try:
+            VB.remettre_reglages(v)
+        except Exception:  # noqa
+            pass
+        return f"même disque que la VM VMware « {Path(autre).stem} » : MapGab utilise celle de VMware"
+    return "automatique"
 
 
 def chercher_vms(delai=30, profondeur=5):

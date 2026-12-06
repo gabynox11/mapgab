@@ -159,6 +159,8 @@ def demarrer(log=print):
     while SAUVEGARDE_EN_COURS.is_set():
         time.sleep(5)
     _regler_vmx(log)
+    from . import vbox
+    vbox.veille_vmware_perimee(x, log)
     _mdp_vnc_dans_vmx(log, sans_mdp=reglages().get("vnc_mdp", VNC_MDP) == "")
     log("VM WinOLS : démarrage (sans fenêtre, pilotée par VNC)…")
     c, out = _vmrun("start", x, "nogui", delai=300)

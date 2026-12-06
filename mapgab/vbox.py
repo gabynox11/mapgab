@@ -57,7 +57,69 @@ def info(vm):
                 c, out = _cmd("showvminfo", vm["id"], "--machinereadable", delai=30)
     if c != 0:
         return {}
-    return dict(re.findall(r'^"?([\w/]+)"?="?(.*?)"?\s*$', out, re.M))
+    return dict(re.findall(r'^"?([\w/. -]+?)"?="?(.*?)"?\s*$', out, re.M))
+
+
+def disques(i):
+    """Disques virtuels de la VM (chemins complets)."""
+    return [v for v in i.values() if re.search(r"\.(vmdk|vdi|vhdx?)$", v, re.I)]
+
+
+def _disques_vmx(vmx):
+    try:
+        txt = Path(vmx).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return []
+    d = Path(vmx).parent
+    return [str(Path(n) if Path(n).is_absolute() else d / n)
+            for n in re.findall(r'^\w+:\d+\.fileName\s*=\s*"([^"]+\.vmdk)"', txt, re.M)]
+
+
+def disque_vmware(i):
+    """VM VMware qui utilise le même disque que cette VM VirtualBox (fichier .vmx), ou None. Les deux ne doivent jamais
+    tourner l'une après l'autre sur une veille : le disque changerait sous la VM en veille et l'abîmerait."""
+    ici = {os.path.normcase(os.path.normpath(d)) for d in disques(i)}
+    if not ici:
+        return None
+    try:
+        from . import logiciels
+        vmx = [v["fichier"] for v in logiciels.charger().get("vms", []) if v.get("type") == "vmware"]
+    except Exception:  # noqa
+        vmx = []
+    for x in vmx:
+        if ici & {os.path.normcase(os.path.normpath(d)) for d in _disques_vmx(x)}:
+            return x
+    return None
+
+
+def veille_vmware_perimee(vmx, log=print):
+    """VM VMware en veille dont le disque a été modifié depuis (par une autre VM qui le partage) : sa veille n'est plus
+    fiable. Elle est mise de côté (gardée en .perimee) et la VM redémarre normalement : son disque reste sain."""
+    d = Path(vmx).parent
+    vmss = list(d.glob("*.vmss"))
+    if not vmss:
+        return False
+    t_veille = max(f.stat().st_mtime for f in vmss)
+    stems = [Path(x).stem for x in _disques_vmx(vmx)]
+    t_disque = max([f.stat().st_mtime for s in stems for f in d.glob(s + "*.vmdk")] or [0])
+    if t_disque <= t_veille + 60:
+        return False
+    for f in vmss + list(d.glob("*.vmem")):
+        try:
+            f.rename(f.with_name(f.name + ".perimee"))
+        except OSError:
+            pass
+    try:
+        txt = Path(vmx).read_text(encoding="utf-8", errors="ignore")
+        neuf = re.sub(r'^checkpoint\.vmState\s*=.*$', 'checkpoint.vmState = ""', txt, flags=re.M)
+        if neuf != txt:
+            Path(vmx).with_suffix(".vmx.avant_veille_perimee.bak").write_text(txt, encoding="utf-8")
+            Path(vmx).write_text(neuf, encoding="utf-8")
+    except OSError:
+        pass
+    log(f"VM VMware « {Path(vmx).stem} » : son disque a été modifié depuis sa mise en veille, démarrage normal "
+        "(veille mise de côté en .perimee)")
+    return True
 
 
 def etat(vm):
@@ -249,6 +311,27 @@ def installer_additions(vm, ecran, log=print, delai=600):
     return ok
 
 
+def remettre_reglages(vm, log=print):
+    """Remet la VM comme MapGab l'a trouvée (mémoire, souris), quand MapGab ne s'en sert plus. Une veille faite par
+    MapGab est abandonnée pour cela (rien d'utile dedans) ; une veille faite par l'utilisateur, jamais."""
+    i = info(vm)
+    uuid = i.get("UUID", "")
+    s = _suivi()
+    if not (uuid in s.get("memoire", {}) or uuid in s.get("souris", {})):
+        return
+    if i.get("VMState") == "saved" and uuid in s.get("veilles", {}):
+        _cmd("discardstate", _ident(vm), delai=60)
+        _noter("veilles", uuid, None)
+        i = info(vm)
+    if i.get("VMState") not in ("poweroff", "aborted"):
+        return
+    remettre_memoire(vm, log)
+    m = s.get("souris", {}).get(uuid)
+    if m and _cmd("modifyvm", _ident(vm), "--mouse", m, delai=60)[0] == 0:
+        _noter("souris", uuid, None)
+        log(f"VM VirtualBox « {i.get('name', '')} » : réglages d'origine remis (souris {m})")
+
+
 def remettre_memoire(vm, log=print):
     """Remet la mémoire d'origine de la VM (VM éteinte)."""
     i = info(vm)
@@ -339,6 +422,10 @@ def demarrer(vm, log=print, delai=180):
     i = info(vm)
     if not i:
         raise RuntimeError("VM VirtualBox introuvable : " + _ident(vm))
+    autre = disque_vmware(i)
+    if autre:
+        raise RuntimeError(f"cette VM VirtualBox utilise le même disque que la VM VMware « {Path(autre).stem} » : "
+                           "MapGab utilise la VM VMware pour ne pas abîmer ce disque")
     nom = _ident(vm)
     if i.get("VMState") == "running" and not guest_additions(vm) and (
             (i.get("hidpointing", "usbtablet") != "usbtablet" and not _ancien_windows(i))
