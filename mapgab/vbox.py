@@ -19,6 +19,7 @@ from . import chemins
 RACINE = Path(__file__).resolve().parent.parent
 ECHANGE = RACINE / "echange_vm"
 PARTAGE_INVITE = r"\\vboxsvr\MapGab"
+SUIVI = RACINE / "bibliotheque" / "vbox_mapgab.json"     # veilles faites par MapGab, mémoire d'origine des VM
 SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -83,6 +84,74 @@ def guest_additions(vm, attente=0):
 PLANTEE = ("gurumeditation", "aborted", "stuck")
 
 
+def _suivi():
+    try:
+        import json
+        return json.loads(SUIVI.read_text(encoding="utf-8"))
+    except Exception:  # noqa
+        return {}
+
+
+def _noter(cle, uuid, valeur):
+    import json
+    s = _suivi()
+    s.setdefault(cle, {})
+    if valeur is None:
+        s[cle].pop(uuid, None)
+    else:
+        s[cle][uuid] = valeur
+    SUIVI.parent.mkdir(parents=True, exist_ok=True)
+    SUIVI.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def _debloquer(vm, uuid, log):
+    """VM bloquée en « stopping » (processus VirtualBox figé après un plantage) : on arrête ce processus-là seulement."""
+    if _attendre_etat(vm, ("poweroff", "aborted", "saved", "running", "paused"), 45):
+        return
+    ps = ("Get-CimInstance Win32_Process -Filter \"name='VBoxHeadless.exe' or name='VirtualBoxVM.exe'\" | "
+          f"Where-Object {{ $_.CommandLine -match '{uuid}' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}")
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, timeout=60, creationflags=SANS_FENETRE)
+        log("VM VirtualBox : processus de la VM figé arrêté")
+    except Exception:  # noqa
+        pass
+    _attendre_etat(vm, ("poweroff", "aborted", "saved"), 60)
+
+
+def _adapter_memoire(vm, i, log):
+    """PC avec peu de mémoire libre : la mémoire de la VM est ramenée à ce que le PC peut lui donner (au moins
+    512 Mo, assez pour Windows XP / 7 et ECM ou WinOLS). La valeur d'origine est notée et remise par remettre_memoire().
+    Seulement VM éteinte, et seulement si sa veille vient de MapGab (sinon on ne touche à rien)."""
+    uuid, mem = i.get("UUID", ""), int(i.get("memory", "0") or 0)
+    libre = _memoire_libre_mo()
+    if not mem or libre is None or libre >= mem + 400:
+        return
+    if i.get("VMState") == "saved":
+        if uuid not in _suivi().get("veilles", {}):
+            return                      # veille faite par l'utilisateur : on ne la perd jamais
+        _cmd("discardstate", _ident(vm), delai=60)
+        _noter("veilles", uuid, None)
+    elif i.get("VMState") not in ("poweroff", "aborted"):
+        return
+    nouveau = max(512, min(mem, (libre - 400) // 64 * 64))
+    if nouveau >= mem:
+        return
+    if _cmd("modifyvm", _ident(vm), "--memory", nouveau, delai=60)[0] == 0:
+        if uuid not in _suivi().get("memoire", {}):
+            _noter("memoire", uuid, mem)
+        log(f"VM VirtualBox : mémoire de la VM ramenée de {mem} à {nouveau} Mo (ce PC n'a que {libre} Mo libres)")
+
+
+def remettre_memoire(vm, log=print):
+    """Remet la mémoire d'origine de la VM (VM éteinte)."""
+    i = info(vm)
+    m = _suivi().get("memoire", {}).get(i.get("UUID", ""))
+    if m and i.get("VMState") in ("poweroff", "aborted"):
+        if _cmd("modifyvm", _ident(vm), "--memory", m, delai=60)[0] == 0:
+            _noter("memoire", i["UUID"], None)
+            log(f"VM VirtualBox : mémoire d'origine remise ({m} Mo)")
+
+
 def _attendre_etat(vm, etats, delai):
     fin = time.time() + delai
     while time.time() < fin:
@@ -142,6 +211,9 @@ def demarrer(vm, log=print, delai=180):
     if i.get("VMState") == "running":
         partager(vm, log)
         return True
+    if i.get("VMState") in ("stopping", "starting", "saving", "restoring"):
+        _debloquer(vm, i.get("UUID", ""), log)
+        i = info(vm)
     if i.get("VMState") in PLANTEE:                  # plantée la dernière fois : arrêt net puis démarrage propre
         log(f"VM {i.get('name', nom)} (VirtualBox) : arrêtée en erreur la dernière fois, redémarrage propre")
         _cmd("controlvm", nom, "poweroff", delai=60)
@@ -154,6 +226,10 @@ def demarrer(vm, log=print, delai=180):
         while _vmware_actives() and time.time() < fin:
             time.sleep(4)
         besoin = int(i.get("memory", "512") or 512) + 400
+        if not _liberer_memoire(besoin, log):
+            _adapter_memoire(vm, i, log)
+            i = info(vm)
+            besoin = int(i.get("memory", "512") or 512) + 400
         if not _liberer_memoire(besoin, log):
             log(f"VM VirtualBox : mémoire du PC juste ({_memoire_libre_mo()} Mo libres, {besoin} Mo conseillés) — "
                 "ferme des programmes si la VM s'arrête")
@@ -201,6 +277,7 @@ def veille(vm, log=print):
         if allumee(vm):
             c, out = _cmd("controlvm", _ident(vm), "savestate", delai=240)
             if c == 0:
+                _noter("veilles", info(vm).get("UUID", _ident(vm)), time.strftime("%Y-%m-%d %H:%M"))
                 log("VM VirtualBox : mise en veille (reprise rapide la prochaine fois)")
                 return True
             log(f"VM VirtualBox : mise en veille impossible ({out.strip()[:120]})")
