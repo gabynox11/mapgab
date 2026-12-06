@@ -671,55 +671,67 @@ def _relire_barre(e, ecran):
 
 
 def _lire_cartes(e, log, prog=None):
-    """Ouvre chaque carte de « Cartos disponibles » et lit nom / adresse / taille / facteur."""
-    vus, cartes, vides = set(), [], 0
-    groupe = ""
-    for tour in range(60):
-        lignes = e.lire()
+    """Ouvre chaque carte de « Cartos disponibles » et lit nom / adresse / taille / facteur.
+    Une carte à la fois, positions relues après chaque fermeture : ECM fait défiler la liste vers l'élément
+    sélectionné, une position lue avant devient fausse (on rouvrait sans cesse la même carte)."""
+    vus, cartes, adresses, sans_nouveau, echecs = set(), [], set(), 0, 0
+    lignes = None
+    for tour in range(600):
+        lignes = lignes or e.lire()
         zone = e.cherche(r"Cartos disponibles", lignes)
         if not zone:
             break
-        items = [l for l in lignes if l["x"] > zone["x"] - 20 and l["y"] > zone["y"] + 8 and ITEM.match(l["t"].strip())]
+        items = sorted([l for l in lignes if l["x"] > zone["x"] - 20 and l["y"] > zone["y"] + 8
+                        and ITEM.match(l["t"].strip())], key=lambda l: l["y"])
         nouveaux = [l for l in items if l["t"].strip() not in vus]
         if not nouveaux:
-            vides += 1
-            if vides >= 2:
+            # plus rien de neuf à l'écran : on fait défiler (dernier élément sélectionné puis flèche bas)
+            sans_nouveau += 1
+            if sans_nouveau >= 3 or not items:
                 break
+            e.clic_texte(items[-1], dx=20)
+            e.touche("{DOWN}" * 12)
+            lignes = None
+            continue
+        sans_nouveau = 0
+        l = nouveaux[0]
+        vus.add(l["t"].strip())
+        e.clic_texte(l, dx=20, double=True)
+        ed = e.attendre(r"table\s*:", 12)
+        if not ed:
+            echecs += 1
+            lignes = None
+            if echecs > 25:
+                break
+            continue
+        ecran = (getattr(e, "lignes", None) if getattr(e, "vnc", False) else None) or e.lire()   # écran déjà lu
+        txt = " ".join(x["t"] for x in ecran)
+        m_t, m_a = TITRE.search(txt), ADR.search(txt)
+        m_s, m_k = TAILLE.search(txt), FACT.search(txt)
+        if not (m_a and m_s and m_k):           # barre d'état en petite police : relue agrandie (l'OCR saute « 0x1C356C »)
+            bas = _relire_barre(e, ecran)
+            m_a, m_s, m_k = m_a or ADR.search(bas), m_s or TAILLE.search(bas), FACT.search(bas) or m_k
+        if not m_a:
+            e.debug(f"ecm_carte_sans_adresse_{len(vus)}")
         else:
-            vides = 0
-        for l in nouveaux:
-            vus.add(l["t"].strip())
-            e.clic_texte(l, dx=20, double=True)
-            ed = e.attendre(r"table\s*:", 12)
-            if not ed:
-                continue
-            ecran = e.lire()
-            txt = " ".join(x["t"] for x in ecran)
-            m_t, m_a = TITRE.search(txt), ADR.search(txt)
-            m_s, m_k = TAILLE.search(txt), FACT.search(txt)
-            if not (m_a and m_s and m_k):       # barre d'état en petite police : relue agrandie (l'OCR saute « 0x1C356C »)
-                bas = _relire_barre(e, ecran)
-                m_a, m_s, m_k = m_a or ADR.search(bas), m_s or TAILLE.search(bas), FACT.search(bas) or m_k
-            if not m_a:
-                e.debug(f"ecm_carte_sans_adresse_{len(vus)}")
-            if m_a:
-                a = int(re.sub(r"\s", "", m_a.group(1)).translate(str.maketrans("OoIlSsZ", "0011552")), 16)
+            a = int(re.sub(r"\s", "", m_a.group(1)).translate(str.maketrans("OoIlSsZ", "0011552")), 16)
+            if a not in adresses:               # même carte rouverte : comptée une fois
+                adresses.add(a)
                 cartes.append({"adresse": a, "nom": (m_t.group(1) if m_t else ITEM.match(l["t"].strip()).group(1)).strip(),
                                "nx": int(m_s.group(1)) if m_s else 0, "ny": int(m_s.group(2)) if m_s else 0,
                                "facteur": float(m_k.group(1).replace(",", ".")) if m_k else 1.0})
                 if prog:
                     prog(len(cartes), f"ECM : {cartes[-1]['nom']} @ 0x{a:X}")
-            # fermeture de la carte : Alt+F4 (la VM a le clavier ; la fenêtre d'édition est au premier plan)
+        # fermeture de la carte : Alt+F4 (la VM a le clavier ; la fenêtre d'édition est au premier plan)
+        e.touche("%{F4}")
+        if not e.attendre(r"table\s*:", 6, absent=True):
             e.touche("%{F4}")
-            if not e.attendre(r"table\s*:", 6, absent=True):
-                e.touche("%{F4}")
-                e.attendre(r"table\s*:", 6, absent=True)
-            if not e.cherche(r"Cartos disponibles"):
+            e.attendre(r"table\s*:", 6, absent=True)
+        lignes = getattr(e, "lignes", None) if getattr(e, "vnc", False) else None
+        if not e.cherche(r"Cartos disponibles", lignes):
+            lignes = e.lire()
+            if not e.cherche(r"Cartos disponibles", lignes):
                 raise EtapeRatee("ECM s'est fermé pendant la lecture des cartes")
-        # faire défiler la liste : on sélectionne le dernier élément puis flèche bas
-        if items:
-            e.clic_texte(items[-1], dx=20)
-            e.touche("{DOWN}" * 12)
     log(f"ECM : {len(cartes)} cartes lues")
     return cartes
 
