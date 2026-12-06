@@ -486,6 +486,8 @@ class Ecran:
 
     def lire(self):
         from . import ocr, apercu
+        if getattr(self, "verifier", None):
+            self.verifier()                     # arrêt demandé : on s'arrête tout de suite
         self.img = self.v.capture()
         apercu.publier(self.img, "WinOLS (VM)")
         self.lignes = ocr.lire_image(self.img)
@@ -786,6 +788,8 @@ def piloter(chemin, log=print):
         v = connecter_vnc(log)
         invite = PARTAGE_INVITE
     e = Ecran(v)
+    e.verifier = getattr(log, "verifier", None)
+    sur = getattr(log, "sur", log)
     try:
         e.lire()
         _fermer_messages(e)
@@ -800,9 +804,11 @@ def piloter(chemin, log=print):
         e.debug("vmwinols")
         raise
     finally:
+        log = sur                               # fermeture jusqu'au bout, même après un arrêt demandé
+        e.verifier = None
         try:
             _fermer_winols(e, log)
-        except Exception:  # noqa
+        except BaseException:  # noqa
             pass
         v.fermer()
         if vb:

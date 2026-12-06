@@ -53,6 +53,15 @@ class Tache:
             self.avance(etape=texte, plus=plus)
             if log:
                 return log(texte, *a, **k)
+
+        def sur(texte, *a, **k):
+            """Écrit même après un arrêt demandé (fermeture des logiciels) : ne relance jamais l'arrêt."""
+            if log:
+                try:
+                    return log(texte, *a, **k)
+                except Exception:  # noqa
+                    pass
+        f.verifier, f.sur = self.verifier, sur
         return f
 
     def fin(self):

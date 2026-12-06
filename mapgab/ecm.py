@@ -121,7 +121,10 @@ def demarrer_vbox(log):
                 e.fermer(); vbox.veille(vm, log)
                 raise EtapeRatee("Windows n'a pas redémarré dans la VM")
         else:
-            log("ECM : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer")
+            e.fermer(); vbox.veille(vm, log)
+            raise EtapeRatee("Guest Additions absentes dans la VM VirtualBox et installation automatique impossible : "
+                             "sans elles MapGab ne peut ni cliquer dans la VM ni lui donner la carto. Installe-les une "
+                             "fois (VirtualBox > Périphériques > Insérer l'image CD des Additions invité)")
     e.lancee_ici = True
     return e
 
@@ -188,6 +191,8 @@ class Ecran:
 
     def lire(self, facteur=None):
         # écran entier : ×2 suffit (image déjà grande) ; fenêtre réduite : ×3
+        if getattr(self, "verifier", None):
+            self.verifier()                     # arrêt demandé : on s'arrête tout de suite
         x, y, w, h = self.rect()
         try:                                    # souris hors de la zone utile : pas d'info-bulle sur la liste
             from pywinauto import mouse
@@ -405,6 +410,8 @@ class EcranVnc:
     def lire(self, facteur=None):
         from . import ocr
         from . import apercu
+        if getattr(self, "verifier", None):
+            self.verifier()
         self.img = self.v.capture()
         apercu.publier(self.img, "ECM Titanium (VM)")
         self.lignes = [l for l in ocr.lire_image(self.img) if not BANDEAU_VMWARE.search(l["t"])]
@@ -683,9 +690,13 @@ def analyser(chemin, log=print, prog=None, ind=None):
     nom = "carto.bin"          # nom court et fixe : facile à lire à l'écran dans la VM
     shutil.copy2(chemin, ECHANGE / nom)
     e = demarrer_vnc(log) or demarrer_vbox(log) or demarrer_vm(log)
+    e.verifier = getattr(log, "verifier", None)       # arrêt demandé : vu à chaque lecture de l'écran
+    sur = getattr(log, "sur", log)
     try:
         return _analyser(e, nom, log, prog, ind)
     finally:
+        log = sur                                    # la fermeture se fait jusqu'au bout, même après un arrêt
+        e.verifier = None
         if getattr(e, "vnc", False):
             e.fermer()
         else:
@@ -700,7 +711,7 @@ def analyser(chemin, log=print, prog=None, ind=None):
                 vbox.veille(e.vbox, log)
             else:
                 fermer_vm(log)
-        except Exception as ex:  # noqa  la fermeture ne doit jamais faire échouer la reconnaissance
+        except BaseException as ex:  # noqa  la fermeture ne doit jamais faire échouer la reconnaissance
             log(f"ECM : mise en veille de la VM impossible ({type(ex).__name__})")
         for f in list(ECHANGE.glob("mg_*")) + list(ECHANGE.glob("carto*")):
             try:
