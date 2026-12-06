@@ -760,6 +760,13 @@ def _remplir_vehicule(e, ind, log):
     return bool(fait)
 
 
+def _champ_dossier_ok(e, y_champ):
+    """Le champ « Source folder » contient-il le dossier partagé de MapGab ? L'OCR coupe souvent la ligne
+    (« \\vmware-host\Shared » seul) : le début du chemin suffit, rien d'autre n'y est jamais écrit par MapGab."""
+    return any(abs(l["y"] - y_champ) < 40 and re.search(r"vmware.?h\w*st\W{1,3}Shared|MapGab\W{0,2}import.?winols",
+                                                        l["t"], re.I) for l in e.lignes)
+
+
 def _parcourir_dossier(e, y_champ, log):
     """Choisit le dossier d'import avec le bouton « … » et la souris : Ordinateur → dossiers partagés de VMware →
     MapGab → import_winols. Rien à taper : le clavier de la VM (anglais) et celui de VMware ne se contredisent plus."""
@@ -802,14 +809,15 @@ def _parcourir_dossier(e, y_champ, log):
             time.sleep(1.2)
     e.lire()
     e.debug("vmwinols_parcourir_2")
-    ok = e.cherche(r"^\W*OK\W*$", dernier=True)
-    e.clic_texte(ok, dx=5) if ok else e.v.touche("enter")
+    e.v.touche("enter")                                 # OK de la fenêtre de choix (bouton par défaut)
     time.sleep(1.5)
     e.lire()
     e.debug("vmwinols_parcourir_3")
-    if not any(abs(l["y"] - y_champ) < 40 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes):
-        log("VM WinOLS : dossier choisi, mais pas relu dans le champ « Source folder »")
-    return any(abs(l["y"] - y_champ) < 40 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
+    if e.cherche(r"Browse for (Files or )?Folders?|Please choose a directory"):
+        log("VM WinOLS : la fenêtre de choix du dossier ne se referme pas")
+        e.v.touche("esc")
+        return False
+    return _champ_dossier_ok(e, y_champ)
 
 
 def _importer(e, dossier_invite, log, ind=None):
@@ -834,8 +842,7 @@ def _importer(e, dossier_invite, log, ind=None):
     y = lab["y"] + 33 if lab else 95                     # le champ est juste sous l'étiquette
     haut = lab["y"] if lab else 60
     y = int(haut + 31) if lab else y
-    deja = any(haut - 5 < l["y"] < haut + 70 and re.search(r"Shared\W*Folders\W*MapGab\W{0,2}import.?winols", l["t"], re.I)
-               for l in e.lignes)
+    deja = _champ_dossier_ok(e, y)
     if deja:
         log("VM WinOLS : dossier d'import déjà renseigné (retenu par WinOLS)")
     if not deja:
