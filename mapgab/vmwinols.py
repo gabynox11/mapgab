@@ -723,8 +723,8 @@ def _saisir(e, texte, y_champ, motif):
         e.v.touche("ctrl+v")
     modes = {"coller": coller, "normal": e.v.taper, "us_via_fr": e.v.taper_us_via_fr, "azerty": e.v.taper_azerty}
     connu = reglages().get("mode_clavier")
-    ordre = ["coller"] + ([connu] if connu in modes and connu != "coller" else []) + \
-        [m for m in ("us_via_fr", "normal", "azerty") if m != connu]
+    # Windows de la VM en QWERTY (anglais) et VNC réglé « us » : frappe QWERTY normale juste après le collage
+    ordre = ["coller", "normal"] + [m for m in ("us_via_fr", "azerty") if m]
     cible = re.sub(r"\W", "", texte.lower())
     meilleur, score_max = ordre[0], -1.0
     for mode in ordre:
