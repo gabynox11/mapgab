@@ -208,7 +208,7 @@ def _regler_vmx(log=print):
         # On le rend persistant, seulement VM éteinte (pas en veille : la veille dépend de l'ancien disque).
         en_veille = any(f.parent.glob("*.vmss"))
         if re.search(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', txt) and not sauvegarde_faite():
-            log("VM WinOLS : disque laissé non persistant tant que la sauvegarde sur E: n'est pas terminée")
+            log("VM WinOLS : disque laissé non persistant tant que sa sauvegarde n'est pas terminée")
         elif re.search(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', txt) and not en_veille:
             __import__("shutil").copy2(f, f.with_suffix(".vmx.avant_persistant.bak"))
             txt = re.sub(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', 'scsi0:0.mode = "persistent"', txt)
@@ -768,17 +768,30 @@ def piloter(chemin, log=print):
         if f.is_file():
             f.unlink()
     shutil.copy2(chemin, dossier / "carto.bin")
-    if not demarrer(log):
-        raise EtapeVm("la VM WinOLS ne démarre pas")
-    partage(log)
-    v = connecter_vnc(log)
+    machine = vm() or {}
+    vb = machine.get("type") == "virtualbox"
+    if vb:                                      # VM VirtualBox : démarrée et pilotée par VirtualBox lui-même
+        from . import vbox
+        if not vbox.demarrer(machine, log):
+            raise EtapeVm("la VM WinOLS (VirtualBox) ne démarre pas")
+        if not vbox.guest_additions(machine):
+            log("VM WinOLS : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer")
+        v = vbox.EcranVbox(machine)
+        invite = vbox.PARTAGE_INVITE
+        log(f"VM WinOLS : VM VirtualBox pilotée en arrière-plan (écran {v.w}×{v.h})")
+    else:
+        if not demarrer(log):
+            raise EtapeVm("la VM WinOLS ne démarre pas")
+        partage(log)
+        v = connecter_vnc(log)
+        invite = PARTAGE_INVITE
     e = Ecran(v)
     try:
         e.lire()
         _fermer_messages(e)
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
-        _importer(e, PARTAGE_INVITE + r"\import_winols", log)
+        _importer(e, invite + r"\import_winols", log)
         liste, attendu = _lire_liste(e, log)
         if not liste:
             e.debug("vmwinols_vide")
@@ -792,7 +805,10 @@ def piloter(chemin, log=print):
         except Exception:  # noqa
             pass
         v.fermer()
-        veille(log)
+        if vb:
+            vbox.veille(machine, log)
+        else:
+            veille(log)
         try:
             (ECHANGE / "import_winols" / "carto.bin").unlink()
         except OSError:
@@ -823,17 +839,54 @@ def preparer_vnc():
 
 
 
-# ---------------------------------------------------------------- sauvegarde de la VM (disque E:)
-SAUVEGARDE_RACINE = Path("E:/Sauvegarde VM WinOLS")
+# ---------------------------------------------------------------- sauvegarde de la VM (avant de rendre son disque persistant)
+SAUVEGARDE_NOM = "Sauvegarde VM WinOLS"
 SAUVEGARDE_EN_COURS = threading.Event()
 
 
+def _disques():
+    try:
+        from .catalogue import lecteurs
+        return [Path(l) for l in lecteurs()]
+    except Exception:  # noqa
+        return []
+
+
 def sauvegarde_faite():
-    return any(SAUVEGARDE_RACINE.glob("*/SAUVEGARDE_COMPLETE.txt"))
+    s = reglages().get("sauvegarde")
+    if s and (Path(s) / "SAUVEGARDE_COMPLETE.txt").exists():
+        return True
+    return any(any((d / SAUVEGARDE_NOM).glob("*/SAUVEGARDE_COMPLETE.txt")) for d in _disques())
+
+
+def besoin_sauvegarde():
+    """Une sauvegarde n'est utile qu'avant que MapGab rende persistant un disque « non persistant » (c'est la seule
+    modification qu'il fait au disque de la VM). Sinon, rien n'est copié."""
+    x = vmx()
+    if not x or sauvegarde_faite():
+        return False
+    try:
+        return bool(re.search(r'\.mode\s*=\s*"independent-nonpersistent"', Path(x).read_text(encoding="utf-8", errors="ignore")))
+    except OSError:
+        return False
+
+
+def _destination(src, total):
+    """Disque de la sauvegarde : un autre disque que celui de la VM s'il a la place, sinon le même."""
+    import shutil
+    ici = Path(src.anchor)
+    autres = [d for d in _disques() if d.resolve() != ici.resolve()] + [ici]
+    for d in autres:
+        try:
+            if shutil.disk_usage(d).free >= total * 1.05:
+                return d
+        except OSError:
+            continue
+    return None
 
 
 def sauvegarder(log=print, tache=None):
-    """Copie complète du dossier de la VM WinOLS (état d'origine) sur E:, avant toute modification du disque.
+    """Copie complète du dossier de la VM WinOLS (état d'origine) sur un autre disque si possible, avant toute modification du disque.
     Le disque d'origine est en mode non persistant : il n'est jamais écrit, la copie est donc fidèle même VM allumée."""
     import shutil
     src = Path(vmx()).parent
@@ -841,12 +894,10 @@ def sauvegarder(log=print, tache=None):
         raise EtapeVm("dossier de la VM WinOLS introuvable")
     fichiers = [f for f in src.iterdir() if f.is_file() and not re.search(r"\.(lck|vmem|vmss)$|REDO_|\.dmp$|scoreboard|\.log$", f.name, re.I)]
     total = sum(f.stat().st_size for f in fichiers)
-    if not Path("E:/").exists():
-        raise EtapeVm("disque E: introuvable")
-    libre = shutil.disk_usage("E:/").free
-    if libre < total * 1.05:
-        raise EtapeVm(f"pas assez de place sur E: ({libre / 1e9:.1f} Go libres, {total / 1e9:.1f} Go nécessaires)")
-    dest = SAUVEGARDE_RACINE / (src.name + " - " + time.strftime("%Y-%m-%d %H%M"))
+    disque = _destination(src, total)
+    if not disque:
+        raise EtapeVm(f"pas assez de place sur les disques pour sauvegarder la VM ({total / 1e9:.1f} Go nécessaires)")
+    dest = disque / SAUVEGARDE_NOM / (src.name + " - " + time.strftime("%Y-%m-%d %H%M"))
     dest.mkdir(parents=True, exist_ok=True)
     SAUVEGARDE_EN_COURS.set()
     try:
@@ -872,6 +923,9 @@ def sauvegarder(log=print, tache=None):
             f"Source : {src}\r\n\r\nPour revenir à cet état : VM éteinte, recopier tous ces fichiers dans le dossier "
             "source (en remplaçant), sauf ce texte.\r\n", encoding="utf-8")
         log(f"Sauvegarde de la VM WinOLS terminée : {dest}")
+        r = reglages(); r["sauvegarde"] = str(dest)
+        REGLAGES.parent.mkdir(parents=True, exist_ok=True)
+        REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
         return str(dest)
     finally:
         SAUVEGARDE_EN_COURS.clear()

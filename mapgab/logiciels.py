@@ -188,13 +188,13 @@ def machines_virtuelles(vmx_trouves=(), vbox_trouves=()):
     return vms
 
 
-def _pilotage(v, vmrun):
+def _pilotage(v, vmrun, vbox=None):
     """Ce que MapGab sait faire tout seul avec cette VM."""
     if not v.get("role"):
         return ""
     if v["type"] == "vmware":
         return "automatique" if vmrun else "VMware (vmrun) introuvable : indique son chemin plus bas"
-    return "VirtualBox : MapGab la reconnaît, le pilotage automatique se fait avec VMware Player (gratuit)"
+    return "automatique" if vbox else "VirtualBox (VBoxManage) introuvable : indique son chemin plus bas"
 
 
 def chercher_vms(delai=30, profondeur=5):
@@ -249,11 +249,11 @@ def detecter(vmx_trouves=(), vbox_trouves=(), log=print, forcer=None):
            "vmx_trouves": vmx_trouves, "vbox_trouves": vbox_trouves}
     try:
         from . import chemins
-        vmrun = chemins.trouver("vmrun")
+        vmrun, vbox = chemins.trouver("vmrun"), chemins.trouver("vboxmanage")
     except Exception:  # noqa
-        vmrun = None
+        vmrun = vbox = None
     for v in res["vms"]:
-        v["pilotage"] = _pilotage(v, vmrun)
+        v["pilotage"] = _pilotage(v, vmrun, vbox)
     res["reglages"] = appliquer(res, log, forcer)
     try:
         FICHIER.parent.mkdir(parents=True, exist_ok=True)
@@ -282,6 +282,48 @@ def choisir_role(fichier, role, log=print):
                     forcer=fichier if role in ("ecm", "winols") else None)
 
 
+def tester(fichier, log=print):
+    """Essai réel du pilotage d'une VM VirtualBox : démarrage sans fenêtre, capture de l'écran, souris, puis remise
+    en veille si MapGab l'a démarrée. Renvoie {ok, image (PNG base64), message}."""
+    import base64
+    import io
+    from . import vbox
+    vm = next((v for v in charger().get("vms", []) if _cle_vm(v) == _cle_vm({"fichier": fichier})), None)
+    if not vm:
+        return {"ok": False, "message": "VM introuvable : relance la recherche"}
+    if vm["type"] != "virtualbox":
+        return {"ok": False, "message": "le test concerne les VM VirtualBox (les VM VMware sont testées au démarrage)"}
+    if not vbox.dispo():
+        return {"ok": False, "message": "VirtualBox (VBoxManage) introuvable"}
+    deja = vbox.allumee(vm)
+    e = None
+    try:
+        if not vbox.demarrer(vm, log):
+            return {"ok": False, "message": "la VM ne démarre pas"}
+        time.sleep(0 if deja else 20)
+        e = vbox.EcranVbox(vm)
+        souris = "souris OK"
+        try:
+            e.bouger(e.w // 2, e.h // 2)
+        except Exception as ex:  # noqa
+            souris = f"souris indisponible ({type(ex).__name__})"
+        img = e.capture()
+        img.thumbnail((640, 480))
+        b = io.BytesIO()
+        img.save(b, "PNG")
+        ga = vbox.guest_additions(vm)
+        msg = f"écran {e.w}×{e.h} lu, {souris}" + ("" if ga else " — Guest Additions absentes : installe-les dans la VM")
+        log(f"VM « {vm.get('nom')} » (VirtualBox) : test du pilotage — {msg}")
+        return {"ok": "OK" in souris and ga, "message": msg, "image": base64.b64encode(b.getvalue()).decode()}
+    except Exception as ex:  # noqa
+        return {"ok": False, "message": f"{type(ex).__name__} : {ex}"}
+    finally:
+        if e:
+            e.fermer()
+        if not deja:
+            vbox.veille(vm, log)
+
+
 def resume(res):
     morceaux = [f"WinOLS {w['edition']} ({w['nom']})" for w in res.get("winols", [])]
     morceaux += [f"ECM Titanium sur le PC ({e['nom']})" for e in res.get("ecm", [])]
@@ -307,18 +349,25 @@ def appliquer(res, log=print, forcer=None):
     forcer = VM dont le rôle vient d'être choisi à la main : elle remplace le réglage actuel de ce rôle."""
     fait = []
     choisie = next((v for v in res["vms"] if forcer and _cle_vm(v) == forcer and v.get("role")), None)
-    # VM ECM Titanium (VMware : c'est ce que MapGab sait piloter)
+    # VM ECM Titanium : VMware de préférence, sinon VirtualBox (ou celle choisie à la main)
     try:
         from . import ecm
         r = ecm.reglages()
+        vmx_ok = bool(r.get("vmx") and Path(r["vmx"]).exists())
+        vbox_ok = bool(r.get("vbox")) and r.get("hyperviseur") == "virtualbox"
         v = None
-        if choisie and choisie["role"] == "ecm" and choisie["type"] == "vmware":
+        if choisie and choisie["role"] == "ecm":
             v = choisie
-        elif not (r.get("vmx") and Path(r["vmx"]).exists()):
-            v = next((v for v in res["vms"] if v["role"] == "ecm" and v["type"] == "vmware" and Path(v["fichier"]).exists()), None)
-        if v and v["fichier"] != r.get("vmx"):
-            ecm.sauver_reglages({**r, "vmx": v["fichier"]})
+        elif not vmx_ok and not vbox_ok:
+            v = next((v for v in res["vms"] if v["role"] == "ecm" and v["type"] == "vmware" and Path(v["fichier"]).exists()), None) \
+                or next((v for v in res["vms"] if v["role"] == "ecm" and v["type"] == "virtualbox"), None)
+        if v and v["type"] == "vmware" and (v["fichier"] != r.get("vmx") or r.get("hyperviseur") == "virtualbox"):
+            ecm.sauver_reglages({**r, "vmx": v["fichier"], "hyperviseur": "vmware"})
             fait.append(f"VM ECM Titanium : {v.get('nom')}")
+        elif v and v["type"] == "virtualbox" and (v["id"] != r.get("vbox") or r.get("hyperviseur") != "virtualbox"):
+            ecm.sauver_reglages({**r, "vmx": "", "hyperviseur": "virtualbox", "vbox": v["id"],
+                                 "vbox_fichier": v.get("fichier", ""), "vbox_nom": v.get("nom", "")})
+            fait.append(f"VM ECM Titanium : {v.get('nom')} (VirtualBox)")
     except Exception as e:  # noqa
         log(f"Logiciels : réglage de la VM ECM impossible ({e})")
     # VM WinOLS

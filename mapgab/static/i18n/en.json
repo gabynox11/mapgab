@@ -720,7 +720,10 @@
  "ni l'un ni l'autre": "neither",
  "✔ pilotage automatique prêt (démarrage, dossier partagé, mise en veille)": "✔ automatic control ready (start, shared folder, suspend)",
  "⚠ VMware (vmrun) introuvable : indique son chemin plus bas": "⚠ VMware (vmrun) not found: set its path below",
- "⚠ VirtualBox : MapGab la reconnaît, le pilotage automatique se fait avec VMware Player (gratuit)": "⚠ VirtualBox: MapGab recognises it, automatic control works with VMware Player (free)",
  "Recherche sur tous les disques (jusqu'à 30 s)…": "Searching all drives (up to 30 s)…",
- "WinOLS (démo ou licence) et ECM Titanium, installés sur ce PC ou dans une machine virtuelle : MapGab les trouve tout seul au démarrage (sur tous les disques, même externes) et pendant le scan des disques, puis règle leurs chemins. Si le nom d'une VM ne dit pas ce qu'elle contient, choisis son rôle dans la liste : MapGab la pilote ensuite tout seul.": "WinOLS (demo or licensed) and ECM Titanium, installed on this PC or in a virtual machine: MapGab finds them by itself at startup (on every drive, even external ones) and during the drive scan, then sets their paths. If a VM's name doesn't say what it contains, pick its role in the list: MapGab then controls it by itself."
+ "WinOLS (démo ou licence) et ECM Titanium, installés sur ce PC ou dans une machine virtuelle : MapGab les trouve tout seul au démarrage (sur tous les disques, même externes) et pendant le scan des disques, puis règle leurs chemins. Si le nom d'une VM ne dit pas ce qu'elle contient, choisis son rôle dans la liste : MapGab la pilote ensuite tout seul.": "WinOLS (demo or licensed) and ECM Titanium, installed on this PC or in a virtual machine: MapGab finds them by itself at startup (on every drive, even external ones) and during the drive scan, then sets their paths. If a VM's name doesn't say what it contains, pick its role in the list: MapGab then controls it by itself.",
+ "Tester le pilotage": "Test control",
+ "Démarrage de la VM sans fenêtre et essai (1 à 2 min)…": "Starting the VM in the background and testing (1 to 2 min)…",
+ "Test impossible": "Test failed",
+ "⚠ VirtualBox (VBoxManage) introuvable : indique son chemin plus bas": "⚠ VirtualBox (VBoxManage) not found: set its path below"
 }

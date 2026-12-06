@@ -53,6 +53,8 @@ def trouver_vmx():
     r = reglages()
     if r.get("vmx") and Path(r["vmx"]).exists():
         return r["vmx"]
+    if r.get("vbox") and r.get("hyperviseur") == "virtualbox":
+        return ""                      # VM ECM VirtualBox choisie : MapGab pilote celle-là
     import os
     pref = Path(os.environ.get("APPDATA", "")) / "VMware" / "preferences.ini"
     cands = []
@@ -74,6 +76,47 @@ def trouver_vmx():
         except Exception:  # noqa
             pass
     return cands[0] if cands else ""
+
+
+def trouver_vbox():
+    """VM ECM Titanium sous VirtualBox : {id, fichier, nom} ou None."""
+    r = reglages()
+    if r.get("vbox"):
+        return {"id": r["vbox"], "fichier": r.get("vbox_fichier", ""), "nom": r.get("vbox_nom", "")}
+    try:
+        from . import logiciels
+        v = next((v for v in logiciels.charger().get("vms", []) if v.get("role") == "ecm" and v.get("type") == "virtualbox"), None)
+        return {"id": v["id"], "fichier": v.get("fichier", ""), "nom": v.get("nom", "")} if v else None
+    except Exception:  # noqa
+        return None
+
+
+def demarrer_vbox(log):
+    """VM ECM sous VirtualBox : démarrée sans fenêtre et pilotée par VirtualBox lui-même. None si pas de VM VirtualBox."""
+    from . import vbox
+    if trouver_vmx():
+        return None                    # VM VMware trouvée : c'est elle qui sert
+    vm = trouver_vbox()
+    if not vm or not vbox.dispo():
+        return None
+    if not vbox.demarrer(vm, log):
+        raise EtapeRatee("la VM ECM (VirtualBox) ne démarre pas")
+    if not vbox.guest_additions(vm):
+        log("ECM : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer "
+            "(VirtualBox > Périphériques > Insérer l'image CD des Additions invité)")
+    e = EcranVnc(vbox.EcranVbox(vm))
+    e.vbox, e.reseau = vm, vbox.PARTAGE_INVITE
+    log(f"ECM : VM VirtualBox en arrière-plan (écran {e.v.w}×{e.v.h})")
+    if not e.attendre(r"\bstart\b|d[ée]marrer|ECM Titanium|Alientech|Recycle|Corbeille|Shortcut|Titanium|My Computer|Parcourez", 240):
+        e.fermer()
+        raise EtapeRatee("Windows n'a pas fini de démarrer dans la VM")
+    e.lancee_ici = True
+    return e
+
+
+def _reseau(e):
+    """Chemin de carto.bin par le réseau de la VM (VMware ou VirtualBox)."""
+    return getattr(e, "reseau", r"\\vmware-host\Shared Folders\MapGab") + r"\carto.bin"
 
 
 def _fenetre_vm():
@@ -627,7 +670,7 @@ def analyser(chemin, log=print, prog=None, ind=None):
             pass
     nom = "carto.bin"          # nom court et fixe : facile à lire à l'écran dans la VM
     shutil.copy2(chemin, ECHANGE / nom)
-    e = demarrer_vnc(log) or demarrer_vm(log)
+    e = demarrer_vnc(log) or demarrer_vbox(log) or demarrer_vm(log)
     try:
         return _analyser(e, nom, log, prog, ind)
     finally:
@@ -640,7 +683,11 @@ def analyser(chemin, log=print, prog=None, ind=None):
             except Exception:  # noqa
                 pass
         try:
-            fermer_vm(log)
+            if getattr(e, "vbox", None):
+                from . import vbox
+                vbox.veille(e.vbox, log)
+            else:
+                fermer_vm(log)
         except Exception as ex:  # noqa  la fermeture ne doit jamais faire échouer la reconnaissance
             log(f"ECM : mise en veille de la VM impossible ({type(ex).__name__})")
         for f in list(ECHANGE.glob("mg_*")) + list(ECHANGE.glob("carto*")):
@@ -760,8 +807,8 @@ def _taper_chemin(e, lignes, forcer=False):
     à l'écran puis Entrée. Aucun clic : les clics de la VM peuvent arriver décalés (pilote souris des VMware Tools)."""
     lab = e.cherche(r"File name|Nom du fichier\s*:", lignes)
     _taper_chemin.essais = getattr(_taper_chemin, "essais", 0) + 1
-    z_ok = _taper_chemin.essais % 2 == 1
-    chemin = chemins.carto_dans_vm() if z_ok else r"\\vmware-host\Shared Folders\MapGab\carto.bin"
+    z_ok = _taper_chemin.essais % 2 == 1 and not getattr(e, "vbox", None)
+    chemin = chemins.carto_dans_vm() if z_ok else _reseau(e)
     e.touche("%n")
     time.sleep(0.4)
     e.touche("{END}+{HOME}{DELETE}")
@@ -795,14 +842,14 @@ def _coller_chemin(e, lignes):
     dans_mapgab = bool(look) and any(abs(l["y"] - look["y"]) < 10 and l["x"] > look["x"] and
                                      re.search(r"^\W*Map\s?Gab\W*$", l["t"]) for l in lignes)
     lettre = re.escape(chemins.lecteur_vm()[0])
-    z_ok = any(re.search(r"vmware.?h\w*st.{0,6}\(?\s?" + lettre, l["t"], re.I) for l in lignes)
+    z_ok = any(re.search(r"vmware.?h\w*st.{0,6}\(?\s?" + lettre, l["t"], re.I) for l in lignes) and not getattr(e, "vbox", None)
     _coller_chemin.essais = getattr(_coller_chemin, "essais", 0) + 1
     if dans_mapgab and _coller_chemin.essais % 3 == 1:
         chemin = "carto.bin"
     elif z_ok and _coller_chemin.essais % 2 == 1:
         chemin = chemins.carto_dans_vm()
     else:
-        chemin = r"\\vmware-host\Shared Folders\MapGab\carto.bin"
+        chemin = _reseau(e)
     if not _presse_papiers(chemin):
         return False
     e.clic(x, lab["y"])
@@ -908,13 +955,13 @@ def _dans_dialogue(e, lignes, souche):
     mapgab = r"(M\w{0,2}p\s?|^\W*\w?\s?)G[ae]b\W*$"     # « MapGab », ou « a Gab » quand le nom est surligné
     if re.search(mapgab, ici, re.I):                        # dans MapGab mais carto.bin pas lu : on tapera le nom
         return None
-    if re.search(r"Shared|vmware|\(Z", ici, re.I):           # dans Z: → ouvrir MapGab
+    if re.search(r"Shared|vmware|vboxsvr|\(Z", ici, re.I):           # dans Z: → ouvrir MapGab
         c = e.cherche(mapgab, dans_liste)
         if c:
             _ouvrir_au_clavier(e, c, dans_liste, lignes) or _ouvrir_element(e, c, lignes, dx=15)
             return "dossier"
         return "dossier"                                    # liste pas encore affichée : on relit
-    c = e.cherche(r"Shared F\w*ders|vmware.?h\w*st|\(Z\s*:?\s*\)", dans_liste)
+    c = e.cherche(r"Shared F\w*ders|vmware.?h\w*st|vboxsvr|\(Z\s*:?\s*\)", dans_liste)
     if c:
         _ouvrir_au_clavier(e, c, dans_liste, lignes) or _ouvrir_element(e, c, lignes, dx=15)
         return "dossier"

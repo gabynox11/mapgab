@@ -34,6 +34,22 @@
       p.textContent = v.pilotage === "automatique" ? "✔ pilotage automatique prêt (démarrage, dossier partagé, mise en veille)" : "⚠ " + v.pilotage;
       d.append(p);
     }
+    if (v.type === "virtualbox" && v.role && v.pilotage === "automatique") {
+      const b = document.createElement("button"), res = document.createElement("div");
+      b.className = "btn discret"; b.textContent = "Tester le pilotage"; b.style.marginLeft = "1.6em";
+      res.className = "petit"; res.style.marginLeft = "1.6em";
+      b.onclick = async () => {
+        b.disabled = true; res.textContent = "Démarrage de la VM sans fenêtre et essai (1 à 2 min)…";
+        try {
+          const r = await (await fetch("/api/logiciels/tester", {method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({fichier: v.fichier || v.id})})).json();
+          res.textContent = (r.ok ? "✔ " : "⚠ ") + (r.message || "");
+          if (r.image) { const im = document.createElement("img"); im.src = "data:image/png;base64," + r.image; im.style.cssText = "display:block;max-width:100%;margin-top:4px;border:1px solid var(--bord,#444)"; res.append(im); }
+        } catch (e) { res.textContent = "Test impossible"; }
+        b.disabled = false;
+      };
+      d.append(b, res);
+    }
     const f = document.createElement("div");
     f.className = "petit"; f.style.opacity = ".6"; f.style.marginLeft = "1.6em"; f.dataset.noI18n = ""; f.textContent = v.fichier || "";
     d.append(f);

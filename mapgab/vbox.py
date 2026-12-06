@@ -1,0 +1,311 @@
+"""Pilotage des machines virtuelles VirtualBox (VM ECM Titanium ou VM WinOLS), comme celles de VMware.
+
+* démarrage sans fenêtre (« headless »), reprise de la veille, mise en veille (« savestate ») ;
+* dossier partagé « MapGab » (= echange_vm) visible dans la VM : \\\\vboxsvr\\MapGab (Guest Additions) ;
+* écran : capture par VBoxManage (« screenshotpng ») ; clavier : codes de touches envoyés par VBoxManage ;
+  souris : API de VirtualBox (COM), position absolue. Rien ne s'affiche et rien ne bouge sur l'écran du PC.
+
+Les objets EcranVbox s'utilisent exactement comme le client VNC (vnc.Vnc) : capture(), clic(), touche(), taper()…
+"""
+import os
+import re
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from . import chemins
+
+RACINE = Path(__file__).resolve().parent.parent
+ECHANGE = RACINE / "echange_vm"
+PARTAGE_INVITE = r"\\vboxsvr\MapGab"
+SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def dispo():
+    return bool(chemins.trouver("vboxmanage"))
+
+
+def _cmd(*args, delai=60):
+    vb = chemins.trouver("vboxmanage")
+    if not vb:
+        return -1, "VirtualBox (VBoxManage) introuvable"
+    try:
+        r = subprocess.run([vb, *map(str, args)], capture_output=True, text=True, timeout=delai,
+                           creationflags=SANS_FENETRE, encoding="utf-8", errors="replace")
+        return r.returncode, (r.stdout or "") + (r.stderr or "")
+    except Exception as e:  # noqa
+        return -1, str(e) or type(e).__name__
+
+
+def _ident(vm):
+    """vm : dict (id, fichier) ou texte (nom / UUID)."""
+    return (vm.get("id") or vm.get("nom") or "") if isinstance(vm, dict) else str(vm)
+
+
+def info(vm):
+    c, out = _cmd("showvminfo", _ident(vm), "--machinereadable", delai=30)
+    if c != 0 and isinstance(vm, dict) and vm.get("fichier") and Path(vm["fichier"]).exists():
+        # VM copiée sur ce disque mais jamais ouverte dans VirtualBox : on l'enregistre (rien n'est modifié)
+        _cmd("registervm", vm["fichier"], delai=60)
+        c, out = _cmd("showvminfo", _ident(vm), "--machinereadable", delai=30)
+        if c != 0:
+            nom = re.search(r'<Machine [^>]*name="([^"]*)"', Path(vm["fichier"]).read_text(encoding="utf-8", errors="ignore"))
+            if nom:
+                vm["id"] = nom.group(1)
+                c, out = _cmd("showvminfo", vm["id"], "--machinereadable", delai=30)
+    if c != 0:
+        return {}
+    return dict(re.findall(r'^"?([\w/]+)"?="?(.*?)"?\s*$', out, re.M))
+
+
+def etat(vm):
+    return info(vm).get("VMState", "")
+
+
+def allumee(vm):
+    return etat(vm) == "running"
+
+
+def guest_additions(vm):
+    """Les Guest Additions tournent-elles dans la VM ? (souris, dossier partagé)"""
+    i = info(vm)
+    return bool(i.get("GuestAdditionsVersion")) or i.get("GuestAdditionsRunLevel", "0") not in ("", "0")
+
+
+def demarrer(vm, log=print, delai=180):
+    """Démarre ou reprend la VM sans fenêtre. True si elle tourne."""
+    i = info(vm)
+    if not i:
+        raise RuntimeError("VM VirtualBox introuvable : " + _ident(vm))
+    nom = _ident(vm)
+    if i.get("VMState") == "running":
+        partager(vm, log)
+        return True
+    if i.get("VMState") == "paused":
+        _cmd("controlvm", nom, "resume")
+    else:
+        log(f"VM {i.get('name', nom)} (VirtualBox) : démarrage sans fenêtre…")
+        c, out = _cmd("startvm", nom, "--type", "headless", delai=180)
+        if c != 0:
+            raise RuntimeError("démarrage refusé par VirtualBox : " + out.strip()[:160])
+    fin = time.time() + delai
+    while time.time() < fin and etat(vm) != "running":
+        time.sleep(3)
+    if etat(vm) != "running":
+        return False
+    for mode in (("clipboard", "mode", "bidirectional"), ("clipboard", "bidirectional")):   # VirtualBox 7 / 6
+        if _cmd("controlvm", nom, *mode, delai=20)[0] == 0:
+            break
+    partager(vm, log)
+    return True
+
+
+def partager(vm, log=print):
+    """Dossier partagé « MapGab » = echange_vm, le temps de la session (rien n'est gardé dans la VM)."""
+    ECHANGE.mkdir(parents=True, exist_ok=True)
+    nom = _ident(vm)
+    c, out = _cmd("sharedfolder", "add", nom, "--name", "MapGab", "--hostpath", str(ECHANGE), "--transient",
+                  "--automount", delai=60)
+    if c != 0 and not re.search(r"exist|already", out, re.I):
+        c, out = _cmd("sharedfolder", "add", nom, "--name", "MapGab", "--hostpath", str(ECHANGE), "--transient",
+                      delai=60)
+    ok = c == 0 or re.search(r"exist|already", out, re.I)
+    log(f"VM VirtualBox : dossier partagé MapGab {'prêt (' + PARTAGE_INVITE + ')' if ok else '(' + out.strip()[:120] + ')'}")
+    return bool(ok)
+
+
+def veille(vm, log=print):
+    """Mise en veille (reprise rapide la prochaine fois). Ne lève jamais d'erreur."""
+    try:
+        if allumee(vm):
+            c, out = _cmd("controlvm", _ident(vm), "savestate", delai=240)
+            if c == 0:
+                log("VM VirtualBox : mise en veille (reprise rapide la prochaine fois)")
+                return True
+            log(f"VM VirtualBox : mise en veille impossible ({out.strip()[:120]})")
+    except Exception:  # noqa
+        pass
+    return False
+
+
+# ---------------------------------------------------------------- clavier : codes de touches (jeu 1)
+_SC = {**{c: v for c, v in zip("1234567890", range(0x02, 0x0C))},
+       **dict(zip("qwertyuiop", range(0x10, 0x1A))), **dict(zip("asdfghjkl", range(0x1E, 0x27))),
+       **dict(zip("zxcvbnm", range(0x2C, 0x33))),
+       "-": 0x0C, "=": 0x0D, "[": 0x1A, "]": 0x1B, ";": 0x27, "'": 0x28, "`": 0x29, "\\": 0x2B, ",": 0x33,
+       ".": 0x34, "/": 0x35, " ": 0x39}
+_SC_MAJ = {"!": "1", "@": "2", "#": "3", "$": "4", "%": "5", "^": "6", "&": "7", "*": "8", "(": "9", ")": "0",
+           "_": "-", "+": "=", "{": "[", "}": "]", ":": ";", '"': "'", "~": "`", "|": "\\", "<": ",", ">": ".", "?": "/"}
+# clavier français (AZERTY) dans la VM : touche physique (code US) + Maj / AltGr pour obtenir le caractère
+_AZ = {**{c: (c, False, False) for c in "bcdefghijklnoprstuvxy"},
+       "a": ("q", False, False), "q": ("a", False, False), "z": ("w", False, False), "w": ("z", False, False),
+       "m": (";", False, False), **{d: (d, True, False) for d in "1234567890"},
+       "&": ("1", False, False), "é": ("2", False, False), '"': ("3", False, False), "'": ("4", False, False),
+       "(": ("5", False, False), "-": ("6", False, False), "è": ("7", False, False), "_": ("8", False, False),
+       "ç": ("9", False, False), "à": ("0", False, False), ")": ("-", False, False), "=": ("=", False, False),
+       ",": ("m", False, False), ";": (",", False, False), ":": (".", False, False), "!": ("/", False, False),
+       ".": (",", True, False), "/": (".", True, False), "?": ("m", True, False), " ": (" ", False, False),
+       "\\": ("8", False, True), "@": ("0", False, True), "~": ("2", False, True), "#": ("3", False, True),
+       "{": ("4", False, True), "[": ("5", False, True), "|": ("6", False, True), "]": ("-", False, True),
+       "}": ("=", False, True), "+": ("=", True, False), "%": ("'", True, False)}
+_SPECIALES = {"enter": 0x1C, "esc": 0x01, "escape": 0x01, "tab": 0x0F, "backspace": 0x0E, "space": 0x39,
+              "shift": 0x2A, "ctrl": 0x1D, "control": 0x1D, "alt": 0x38,
+              **{f"f{i}": 0x3A + i for i in range(1, 11)}, "f11": 0x57, "f12": 0x58}
+_ETENDUES = {"home": 0x47, "end": 0x4F, "up": 0x48, "down": 0x50, "left": 0x4B, "right": 0x4D, "pgup": 0x49,
+             "pageup": 0x49, "pgdn": 0x51, "pagedown": 0x51, "delete": 0x53, "del": 0x53, "insert": 0x52,
+             "win": 0x5B, "super": 0x5B}
+_MAJ, _ALTGR = 0x2A, [0x1D, 0x38]           # AltGr = Ctrl + Alt
+
+
+def _appui(code, etendu=False):
+    return ([0xE0] if etendu else []) + [code]
+
+
+def _relache(code, etendu=False):
+    return ([0xE0] if etendu else []) + [code | 0x80]
+
+
+def _touche_codes(nom):
+    """Codes (appui, relâche) d'une touche nommée (« enter », « f4 », « a », « home »…)."""
+    n = nom.lower()
+    if n in _ETENDUES:
+        return _appui(_ETENDUES[n], True), _relache(_ETENDUES[n], True), False
+    if n in _SPECIALES:
+        return _appui(_SPECIALES[n]), _relache(_SPECIALES[n]), False
+    if n in _SC_MAJ:
+        b = _SC[_SC_MAJ[n]]
+        return _appui(b), _relache(b), True
+    c = n[:1]
+    if c in _SC:
+        return _appui(_SC[c]), _relache(_SC[c]), nom[:1].isupper()
+    return None, None, False
+
+
+class EcranVbox:
+    """Écran, clavier et souris d'une VM VirtualBox allumée — mêmes méthodes que vnc.Vnc."""
+
+    def __init__(self, vm):
+        self.vm, self.nom = vm, _ident(vm)
+        self._session = self._souris = None
+        self._png = Path(tempfile.gettempdir()) / f"mapgab_vbox_{os.getpid()}.png"
+        self.souris = (0, 0)
+        img = self.capture()
+        self.w, self.h = img.size
+
+    # ---- écran
+    def capture(self, incremental=False):
+        from PIL import Image
+        err = ""
+        for _ in range(3):
+            c, out = _cmd("controlvm", self.nom, "screenshotpng", str(self._png), delai=30)
+            if c == 0 and self._png.exists():
+                with Image.open(self._png) as im:
+                    img = im.convert("RGB")
+                self.w, self.h = img.size
+                return img
+            err = out.strip()[:160]
+            time.sleep(2)
+        raise RuntimeError(f"écran de la VM VirtualBox illisible ({err})")
+
+    # ---- souris (API COM de VirtualBox : position absolue, comme une tablette)
+    def _mouse(self):
+        if self._souris is None:
+            import pythoncom
+            import win32com.client
+            pythoncom.CoInitialize()
+            vbox = win32com.client.Dispatch("VirtualBox.VirtualBox")
+            self._session = win32com.client.Dispatch("VirtualBox.Session")
+            vbox.FindMachine(self.nom).LockMachine(self._session, 1)      # 1 = verrou partagé (VM déjà lancée)
+            self._souris = self._session.Console.Mouse
+        return self._souris
+
+    def bouger(self, x, y, boutons=0):
+        self.souris = (int(x), int(y))
+        b = (1 if boutons & 1 else 0) | (2 if boutons & 4 else 0) | (4 if boutons & 2 else 0)
+        dz = -1 if boutons & 16 else (1 if boutons & 8 else 0)
+        self._mouse().PutMouseEventAbsolute(max(0, int(x)) + 1, max(0, int(y)) + 1, dz, 0, b)
+
+    def clic(self, x, y, double=False, droit=False):
+        b = 4 if droit else 1
+        self.bouger(x, y)
+        time.sleep(0.05)
+        for _ in range(2 if double else 1):
+            self.bouger(x, y, b)
+            time.sleep(0.05)
+            self.bouger(x, y, 0)
+            time.sleep(0.08)
+        time.sleep(0.3)
+
+    def molette(self, x, y, crans=-3):
+        for _ in range(abs(crans)):
+            self.bouger(x, y, 16 if crans < 0 else 8)
+            time.sleep(0.03)
+
+    # ---- clavier
+    def _envoyer(self, codes):
+        for i in range(0, len(codes), 120):
+            _cmd("controlvm", self.nom, "keyboardputscancode", *[f"{c:02x}" for c in codes[i:i + 120]], delai=30)
+
+    def touche(self, combo, fois=1):
+        """« ctrl+n », « enter », « alt+f4 », « shift+home », « a »…"""
+        parties = combo.split("+") if len(combo) > 1 else [combo]
+        appuis, relaches = [], []
+        for p in parties:
+            a, r, maj = _touche_codes(p)
+            if a is None:
+                continue
+            if maj:
+                appuis += _appui(_MAJ)
+                relaches = _relache(_MAJ) + relaches
+            appuis += a
+            relaches = r + relaches
+        self._envoyer((appuis + relaches) * fois)
+        time.sleep(0.2)
+
+    def taper(self, texte, majuscules=None):
+        """Texte tapé avec un clavier anglais (QWERTY) dans la VM."""
+        codes = []
+        for c in texte:
+            base = _SC_MAJ.get(c, c.lower())
+            code = _SC.get(base)
+            if code is None:
+                continue
+            maj = c.isupper() or c in _SC_MAJ
+            codes += (_appui(_MAJ) if maj else []) + _appui(code) + _relache(code) + (_relache(_MAJ) if maj else [])
+        self._envoyer(codes)
+        time.sleep(0.2)
+
+    def taper_azerty(self, texte):
+        """Texte tapé avec un clavier français (AZERTY) dans la VM."""
+        codes = []
+        for c in texte:
+            us, maj, altgr = _AZ.get(c, (c.lower(), c.isupper(), False))
+            if c.isalpha() and c.isupper() and c.lower() in _AZ:
+                us, maj = _AZ[c.lower()][0], True
+            code = _SC.get(us)
+            if code is None:
+                continue
+            mods = _ALTGR if altgr else ([_MAJ] if maj else [])
+            codes += sum((_appui(m) for m in mods), []) + _appui(code) + _relache(code) + \
+                sum((_relache(m) for m in reversed(mods)), [])
+        self._envoyer(codes)
+        time.sleep(0.2)
+
+    def taper_us_via_fr(self, texte):
+        self.taper(texte)               # les codes de touches sont physiques : rien à convertir
+
+    def presse_papiers(self, texte):
+        pass                            # presse-papiers partagé par VirtualBox (mode bidirectionnel)
+
+    def fermer(self):
+        try:
+            if self._session is not None:
+                self._session.UnlockMachine()
+        except Exception:  # noqa
+            pass
+        self._session = self._souris = None
+        try:
+            self._png.unlink()
+        except OSError:
+            pass

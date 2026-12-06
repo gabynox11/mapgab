@@ -222,7 +222,7 @@ def _verifier_tout():
         S.log(f"Recherche des logiciels (WinOLS, ECM) impossible : {e}", "attention")
     try:
         from . import chemins
-        if not chemins.trouver("vmrun"):
+        if not chemins.trouver("vmrun") and (vmwinols.vmx() or ecm.trouver_vmx()):
             pb.append("VMware (vmrun) introuvable : indique son chemin dans l'onglet Bibliothèque")
 
         def disques(vmx):
@@ -233,7 +233,9 @@ def _verifier_tout():
 
         for nom, x, port in (("VM WinOLS", vmwinols.vmx(), vmwinols.vnc_vmware()),
                              ("VM ECM Titanium", ecm.trouver_vmx(), None)):
-            if not x or not Path(x).exists():
+            if not x:
+                continue                                   # pas de VM VMware de ce type sur ce PC : rien à régler
+            if not Path(x).exists():
                 pb.append(f"{nom} introuvable (disque débranché ?)")
                 continue
             manque = disques(x)
@@ -245,6 +247,17 @@ def _verifier_tout():
                 if not port and not ecm._allumee(x):          # VM arrêtée ou en veille : on règle le VNC tout de suite
                     port = ecm._regler_vnc_vmx(x, lambda t: S.log(t, "biblio"))
             ok.append(f"{nom}" + (f" (VNC {port})" if port else " (sans VNC : ouverte en fenêtre)"))
+        from . import vbox
+        for nom, vm in (("VM WinOLS", vmwinols.vm() if (vmwinols.vm() or {}).get("type") == "virtualbox" else None),
+                        ("VM ECM Titanium", None if ecm.trouver_vmx() else ecm.trouver_vbox())):
+            if not vm:
+                continue
+            if not vbox.dispo():
+                pb.append(f"{nom} (VirtualBox) : VirtualBox introuvable — indique VBoxManage.exe dans l'onglet Bibliothèque")
+            elif not vbox.info(vm):
+                pb.append(f"{nom} (VirtualBox) introuvable (disque débranché ?)")
+            else:
+                ok.append(f"{nom} (VirtualBox, pilotée sans fenêtre)")
         if winols_reglages().get("auto"):
             if _exe_demo():
                 ok.append("WinOLS démo")
@@ -266,8 +279,8 @@ def _detecter_vms():
     try:
         r = vmwinols.detecter()
         vmwinols.raccourcis()
-        if vmwinols.vmx() and not vmwinols.sauvegarde_faite():
-            with PG.Tache("Sauvegarde de la VM WinOLS sur E:", total=1, type_="recherche") as tw:
+        if vmwinols.besoin_sauvegarde():
+            with PG.Tache("Sauvegarde de la VM WinOLS", total=1, type_="recherche") as tw:
                 vmwinols.sauvegarder(log=lambda t: S.log(t, "ok"), tache=tw)
             annoncer("La sauvegarde de la VM WinOLS est terminée.")
         vmwinols.preparer_vnc()
@@ -982,7 +995,7 @@ def _etape_winols(p, nom):
             S.log("MapGab ouvre WinOLS pour relever ses cartes (VM WinOLS si elle existe)", "biblio")
             reg = winols_reglages()
             attendu = 0
-            if vmwinols.vmx():                  # VM WinOLS 4.51 (version complète), pilotée par VNC
+            if vmwinols.vmx() or (vmwinols.vm() or {}).get("type") == "virtualbox":   # VM WinOLS (VMware ou VirtualBox)
                 with PG.Tache("WinOLS (VM) : relevé des cartes", total=8, type_="recherche") as tw:
                     liste, attendu = vmwinols.piloter(str(p), log=tw.journal(lambda t: S.log(t, "biblio")))
                     tw.avance(etape="Comparaison avec les cartes MapGab")
@@ -3544,6 +3557,14 @@ def logiciels_role(r: RoleVm):
     except ValueError as e:
         raise HTTPException(400, str(e))
     return {**res, "resume": logiciels.resume(res)}
+
+
+@app.post("/api/logiciels/tester")
+def logiciels_tester(r: RoleVm):
+    """Essai réel du pilotage d'une VM VirtualBox (démarrage, écran, souris, veille)."""
+    from . import logiciels
+    with _verrou_ecran:
+        return logiciels.tester(r.fichier, log=lambda t: S.log(t, "biblio"))
 
 
 # ---- Logs de la communauté : ce que chaque log analysé apprend à MapGab (anonyme, partageable) --------------------
