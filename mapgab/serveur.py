@@ -87,6 +87,7 @@ class Session:
         self.base = None          # octets d'origine (jamais modifiés)
         self.travail = None       # copie de travail
         self.journal = []
+        self.n_enregistre = 0     # nombre de modifications déjà enregistrées dans un fichier
         self.sw, self.profil, self.ident = None, None, None
         self._cartes = None
         self.reco, self.freq = {}, {}
@@ -448,7 +449,7 @@ def _ouvrir(o, t, auto=True):
     with S.verrou:
         img, S.base_img, S.fmt = formats.lire(p)
         S.nom, S.base = p.name, img
-        S.travail, S.journal, S._cartes = bytearray(S.base), [], None
+        S.travail, S.journal, S._cartes, S.n_enregistre = bytearray(S.base), [], None, 0
         S.stage_applique, S.n_stage = None, 0
         S.ident = detect.identifier(str(p), img)
         S.ident["universel"] = U.identifier(img)
@@ -1741,6 +1742,7 @@ class Modif(BaseModel):
     x0: int = 0
     x1: int | None = None
     valeur_max: float | None = None
+    source: str = "modification à la main"
 
 
 def _role_carte(c):
@@ -1769,7 +1771,10 @@ def carte_modifier(m: Modif):
     with S.verrou:
         r = modif.modifier_carte(S.travail, c, pourcent=m.pourcent, offset=m.decalage,
                                  lignes=(m.y0, m.y1), colonnes=(m.x0, m.x1), valeur_max=m.valeur_max)
-        S.journal.append(r)
+        role = _role_carte(c)
+        S.journal.append(r | {"source": m.source, "role_cle": role,
+                              "role": P.ROLES[role][0] if role in P.ROLES else "",
+                              "detail": f"{m.pourcent:+g} %" + (f", décalage {m.decalage:+g}" if m.decalage else "")})
     S.log(f"{c.nom} : {m.pourcent:+g} % sur la zone choisie → max {r['max_avant']} → {r['max_apres']}", "modif")
     return r
 
@@ -1777,7 +1782,7 @@ def carte_modifier(m: Modif):
 @app.post("/api/annuler")
 def annuler():
     S.exige()
-    S.travail, S.journal = bytearray(S.base), []
+    S.travail, S.journal, S.n_enregistre = bytearray(S.base), [], 0
     S.stage_applique, S.n_stage = None, 0
     S.log("Toutes les modifications ont été annulées", "attention")
     threading.Thread(target=auto_expertise, args=("annulation", False), daemon=True).start()
@@ -1818,6 +1823,7 @@ def enregistrer(e: Enregistrer | None = None):
     src = src.with_name(re.sub(r"_(STAGE\d\w*?|MODIF_MANUELLE|MANU)?_?MAPGAB_(SANS_CHECKSUM|SCS)_\d{8}_\d{4}", "", src.stem)
                         + src.suffix)
     out = modif.sauvegarder(S.travail, str(src), f"{tag.replace('MODIF_MANUELLE', 'MANU')}_MAPGAB_SCS", S.journal)
+    S.n_enregistre = len(S.journal)
     S.log(f"Enregistré dans « modifiees » : {Path(out).name} — corrige le checksum (WinOLS / ECM Titanium) avant écriture", "ok")
     return {"fichier": Path(out).name, "chemin": out, "stage": tag}
 
@@ -1869,7 +1875,7 @@ def appliquer_stage(s: Stage):
         S.log(msg, "danger")
         raise HTTPException(400, msg)
     with S.verrou:
-        S.travail, S.journal = bytearray(S.base), []
+        S.travail, S.journal, S.n_enregistre = bytearray(S.base), [], 0
         S.log(("Application de la carto Contrôle technique" if str(s.stage).lower() == "ct" else
                f"Application du stage {s.stage}") + " sur la base d'origine…", "modif")
         try:
@@ -1878,6 +1884,9 @@ def appliquer_stage(s: Stage):
         except ValueError as e:
             S.log(str(e), "danger")
             raise HTTPException(400, str(e))
+    origine = "carto Contrôle technique" if str(s.stage).lower() == "ct" else f"stage {s.stage}"
+    for e in S.journal:
+        e.setdefault("source", origine)
     S.stage_applique, S.n_stage = s.stage, len(S.journal)
     S.log(("Carto Contrôle technique" if str(s.stage).lower() == "ct" else f"Stage {s.stage}")
           + f" appliqué(e) ({len(S.journal)} cartes). Lancement du banc virtuel…", "ok")
@@ -2389,7 +2398,7 @@ def _outils():
                 "min": int(b.min()), "max": int(b.max()), "max_modifie": int(t.max()), "valeurs": d["travail"]}
     def mod(offset: str, pourcent: float, pedale_ou_ligne_min: int = 0, colonne_min: int = 0, colonne_max: int = None):
         return carte_modifier(Modif(offset=int(offset, 16), pourcent=pourcent, y0=pedale_ou_ligne_min,
-                                    x0=colonne_min, x1=colonne_max))
+                                    x0=colonne_min, x1=colonne_max, source="assistant IA"))
     def bv():
         r = banc_virtuel()
         return {"avant": r["resume_ref"], "apres": r["resume"], "verdict": r["verdict"], "alertes": r["alertes"]}
@@ -2590,10 +2599,12 @@ def expertise_corriger(b: Corriger):
             for carte, m in c["_matrices"]:
                 avant = carte.lire(bytes(S.travail)).astype(float)
                 modif._ecrire(S.travail, carte, m)
+                role = _role_carte(carte)
                 S.journal.append({"carte": carte.nom or hex(carte.offset), "max_avant": int(avant.max()),
                                   "max_apres": int(np.rint(m).max()),
                                   "cellules_changees": int((np.rint(m) != avant).sum()),
-                                  "role": f"correction expertise : {c['titre']}"})
+                                  "role": P.ROLES[role][0] if role in P.ROLES else "", "role_cle": role,
+                                  "source": "correction de l'expertise", "pourquoi": c["titre"]})
             S.log(f"Correction appliquée : {c['titre']}", "modif")
     r = _expertise()
     r["appliquees"] = [c["titre"] for c in choisies]
@@ -3607,6 +3618,9 @@ def ralenti_ajuster(r: Ralenti):
     with S.verrou:
         try:
             j = recette.ralenti(S.travail, S.profil, S.cartes, r.delta, r.chaud, log=lambda t: S.log(t, "modif"))
+            for e in j:
+                e.update(source="réglage du ralenti", role_cle="consigne_ralenti",
+                         detail=f"{r.delta:+d} tr/min" + (" moteur chaud" if r.chaud else ""))
         except ValueError as e:
             S.log(str(e), "attention")
             raise HTTPException(400, str(e))
@@ -3677,3 +3691,38 @@ def avant_apres(maxi: int = 12):
     except Exception:  # noqa
         pass
     return {"cartes": out[:maxi], "total": len(out), "banc": banc_r}
+
+
+# ---- Détail des modifications en cours : quoi, d'où, pourquoi ------------------------------------------------------
+POURQUOI = {
+    "demande_conducteur": "Ce que le moteur donne pour une position de pédale : relevée pour que la voiture réponde plus fort à "
+                          "l'accélérateur.",
+    "limiteur_couple": "Plafond de couple selon le régime : relevé pour laisser passer le couple supplémentaire, dans la limite "
+                       "de l'embrayage.",
+    "couple_vers_quantite": "Convertit le couple demandé en gazole injecté : ajustée pour que le couple demandé soit réellement "
+                            "injecté.",
+    "limiteur_fumee": "Limite le gazole selon l'air disponible (lambda mini) : abaissée, avec un plancher de sécurité, pour "
+                      "autoriser plus de gazole sans fumée excessive.",
+    "consigne_turbo": "Pression turbo visée : relevée pour faire entrer plus d'air, sous le maxi matériel du turbo.",
+    "turbo_max": "Plafond de pression turbo (selon l'altitude) : relevé pour ne pas brider la nouvelle consigne.",
+    "consigne_rail": "Pression d'injection : relevée pour une meilleure pulvérisation, sous le maxi de la pompe.",
+    "duree_injection": "Durée d'injection autorisée : allongée pour pouvoir injecter la quantité supplémentaire.",
+    "consigne_ralenti": "Régime de ralenti visé selon la température moteur : décalé pour stabiliser le ralenti.",
+}
+
+
+@app.get("/api/modifications")
+def modifications_detail():
+    """Chaque modification de la copie de travail : carte, rôle, origine (stage, expertise, ralenti, à la main,
+    bibliothèque), valeurs avant / après et explication du rôle."""
+    if S.base is None:
+        return {"modifications": [], "stage": None}
+    par_lib = {v[0]: k for k, v in P.ROLES.items()}
+    out = []
+    for e in S.journal:
+        cle = e.get("role_cle") or par_lib.get(e.get("role", ""), "")
+        out.append({"carte": e.get("carte"), "role": e.get("role") or (P.ROLES[cle][0] if cle in P.ROLES else ""),
+                    "source": e.get("source") or "modification", "detail": e.get("detail", ""),
+                    "avant": e.get("max_avant"), "apres": e.get("max_apres"), "cellules": e.get("cellules_changees"),
+                    "pourquoi": e.get("pourquoi") or POURQUOI.get(cle, "")})
+    return {"modifications": out, "stage": _etiquette_stage() if S.journal else None}

@@ -43,9 +43,14 @@ def _surveiller_mises_a_jour():
             time.sleep(5)                       # laisser finir la copie de tous les fichiers
             # on attend la fin d'une analyse, d'un pilotage WinOLS/ECM ou d'un log ; l'apprentissage de la
             # bibliothèque, lui, reprend tout seul où il en était après le redémarrage
+            prevenu = False
             while [t for t in PG.liste() if not t["fini"] and not t["nom"].startswith("Bibliothèque")] \
-                    or getattr(DIAG, "fichier", None):
-                time.sleep(5)                   # pas pendant une analyse, un pilotage WinOLS ou un log
+                    or getattr(DIAG, "fichier", None) or len(S.journal) > getattr(S, "n_enregistre", 0):
+                if len(S.journal) > getattr(S, "n_enregistre", 0) and not prevenu:   # jamais pendant un travail non enregistré : il serait perdu
+                    S.log("Mise à jour de MapGab prête : elle s'installera dès que tu auras enregistré ou annulé tes "
+                          "modifications.", "attention")
+                    prevenu = True
+                time.sleep(5)                   # pas pendant une analyse, un pilotage WinOLS, un log ou des modifications
             S.log("Mise à jour de MapGab installée : redémarrage automatique…", "ok")
             time.sleep(2)
             os._exit(3)
