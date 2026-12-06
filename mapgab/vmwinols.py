@@ -671,12 +671,18 @@ def _parcourir_dossier(e, y_champ, log):
     MapGab → import_winols. Rien à taper : le clavier de la VM (anglais) et celui de VMware ne se contredisent plus."""
     btn = next((l for l in e.lignes if abs(l["y"] - y_champ) < 18 and re.fullmatch(r"\W*\.{2,3}\W*", l["t"].strip())), None)
     e.v.clic(btn["x"] + 6, btn["y"]) if btn else e.v.clic(int(e.v.w * 0.69), int(y_champ))
-    if not e.attendre(r"Browse For Folder|Rechercher un dossier|Ordner suchen|Select (a )?folder", 10):
+    if not e.attendre(r"Browse for (Files or )?Folders?|Please choose a directory|Rechercher un dossier|Ordner suchen|"
+                      r"Select (a )?folder", 10):
+        log("VM WinOLS : la fenêtre de choix du dossier ne s'ouvre pas")
         return False
-    etapes = [r"^\W*(Computer|Ordinateur|Poste de travail|My Computer|Computer)\W*$",
-              r"Shared Folders|vmware.?host|Dossiers partag",
-              r"^\W*MapGab\W*$",
-              r"import.?winols"]
+    dossier = e.cherche(r"^\W*(Folder|Dossier|Ordner)\W*:")
+    if dossier and any(abs(l["y"] - dossier["y"]) < 14 and re.search(r"import.?winols", l["t"], re.I) for l in e.lignes):
+        etapes = []                                     # déjà sur import_winols : OK suffit
+    elif e.cherche(r"Shared Folders|Dossiers partag"):
+        etapes = [r"Shared Folders|Dossiers partag", r"^\W*MapGab\W*$", r"import.?winols"]
+    else:
+        etapes = [r"^\W*(Network|R[ée]seau)\W*$", r"vmware.?host", r"Shared Folders|Dossiers partag",
+                  r"^\W*MapGab\W*$", r"import.?winols"]
     for i, motif in enumerate(etapes):
         el = None
         for _ in range(6):
@@ -697,7 +703,7 @@ def _parcourir_dossier(e, y_champ, log):
     e.clic_texte(ok, dx=5) if ok else e.v.touche("enter")
     time.sleep(1.5)
     e.lire()
-    return any(abs(l["y"] - y_champ) < 18 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
+    return any(abs(l["y"] - y_champ) < 40 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
 
 
 def _importer(e, dossier_invite, log, ind=None):
@@ -720,7 +726,9 @@ def _importer(e, dossier_invite, log, ind=None):
         raise EtapeVm("la fenêtre « Import directory » de WinOLS ne s'ouvre pas")
     lab = e.cherche(r"Source folder|Dossier source|Quellordner")
     y = lab["y"] + 33 if lab else 95                     # le champ est juste sous l'étiquette
-    deja = any(abs(l["y"] - y) < 18 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
+    haut = lab["y"] if lab else 60
+    deja = any(haut - 5 < l["y"] < haut + 70 and re.search(r"Shared\W*Folders\W*MapGab\W{0,2}import.?winols", l["t"], re.I)
+               for l in e.lignes)
     if deja:
         log("VM WinOLS : dossier d'import déjà renseigné (retenu par WinOLS)")
     if not deja:
