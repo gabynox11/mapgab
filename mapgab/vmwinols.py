@@ -737,6 +737,11 @@ def _saisir(e, texte, y_champ, motif):
         e.lire()
         proches = [l for l in e.lignes if abs(l["y"] - y_champ) < 18]
         score = max((SequenceMatcher(None, cible, re.sub(r"\W", "", l["t"].lower())).ratio() for l in proches), default=0)
+        try:
+            (DEBUG / "saisie_modes.txt").open("a", encoding="utf-8").write(
+                f"{time.strftime('%H:%M:%S')} {mode}: {score:.2f} | " + " / ".join(l["t"] for l in proches) + "\n")
+        except Exception:  # noqa
+            pass
         if score > score_max:
             meilleur, score_max = mode, score
         if any(re.search(motif, l["t"], re.I) for l in proches) or score >= 0.8:
