@@ -281,12 +281,20 @@ class Vnc:
 
     def clic(self, x, y, double=False, droit=False):
         b = 4 if droit else 1
+        # la souris se pose d'abord (VMware peut perdre un appui envoyé dans la même milliseconde que le déplacement)
+        self.bouger(max(0, x - 2), max(0, y - 2))
+        time.sleep(0.08)
         self.bouger(x, y)
-        time.sleep(0.05)
-        for _ in range(2 if double else 1):
+        time.sleep(0.15)
+        for k in range(2 if double else 1):
             self.bouger(x, y, b)
-            time.sleep(0.05)
+            time.sleep(0.1 if not double else 0.05)
             self.bouger(x, y, 0)
+            if not double:
+                # relâchement renvoyé : après une reprise de veille, VMware en perd parfois un et le bouton reste
+                # enfoncé dans la VM (la boîte « Parcourez » ne s'ouvre jamais)
+                time.sleep(0.05)
+                self.bouger(x, y, 0)
             time.sleep(0.08)
         time.sleep(0.3)
 

@@ -1074,13 +1074,16 @@ def _parcourez(e, lignes, essai=0):
     repères toujours lisibles (« Nom du fichier » et le bouton « Ouvrir » de la base de données), qui donnent
     l'échelle de l'affichage quelle que soit la taille de la fenêtre de la VM."""
     from .ocr import x_de
-    orig = e.cherche(r"Fichier d.?\s?ORIGINE|d.ORIGINE", lignes)
-    modif = e.cherche(r"Fichier MODIFI|MODIFI[ÉE]", lignes)
+    # titres des deux blocs, en MAJUSCULES (ne pas confondre avec le menu « Modifier » ni « d'Origine » de la base)
+    orig = next((l for l in sorted(lignes, key=lambda l: l["y"]) if re.search(r"d.?\s?ORIGINE", l["t"])), None)
+    modif = next((l for l in sorted(lignes, key=lambda l: l["y"]) if re.search(r"MODIFI[ÉE]", l["t"])), None)
 
     def du_haut(motif):                                     # le plus haut = bloc du fichier d'ORIGINE
         tous = [l for l in lignes if re.search(motif, l["t"])]
-        cands = [l for l in tous if orig and l["y"] > orig["y"] - 5 and (not modif or l["y"] < modif["y"])]
-        return min(cands or tous, key=lambda l: l["y"]) if tous else None
+        cands = [l for l in tous if (not orig or l["y"] > orig["y"] - 5) and (not modif or l["y"] < modif["y"] - 5)]
+        if not cands and not orig and not modif:
+            cands = tous
+        return min(cands, key=lambda l: l["y"]) if cands else None   # jamais le bouton du fichier MODIFIÉ
     # l'OCR lit souvent « arcourez » (P collé au bord du bouton)
     pz = du_haut(r"[Pp]?arcour|ourez")
     if pz:
