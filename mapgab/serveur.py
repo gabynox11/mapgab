@@ -1035,9 +1035,8 @@ def _etape_winols(p, nom):
             attendu = 0
             if vmwinols.vmx() or (vmwinols.vm() or {}).get("type") == "virtualbox":   # VM WinOLS (VMware ou VirtualBox)
                 with PG.Tache("WinOLS (VM) : relevé des cartes", total=8, type_="recherche") as tw:
-                    veh = (S.ident or {}).get("vehicule") or {}
                     liste, attendu = vmwinols.piloter(str(p), log=tw.journal(lambda t: S.log(t, "biblio")),
-                                                      ind={k: veh.get(k) for k in ("marque", "modele", "moteur")})
+                                                      ind=_fiche_winols())
                     tw.avance(etape="Comparaison avec les cartes MapGab")
             else:
                 with PG.Tache("WinOLS : relevé des cartes potentielles", total=8, type_="recherche") as tw:
@@ -1063,6 +1062,23 @@ def _etape_winols(p, nom):
             d = ocr.garder_debug("winols")
             e = str(e) or type(e).__name__
             S.log(f"Pilotage WinOLS interrompu : {e}" + (f" (capture gardée : {Path(d).name})" if d else ""), "attention")
+
+
+def _fiche_winols():
+    """Fiche du projet WinOLS : véhicule, ECU (n° ECU s'il est connu) et moteur. Une valeur inconnue reste vide."""
+    veh = (S.ident or {}).get("vehicule") or {}
+    fams = (S.ident or {}).get("familles") or []
+    marque = (veh.get("marque") or "").strip()
+    winols = {"ALFA ROMEO": "Alfa", "VOLKSWAGEN": "VW", "MERCEDES": "Mercedes-Benz"}.get(marque.upper(), marque.title())
+    cyl = veh.get("cylindree")
+    moteur = veh.get("moteur") or (f"{cyl / 1000:.1f}" if cyl else "")
+    return {"marque": marque.title(), "marque_winols": winols, "modele": veh.get("modele"), "moteur": moteur,
+            "annee": veh.get("annee"), "puissance": veh.get("puissance"),
+            "cylindree_l": f"{cyl / 1000:.1f}" if cyl else "",
+            "fabricant_ecu": (fams[0].get("constructeur") if fams else "") or "",
+            "build": (fams[0].get("texte") or fams[0].get("famille")) if fams else "",
+            "n_ecu": ((S.ident or {}).get("materiel_bosch") or [""])[0],
+            "logiciel": S.sw or ""}
 
 
 def _cle():

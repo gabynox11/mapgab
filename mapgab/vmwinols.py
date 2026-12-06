@@ -641,9 +641,103 @@ def _saisir(e, texte, y_champ, motif):
     return False
 
 
+def _fermer_bandeau(e, log):
+    """Bandeau d'information de WinOLS (mise à jour / enregistrement) qui cache le haut de la fenêtre : il se ferme
+    avec sa propre croix, en haut à droite du bandeau (invisible tant que la souris n'est pas dessus)."""
+    for _ in range(2):
+        e.lire()
+        l = e.cherche(r"not registered|hasn.t been updated|re-registered|Search now for updates")
+        if not l or e.img is None:
+            return False
+        img = e.img.convert("RGB")
+        y = max(2, int(l["y"]) - 14)
+        fond = img.getpixel((min(img.width - 1, int(l["x"]) - 30), y))
+        x0 = max(int(m[0]) for m in l.get("mots") or [[l["x"]]]) + 40
+        bord, suite = None, 0
+        for x in range(min(x0, img.width - 1), img.width):
+            p = img.getpixel((x, y))
+            suite = suite + 1 if sum(abs(a - b) for a, b in zip(p, fond)) > 60 else 0
+            if suite >= 4:
+                bord = x - 4
+                break
+        if bord is None:
+            return False
+        for dy in (-12, -16, -8):                       # la croix apparaît au survol
+            bx, by = bord - 9, int(l["y"]) + dy
+            e.v.bouger(bx, by)
+            time.sleep(0.5)
+            e.v.clic(bx, by)
+            time.sleep(0.8)
+            e.lire()
+            if not e.cherche(r"not registered|hasn.t been updated|re-registered"):
+                log("VM WinOLS : bandeau d'information refermé")
+                return True
+    return False
+
+
 CHAMPS_VEHICULE = [("marque", r"^\W*(Producer|Manufacturer|Make|Hersteller|Constructeur|Fabricant|Marque)\W*:?\s*$"),
                    ("modele", r"^\W*(Model|Series|Mod[èe]le|S[ée]rie|Modell|Baureihe)\W*:?\s*$"),
                    ("moteur", r"^\W*(Engine|Motor|Moteur|Motorisation)\W*:?\s*$")]
+
+
+def _valeur_a_droite(e, lab, largeur=260):
+    """Texte du champ à droite d'une étiquette (vide ou exemple grisé « e.g. … » = vide)."""
+    t = " ".join(l["t"] for l in e.lignes if abs(l["y"] - lab["y"]) < 10 and lab["x"] + 20 < l["x"] < lab["x"] + largeur)
+    return "" if re.match(r"^\s*(e\.?\s?g\.?|z\.?\s?B\.?|ex\.)", t, re.I) else t.strip()
+
+
+def _ecrire_champ(e, lab, val, decal=None):
+    x = lab["x"] + (decal or (9 * len(lab["t"].strip()) + 60))
+    e.v.clic(int(min(x, e.v.w - 40)), int(lab["y"]))
+    time.sleep(0.3)
+    return _saisir(e, val, lab["y"], re.escape(val[:4]))
+
+
+def _remplir_fiche(e, ind, log):
+    """Page « Project properties » de l'assistant : fiche véhicule, fiche ECU (avec le n° ECU s'il est connu) et
+    moteur. Ce que WinOLS a lui-même lu dans le fichier (constructeur, build, n° de logiciel…) n'est jamais remplacé :
+    MapGab ne remplit que les champs vides."""
+    if not e.cherche(r"properties|Eigenschaften|Propri[ée]t[ée]s"):
+        return False
+    fait = []
+    prod = sorted([l for l in e.lignes if re.fullmatch(r"\W*(Producer|Hersteller|Constructeur)\W*:?\W*", l["t"].strip())],
+                  key=lambda l: (l["x"], l["y"]))
+    # colonne de gauche = véhicule ; colonne du milieu : en haut l'ECU, en bas le moteur
+    gauche = [l for l in prod if l["x"] < e.v.w * 0.25]
+    milieu = sorted([l for l in prod if l["x"] >= e.v.w * 0.25], key=lambda l: l["y"])
+    cibles = []
+    if gauche:
+        cibles.append((gauche[0], ind.get("marque_winols") or ind.get("marque"), True))
+    for motif, cle, forcer in ((r"^\W*(Model|Modell|Mod[èe]le)\W*:?\W*$", "modele", True),
+                               (r"^\W*(Engine|Motor|Moteur)\W*:?\W*$", "moteur", True),
+                               (r"^\W*(Model year|Baujahr|Ann[ée]e)\W*:?\W*$", "annee", True),
+                               (r"^\W*Build\W*:?\W*$", "build", False),
+                               (r"^\W*ECU.?Nr\.?\s*Prod\w*\W*:?\W*$", "n_ecu", False),
+                               (r"^\W*Software\W*:?\W*$", "logiciel", False),
+                               (r"^\W*Displacement\W*:?\W*$", "cylindree_l", False),
+                               (r"^\W*(Output|Leistung|Puissance)\W*:?\W*$", "puissance", False)):
+        lab = e.cherche(motif)
+        if lab:
+            cibles.append((lab, ind.get(cle), forcer))
+    if milieu:
+        cibles.append((milieu[0], ind.get("fabricant_ecu"), False))
+    if len(milieu) > 1:
+        cibles.append((milieu[-1], ind.get("marque_winols") or ind.get("marque"), False))
+    for lab, val, forcer in cibles:
+        val = str(val or "").strip()
+        if not val:
+            continue                                    # inconnu : on passe outre
+        actuel = _valeur_a_droite(e, lab)
+        if actuel and not forcer:
+            continue                                    # déjà lu par WinOLS dans le fichier : on n'y touche pas
+        if actuel.upper() == val.upper():
+            continue
+        if _ecrire_champ(e, lab, val):
+            fait.append(f"{lab['t'].strip(' :')} {val}")
+        e.lire()
+    if fait:
+        log("VM WinOLS : fiche du projet remplie (" + ", ".join(fait) + ")")
+    return bool(fait)
 
 
 def _remplir_vehicule(e, ind, log):
@@ -751,7 +845,8 @@ def _importer(e, dossier_invite, log, ind=None):
         if e.cherche(r"Import directory|Source folder"):
             continue                                   # encore ouvert (import en cours)
         if ind and (e.cherche(SUIVANT) or e.cherche(FIN_IMPORT)):
-            _remplir_vehicule(e, ind, log)                 # pages de l'assistant : véhicule renseigné
+            if not _remplir_fiche(e, ind, log):            # page « Project properties » : fiche complète
+                _remplir_vehicule(e, ind, log)             # autres pages : véhicule renseigné
             e.lire()
             b = e.cherche(SUIVANT) or e.cherche(FIN_IMPORT)   # on parcourt les pages (pas « terminer » tout de suite)
         else:
@@ -871,7 +966,9 @@ def piloter(chemin, log=print, ind=None):
         _fermer_messages(e)
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
+        _fermer_bandeau(e, log)
         _importer(e, invite + r"\import_winols", log, ind)
+        _fermer_bandeau(e, log)
         liste, attendu = _lire_liste(e, log)
         if not liste:
             e.debug("vmwinols_vide")
