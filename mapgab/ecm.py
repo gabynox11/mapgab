@@ -645,8 +645,29 @@ def lancer_ecm(e, log):
 TITRE = re.compile(r"(?:Editer|Éditer|diter)\s+table\s*:?\s*(.+?)\s*-\s*Valeurs", re.I)
 ADR = re.compile(r"Adr\W{0,3}\s*[0Oo]\s*[xX×]\s*((?:[0-9A-Fa-fOoIlSsZ]\s?){4,7})", re.I)  # « Adr. 0x1 F06S4 » (OCR)
 TAILLE = re.compile(r"Taille\s*(\d+)\s*[xX×]\s*(\d+)")
-FACT = re.compile(r"K\s*=\s*([\d.,]+)")
+FACT = re.compile(r"K\s*=\s*(\d+(?:[.,]\d+)?)(?![\w.,])")
 ITEM = re.compile(r"^(.{3,80}?)\s*\((\d+)\)\s*$")
+
+
+def _relire_barre(e, ecran):
+    """Relit, agrandie, la barre d'état de l'éditeur de table (« Adr. 0x… », « Taille 14x16 », « K = 0.1 »)."""
+    img = getattr(e, "img", None)
+    adr = next((l for l in ecran if re.match(r"\W*Adr", l["t"])), None) or \
+        next((l for l in ecran if re.match(r"\W*Taille", l["t"])), None)
+    if img is None or not adr:
+        return ""
+    try:
+        from . import ocr
+        from PIL import Image, ImageOps
+        y0, y1 = max(0, adr["y"] - 14), min(img.height, adr["y"] + 14)
+        x0 = max(0, adr["x"] - 60)
+        bout = img.crop((x0, y0, min(img.width, x0 + 900), y1))
+        bout = ImageOps.expand(bout.resize((bout.width * 2, bout.height * 2), Image.LANCZOS), 20, fill="white")
+        txt = " ".join(l["t"] for l in ocr.lire_image(bout, k=2))
+        # chiffres lus comme lettres (« K=O.I », « 0x1C3S6C ») : corrigés seulement dans les nombres
+        return re.sub(r"(K\s*=\s*)([0-9OoIl.,]+)", lambda m: m.group(1) + m.group(2).translate(str.maketrans("OoIl", "0011")), txt)
+    except Exception:  # noqa
+        return ""
 
 
 def _lire_cartes(e, log, prog=None):
@@ -676,6 +697,9 @@ def _lire_cartes(e, log, prog=None):
             txt = " ".join(x["t"] for x in ecran)
             m_t, m_a = TITRE.search(txt), ADR.search(txt)
             m_s, m_k = TAILLE.search(txt), FACT.search(txt)
+            if not (m_a and m_s and m_k):       # barre d'état en petite police : relue agrandie (l'OCR saute « 0x1C356C »)
+                bas = _relire_barre(e, ecran)
+                m_a, m_s, m_k = m_a or ADR.search(bas), m_s or TAILLE.search(bas), FACT.search(bas) or m_k
             if not m_a:
                 e.debug(f"ecm_carte_sans_adresse_{len(vus)}")
             if m_a:
