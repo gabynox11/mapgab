@@ -671,11 +671,21 @@ def _relire_barre(e, ecran):
         return ""
 
 
+def _norm_nom(t):
+    return re.sub(r"[^a-z0-9]", "", (t or "").lower())
+
+
+def _nom_item(l):
+    m = ITEM.match(l["t"].strip())
+    return _norm_nom(m.group(1)) if m else ""
+
+
 def _lire_cartes(e, log, prog=None):
     """Ouvre chaque carte de « Cartos disponibles » et lit nom / adresse / taille / facteur.
     Une carte à la fois, positions relues après chaque fermeture : ECM fait défiler la liste vers l'élément
     sélectionné, une position lue avant devient fausse (on rouvrait sans cesse la même carte)."""
     vus, cartes, adresses, sans_nouveau, echecs = set(), [], set(), 0, 0
+    noms = set()                             # cartes déjà ouvertes (nom lu dans le titre de l'éditeur)
     lignes = None
     for tour in range(600):
         lignes = lignes or e.lire()
@@ -684,7 +694,7 @@ def _lire_cartes(e, log, prog=None):
             break
         items = sorted([l for l in lignes if l["x"] > zone["x"] - 20 and l["y"] > zone["y"] + 8
                         and ITEM.match(l["t"].strip())], key=lambda l: l["y"])
-        nouveaux = [l for l in items if l["t"].strip() not in vus]
+        nouveaux = [l for l in items if l["t"].strip() not in vus and _nom_item(l) not in noms]
         if not nouveaux:
             # plus rien de neuf à l'écran : on fait défiler (dernier élément sélectionné puis flèche bas)
             sans_nouveau += 1
@@ -695,6 +705,18 @@ def _lire_cartes(e, log, prog=None):
             lignes = None
             continue
         sans_nouveau = 0
+        # ECM reprend la main : sa liste défile alors vers la carte sélectionnée avant. On lui donne d'abord le focus
+        # (clic sur le titre « Cartos disponibles », sans rien sélectionner), puis on relit les positions.
+        e.clic_texte(zone, dx=10)
+        time.sleep(0.6)
+        lignes = e.lire()
+        zone = e.cherche(r"Cartos disponibles", lignes) or zone
+        items = sorted([x for x in lignes if x["x"] > zone["x"] - 20 and x["y"] > zone["y"] + 8
+                        and ITEM.match(x["t"].strip())], key=lambda x: x["y"])
+        nouveaux = [x for x in items if x["t"].strip() not in vus and _nom_item(x) not in noms]
+        if not nouveaux:
+            lignes = None
+            continue
         l = nouveaux[0]
         vus.add(l["t"].strip())
         e.clic_texte(l, dx=20, double=True)
@@ -709,6 +731,8 @@ def _lire_cartes(e, log, prog=None):
         txt = " ".join(x["t"] for x in ecran)
         # titre pris sur SA ligne seulement (le texte joint de tout l'écran collait le menu au nom de la carte)
         m_t = next((m for m in (TITRE.search(x["t"]) for x in ecran) if m), None)
+        if m_t:
+            noms.add(_norm_nom(m_t.group(1)))
         m_a = ADR.search(txt)
         m_s, m_k = TAILLE.search(txt), FACT.search(txt)
         if not (m_a and m_s and m_k):           # barre d'état en petite police : relue agrandie (l'OCR saute « 0x1C356C »)
