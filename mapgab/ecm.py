@@ -626,7 +626,7 @@ def lancer_ecm(e, log):
 
 # ---------------------------------------------------------------- lecture d'un fichier
 TITRE = re.compile(r"(?:Editer|Éditer|diter)\s+table\s*:?\s*(.+?)\s*-\s*Valeurs", re.I)
-ADR = re.compile(r"Adr\.?\s*0x\s*([0-9A-Fa-fOo]{4,7})", re.I)
+ADR = re.compile(r"Adr\W{0,3}\s*[0Oo]\s*[xX×]\s*([0-9A-Fa-fOoIl]{4,7})", re.I)   # « Adr. 0x1C168A », « Adr: Ox… » (OCR)
 TAILLE = re.compile(r"Taille\s*(\d+)\s*[xX×]\s*(\d+)")
 FACT = re.compile(r"K\s*=\s*([\d.,]+)")
 ITEM = re.compile(r"^(.{3,80}?)\s*\((\d+)\)\s*$")
@@ -659,8 +659,10 @@ def _lire_cartes(e, log, prog=None):
             txt = " ".join(x["t"] for x in ecran)
             m_t, m_a = TITRE.search(txt), ADR.search(txt)
             m_s, m_k = TAILLE.search(txt), FACT.search(txt)
+            if not m_a:
+                e.debug(f"ecm_carte_sans_adresse_{len(vus)}")
             if m_a:
-                a = int(m_a.group(1).translate(str.maketrans("Oo", "00")), 16)
+                a = int(m_a.group(1).translate(str.maketrans("OoIl", "0011")), 16)
                 cartes.append({"adresse": a, "nom": (m_t.group(1) if m_t else ITEM.match(l["t"].strip()).group(1)).strip(),
                                "nx": int(m_s.group(1)) if m_s else 0, "ny": int(m_s.group(2)) if m_s else 0,
                                "facteur": float(m_k.group(1).replace(",", ".")) if m_k else 1.0})
