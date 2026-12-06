@@ -142,6 +142,27 @@ def _adapter_memoire(vm, i, log):
         log(f"VM VirtualBox : mémoire de la VM ramenée de {mem} à {nouveau} Mo (ce PC n'a que {libre} Mo libres)")
 
 
+def _adapter_souris(vm, i, log):
+    """Souris en position absolue (tablette USB) : sans elle, et sans Guest Additions, la VM ne place pas le pointeur
+    là où MapGab clique. Réglage fait VM éteinte (ou en veille faite par MapGab), valeur d'origine notée."""
+    pointeur = i.get("hidpointing", "")
+    if not pointeur or pointeur == "usbtablet":
+        return i
+    uuid = i.get("UUID", "")
+    if i.get("VMState") == "saved":
+        if uuid not in _suivi().get("veilles", {}):
+            return i
+        _cmd("discardstate", _ident(vm), delai=60)
+        _noter("veilles", uuid, None)
+    elif i.get("VMState") not in ("poweroff", "aborted"):
+        return i
+    _cmd("modifyvm", _ident(vm), "--usbohci", "on", delai=60)
+    if _cmd("modifyvm", _ident(vm), "--mouse", "usbtablet", delai=60)[0] == 0:
+        _noter("souris", uuid, pointeur)
+        log(f"VM VirtualBox : souris réglée en tablette USB (position exacte des clics ; avant : {pointeur})")
+    return info(vm)
+
+
 def remettre_memoire(vm, log=print):
     """Remet la mémoire d'origine de la VM (VM éteinte)."""
     i = info(vm)
@@ -250,6 +271,7 @@ def demarrer(vm, log=print, delai=180):
         fin = time.time() + 120                      # une VM VMware se met en veille : on attend qu'elle ait fini
         while _vmware_actives() and time.time() < fin:
             time.sleep(4)
+        i = _adapter_souris(vm, i, log)
         besoin = int(i.get("memory", "512") or 512) + 400
         if not _liberer_memoire(besoin, log):
             _adapter_memoire(vm, i, log)
