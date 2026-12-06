@@ -19,6 +19,7 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 FICHIER = RACINE / "bibliotheque" / "logiciels.json"
+ROLES = RACINE / "bibliotheque" / "vms_roles.json"      # rôle choisi à la main pour une VM (« ecm », « winols », « aucun »)
 WINOLS_CFG = RACINE / "bibliotheque" / "winols" / "reglages.json"
 WINOLS = re.compile(r"win\s*ols|\bols\b", re.I)
 ECM = re.compile(r"ecm|titanium|alientech", re.I)
@@ -131,8 +132,24 @@ def _infos_vbox(f):
     return {"nom": nom.group(1) if nom else Path(f).stem, "os": os_.group(1) if os_ else ""}
 
 
+def _cle_vm(v):
+    return os.path.normcase(str(v.get("fichier") or v.get("id") or "")).replace("\\\\", "\\")
+
+
+def roles_choisis():
+    try:
+        return json.loads(ROLES.read_text(encoding="utf-8"))
+    except Exception:  # noqa
+        return {}
+
+
 def _role(v):
-    """Ce que contient la VM, d'après son nom et son dossier."""
+    """Ce que contient la VM : le choix fait dans l'onglet Bibliothèque, sinon d'après son nom et son dossier."""
+    choix = roles_choisis().get(_cle_vm(v))
+    if choix in ("ecm", "winols"):
+        return choix
+    if choix == "aucun":
+        return ""
     t = f"{v.get('nom', '')} {v.get('fichier', '')}"
     if ECM.search(t):
         return "ecm"
@@ -164,9 +181,50 @@ def machines_virtuelles(vmx_trouves=(), vbox_trouves=()):
             vus.add(k)
             i = _infos_vbox(f)
             vms.append({"type": "virtualbox", "id": i.get("nom", Path(f).stem), "fichier": f, **i})
+    choix = roles_choisis()
     for v in vms:
         v["role"] = _role(v)
+        v["choix"] = choix.get(_cle_vm(v), "")
     return vms
+
+
+def _pilotage(v, vmrun):
+    """Ce que MapGab sait faire tout seul avec cette VM."""
+    if not v.get("role"):
+        return ""
+    if v["type"] == "vmware":
+        return "automatique" if vmrun else "VMware (vmrun) introuvable : indique son chemin plus bas"
+    return "VirtualBox : MapGab la reconnaît, le pilotage automatique se fait avec VMware Player (gratuit)"
+
+
+def chercher_vms(delai=30, profondeur=5):
+    """Recherche rapide des fichiers de machine virtuelle (.vmx, .vbox) sur tous les disques, à chaque démarrage :
+    une VM copiée sur un disque externe ou jamais ouverte sur ce PC est trouvée sans attendre le scan complet."""
+    try:
+        from .catalogue import lecteurs, EXCLUS
+    except Exception:  # noqa
+        return [], []
+    vmx, vbox, fin = [], [], time.time() + delai
+    for racine in lecteurs():
+        pile = [(racine, 0)]
+        while pile and time.time() < fin:
+            d, n = pile.pop()
+            try:
+                it = list(os.scandir(d))
+            except OSError:
+                continue
+            for e in it:
+                try:
+                    if e.is_dir(follow_symlinks=False):
+                        if n < profondeur and e.name.lower() not in EXCLUS and not e.name.startswith((".", "$")):
+                            pile.append((e.path, n + 1))
+                    elif e.name.lower().endswith(".vmx"):
+                        vmx.append(e.path)
+                    elif e.name.lower().endswith(".vbox"):
+                        vbox.append(e.path)
+                except OSError:
+                    continue
+    return vmx, vbox
 
 
 def charger():
@@ -176,9 +234,12 @@ def charger():
         return {}
 
 
-def detecter(vmx_trouves=(), vbox_trouves=(), log=print):
+def detecter(vmx_trouves=(), vbox_trouves=(), log=print, forcer=None):
     """Cherche les logiciels, garde le résultat et règle les chemins encore vides. Renvoie le résultat."""
+    forcer = os.path.normcase(str(forcer)).replace("\\\\", "\\") if forcer else None
     ancien = charger()
+    if not vmx_trouves and not vbox_trouves:      # démarrage ou bouton « Chercher » : recherche rapide des VM
+        vmx_trouves, vbox_trouves = chercher_vms()
     # les VM trouvées par un scan précédent restent connues (un disque externe peut être débranché aujourd'hui)
     vmx_trouves = list(dict.fromkeys(list(vmx_trouves) + ancien.get("vmx_trouves", [])))
     vbox_trouves = list(dict.fromkeys(list(vbox_trouves) + ancien.get("vbox_trouves", [])))
@@ -186,7 +247,14 @@ def detecter(vmx_trouves=(), vbox_trouves=(), log=print):
     res = {"date": time.strftime("%Y-%m-%d %H:%M"), "winols": winols_local(reg), "ecm": ecm_local(reg),
            "vms": machines_virtuelles(vmx_trouves, vbox_trouves),
            "vmx_trouves": vmx_trouves, "vbox_trouves": vbox_trouves}
-    res["reglages"] = appliquer(res, log)
+    try:
+        from . import chemins
+        vmrun = chemins.trouver("vmrun")
+    except Exception:  # noqa
+        vmrun = None
+    for v in res["vms"]:
+        v["pilotage"] = _pilotage(v, vmrun)
+    res["reglages"] = appliquer(res, log, forcer)
     try:
         FICHIER.parent.mkdir(parents=True, exist_ok=True)
         FICHIER.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -196,6 +264,22 @@ def detecter(vmx_trouves=(), vbox_trouves=(), log=print):
     if cle(res) != cle(ancien):
         log("Logiciels trouvés : " + (resume(res) or "ni WinOLS ni ECM Titanium sur ce PC"))
     return res
+
+
+def choisir_role(fichier, role, log=print):
+    """Rôle d'une VM choisi à la main dans l'onglet Bibliothèque ; elle devient la VM utilisée pour ce rôle."""
+    if role not in ("ecm", "winols", "aucun", ""):
+        raise ValueError("rôle inconnu")
+    roles = roles_choisis()
+    cle = _cle_vm({"fichier": fichier})
+    if role:
+        roles[cle] = role
+    else:
+        roles.pop(cle, None)
+    _ecrire(ROLES, roles)
+    ancien = charger()
+    return detecter(ancien.get("vmx_trouves") or [], ancien.get("vbox_trouves") or [], log=log,
+                    forcer=fichier if role in ("ecm", "winols") else None)
 
 
 def resume(res):
@@ -218,18 +302,23 @@ def _ecrire(p, d):
     Path(p).write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def appliquer(res, log=print):
-    """Règle ce qui est encore vide : VM ECM, VM WinOLS, WinOLS démo et WinOLS sous licence sur le PC."""
+def appliquer(res, log=print, forcer=None):
+    """Règle ce qui est encore vide : VM ECM, VM WinOLS, WinOLS démo et WinOLS sous licence sur le PC.
+    forcer = VM dont le rôle vient d'être choisi à la main : elle remplace le réglage actuel de ce rôle."""
     fait = []
+    choisie = next((v for v in res["vms"] if forcer and _cle_vm(v) == forcer and v.get("role")), None)
     # VM ECM Titanium (VMware : c'est ce que MapGab sait piloter)
     try:
         from . import ecm
         r = ecm.reglages()
-        if not (r.get("vmx") and Path(r["vmx"]).exists()):
+        v = None
+        if choisie and choisie["role"] == "ecm" and choisie["type"] == "vmware":
+            v = choisie
+        elif not (r.get("vmx") and Path(r["vmx"]).exists()):
             v = next((v for v in res["vms"] if v["role"] == "ecm" and v["type"] == "vmware" and Path(v["fichier"]).exists()), None)
-            if v:
-                ecm.sauver_reglages({**r, "vmx": v["fichier"]})
-                fait.append(f"VM ECM Titanium : {v.get('nom')}")
+        if v and v["fichier"] != r.get("vmx"):
+            ecm.sauver_reglages({**r, "vmx": v["fichier"]})
+            fait.append(f"VM ECM Titanium : {v.get('nom')}")
     except Exception as e:  # noqa
         log(f"Logiciels : réglage de la VM ECM impossible ({e})")
     # VM WinOLS
@@ -237,11 +326,15 @@ def appliquer(res, log=print):
         from . import vmwinols
         r = vmwinols.reglages()
         ok = r.get("id") and (r.get("type") != "vmware" or Path(r.get("fichier", "")).exists())
-        if not ok:
+        v = None
+        if choisie and choisie["role"] == "winols":
+            v = choisie
+        elif not ok:
             v = next((v for v in res["vms"] if v["role"] == "winols"), None)
-            if v:
-                _ecrire(vmwinols.REGLAGES, {**r, **{k: v[k] for k in ("type", "nom", "id", "fichier") if k in v}})
-                fait.append(f"VM WinOLS : {v.get('nom')}")
+        if v and v.get("id") != r.get("id"):
+            garde = {k: x for k, x in r.items() if k not in ("icone_winols", "ip")}   # autre VM : autre écran, autre IP
+            _ecrire(vmwinols.REGLAGES, {**garde, **{k: v[k] for k in ("type", "nom", "id", "fichier") if k in v}})
+            fait.append(f"VM WinOLS : {v.get('nom')}")
     except Exception as e:  # noqa
         log(f"Logiciels : réglage de la VM WinOLS impossible ({e})")
     # WinOLS sur le PC : démo (lecture des cartes potentielles) et licence (pilotage complet sans VM)

@@ -3530,6 +3530,22 @@ def logiciels_chercher():
     return {**r, "resume": logiciels.resume(r)}
 
 
+class RoleVm(BaseModel):
+    fichier: str
+    role: str = ""
+
+
+@app.post("/api/logiciels/role")
+def logiciels_role(r: RoleVm):
+    """Rôle d'une VM choisi à la main (WinOLS, ECM Titanium ou rien) : elle devient la VM pilotée pour ce rôle."""
+    from . import logiciels
+    try:
+        res = logiciels.choisir_role(r.fichier, r.role, log=lambda t: S.log(t, "biblio"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {**res, "resume": logiciels.resume(res)}
+
+
 # ---- Logs de la communauté : ce que chaque log analysé apprend à MapGab (anonyme, partageable) --------------------
 def synchro_logs():
     """Télécharge les contributions « logs » de la communauté (dépôt GitHub public, lecture seule)."""

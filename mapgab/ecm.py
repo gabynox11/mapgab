@@ -66,9 +66,13 @@ def trouver_vmx():
         pass
     if not cands:                      # poste externe : VM copiée dans le dossier « VM » à côté de MapGab
         cands = [str(f) for f in (RACINE / "VM").glob("**/*.vmx") if "ecm" in str(f).lower()]
-    if not cands and Path("F:/").exists():
-        for f in Path("F:/").glob("*cm*itanium*/**/*.vmx"):
-            cands.append(str(f))
+    if not cands:                      # VM trouvée sur n'importe quel disque par la recherche des logiciels
+        try:
+            from . import logiciels
+            cands = [v["fichier"] for v in logiciels.charger().get("vms", [])
+                     if v.get("role") == "ecm" and v.get("type") == "vmware" and Path(v.get("fichier", "")).exists()]
+        except Exception:  # noqa
+            pass
     return cands[0] if cands else ""
 
 

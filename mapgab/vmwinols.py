@@ -88,6 +88,13 @@ def vm():
     if r.get("id") and (r.get("type") != "vmware" or Path(r.get("fichier", "")).exists()):
         return r
     v = detecter()["winols"]
+    if not v:                          # VM trouvée sur n'importe quel disque (ou rôle choisi à la main)
+        try:
+            from . import logiciels
+            v = next(({k: x[k] for k in ("type", "nom", "id", "fichier") if k in x}
+                      for x in logiciels.charger().get("vms", []) if x.get("role") == "winols"), None)
+        except Exception:  # noqa
+            v = None
     if not v:                          # poste externe : VM copiée dans le dossier « VM » à côté de MapGab
         f = [x for x in (RACINE / "VM").glob("**/*.vmx") if "winols" in str(x).lower().replace(" ", "")]
         if f:
