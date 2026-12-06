@@ -642,7 +642,8 @@ def lancer_ecm(e, log):
 
 
 # ---------------------------------------------------------------- lecture d'un fichier
-TITRE = re.compile(r"(?:Editer|Éditer|diter)\s+table\s*:?\s*(.+?)\s*-\s*Valeurs", re.I)
+TITRE = re.compile(r"(?:Editer|Éditer|diter)\s+table\s*:?\s*(.+?)\s*(?:-\s*Valeurs|$)", re.I)
+TAILLE_FICHIER = [0]                       # taille du fichier analysé : une adresse lue au-delà est un chiffre en trop
 ADR = re.compile(r"Adr\W{0,3}\s*[0Oo]\s*[xX×]\s*((?:[0-9A-Fa-fOoIlSsZ]\s?){4,7})", re.I)  # « Adr. 0x1 F06S4 » (OCR)
 TAILLE = re.compile(r"Taille\s*(\d+)\s*[xX×]\s*(\d+)")
 FACT = re.compile(r"K\s*=\s*(\d+(?:[.,]\d+)?)(?![\w.,])")
@@ -706,7 +707,9 @@ def _lire_cartes(e, log, prog=None):
             continue
         ecran = (getattr(e, "lignes", None) if getattr(e, "vnc", False) else None) or e.lire()   # écran déjà lu
         txt = " ".join(x["t"] for x in ecran)
-        m_t, m_a = TITRE.search(txt), ADR.search(txt)
+        # titre pris sur SA ligne seulement (le texte joint de tout l'écran collait le menu au nom de la carte)
+        m_t = next((m for m in (TITRE.search(x["t"]) for x in ecran) if m), None)
+        m_a = ADR.search(txt)
         m_s, m_k = TAILLE.search(txt), FACT.search(txt)
         if not (m_a and m_s and m_k):           # barre d'état en petite police : relue agrandie (l'OCR saute « 0x1C356C »)
             bas = _relire_barre(e, ecran)
@@ -714,8 +717,11 @@ def _lire_cartes(e, log, prog=None):
         if not m_a:
             e.debug(f"ecm_carte_sans_adresse_{len(vus)}")
         else:
-            a = int(re.sub(r"\s", "", m_a.group(1)).translate(str.maketrans("OoIlSsZ", "0011552")), 16)
-            if a not in adresses:               # même carte rouverte : comptée une fois
+            hx = re.sub(r"\s", "", m_a.group(1)).translate(str.maketrans("OoIlSsZ", "0011552"))
+            while TAILLE_FICHIER[0] and len(hx) > 4 and int(hx, 16) >= TAILLE_FICHIER[0]:
+                hx = hx[:-1]                    # « 0x1C43B8D » : lettre d'à côté collée par l'OCR
+            a = int(hx, 16)
+            if a not in adresses and (not TAILLE_FICHIER[0] or a < TAILLE_FICHIER[0]):               # même carte rouverte : comptée une fois
                 adresses.add(a)
                 cartes.append({"adresse": a, "nom": (m_t.group(1) if m_t else ITEM.match(l["t"].strip()).group(1)).strip(),
                                "nx": int(m_s.group(1)) if m_s else 0, "ny": int(m_s.group(2)) if m_s else 0,
@@ -746,6 +752,7 @@ def analyser(chemin, log=print, prog=None, ind=None):
             pass
     nom = "carto.bin"          # nom court et fixe : facile à lire à l'écran dans la VM
     shutil.copy2(chemin, ECHANGE / nom)
+    TAILLE_FICHIER[0] = Path(chemin).stat().st_size
     e = demarrer_vnc(log) or demarrer_vbox(log) or demarrer_vm(log)
     e.verifier = getattr(log, "verifier", None)       # arrêt demandé : vu à chaque lecture de l'écran
     sur = getattr(log, "sur", log)
