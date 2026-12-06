@@ -756,36 +756,37 @@ def _saisir(e, texte, y_champ, motif):
 
 
 def _fermer_bandeau(e, log):
-    """Bandeau d'information de WinOLS (mise à jour / enregistrement) qui cache le haut de la fenêtre : il se ferme
-    avec sa propre croix, en haut à droite du bandeau (invisible tant que la souris n'est pas dessus)."""
-    for _ in range(1):                                  # un seul essai : jamais plus de quelques secondes
+    """Bandeau « WinOLS hasn't been updated… / Search now for updates » au démarrage : fermé par sa croix (en haut à
+    droite du bandeau, visible seulement au survol). Jamais « Search now for updates » (pas d'Internet dans la VM)."""
+    for _ in range(2):
         e.lire()
-        l = e.cherche(r"not registered|hasn.t been updated|re-registered|Search now for updates")
+        l = e.cherche(r"not registered|hasn.t been updated|re-registered")
         if not l or e.img is None:
             return False
-        img = e.img.convert("RGB")
-        y = max(2, int(l["y"]) - 14)
-        fond = img.getpixel((min(img.width - 1, int(l["x"]) - 30), y))
-        x0 = max(int(m[0]) for m in l.get("mots") or [[l["x"]]]) + 40
-        bord, suite = None, 0
-        for x in range(min(x0, img.width - 1), img.width):
-            p = img.getpixel((x, y))
-            suite = suite + 1 if sum(abs(a - b) for a, b in zip(p, fond)) > 60 else 0
-            if suite >= 4:
-                bord = x - 4
+        img = e.img.convert("L")
+        x = img.width - 14
+        # haut du bandeau : première ligne au-dessus du texte dont la teinte change nettement
+        haut, ref = int(l["y"]) - 10, img.getpixel((x, int(l["y"])))
+        for y in range(int(l["y"]) - 4, max(0, int(l["y"]) - 40), -1):
+            if abs(img.getpixel((x, y)) - ref) > 18:
+                haut = y + 1
                 break
-        if bord is None:
-            return False
-        for dy in (-12,):                               # la croix apparaît au survol
-            bx, by = bord - 9, int(l["y"]) + dy
-            e.v.bouger(bx, by)
-            time.sleep(0.5)
-            e.v.clic(bx, by)
-            time.sleep(0.8)
-            e.lire()
-            if not e.cherche(r"not registered|hasn.t been updated|re-registered"):
-                log("VM WinOLS : bandeau d'information refermé")
-                return True
+        e.v.bouger(x - 6, haut + 9)                      # survol : la croix apparaît
+        time.sleep(0.7)
+        im2 = e.v.capture().convert("L")
+        sombres = [(xx, yy) for xx in range(img.width - 40, img.width - 1) for yy in range(haut, haut + 24)
+                   if im2.getpixel((xx, yy)) < 90]
+        if sombres:
+            cx = sum(p[0] for p in sombres) // len(sombres)
+            cy = sum(p[1] for p in sombres) // len(sombres)
+        else:
+            cx, cy = x - 6, haut + 9
+        e.v.clic(cx, cy)
+        time.sleep(1)
+        e.lire()
+        if not e.cherche(r"not registered|hasn.t been updated|re-registered"):
+            log("VM WinOLS : bandeau de mise à jour refermé (aucune recherche lancée)")
+            return True
     return False
 
 
