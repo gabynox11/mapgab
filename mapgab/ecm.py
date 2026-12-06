@@ -643,7 +643,7 @@ def lancer_ecm(e, log):
 
 # ---------------------------------------------------------------- lecture d'un fichier
 TITRE = re.compile(r"(?:Editer|Éditer|diter)\s+table\s*:?\s*(.+?)\s*-\s*Valeurs", re.I)
-ADR = re.compile(r"Adr\W{0,3}\s*[0Oo]\s*[xX×]\s*([0-9A-Fa-fOoIl]{4,7})", re.I)   # « Adr. 0x1C168A », « Adr: Ox… » (OCR)
+ADR = re.compile(r"Adr\W{0,3}\s*[0Oo]\s*[xX×]\s*((?:[0-9A-Fa-fOoIlSsZ]\s?){4,7})", re.I)  # « Adr. 0x1 F06S4 » (OCR)
 TAILLE = re.compile(r"Taille\s*(\d+)\s*[xX×]\s*(\d+)")
 FACT = re.compile(r"K\s*=\s*([\d.,]+)")
 ITEM = re.compile(r"^(.{3,80}?)\s*\((\d+)\)\s*$")
@@ -679,7 +679,7 @@ def _lire_cartes(e, log, prog=None):
             if not m_a:
                 e.debug(f"ecm_carte_sans_adresse_{len(vus)}")
             if m_a:
-                a = int(m_a.group(1).translate(str.maketrans("OoIl", "0011")), 16)
+                a = int(re.sub(r"\s", "", m_a.group(1)).translate(str.maketrans("OoIlSsZ", "0011552")), 16)
                 cartes.append({"adresse": a, "nom": (m_t.group(1) if m_t else ITEM.match(l["t"].strip()).group(1)).strip(),
                                "nx": int(m_s.group(1)) if m_s else 0, "ny": int(m_s.group(2)) if m_s else 0,
                                "facteur": float(m_k.group(1).replace(",", ".")) if m_k else 1.0})
@@ -1049,9 +1049,14 @@ def _parcourez(e, lignes, essai=0):
     """Position du bouton « Parcourez » du fichier d'origine. Lu à l'écran si possible ; sinon déduit de deux
     repères toujours lisibles (« Nom du fichier » et le bouton « Ouvrir » de la base de données), qui donnent
     l'échelle de l'affichage quelle que soit la taille de la fenêtre de la VM."""
-    pz = e.cherche(r"Parcour", lignes)
-    if pz:
-        return pz["x"] + 12, pz["y"]
+    tous = [l for l in lignes if re.search(r"Parcour", l["t"])]
+    if tous:
+        from .ocr import x_de
+        orig = e.cherche(r"Fichier d.?\s?ORIGINE|d.ORIGINE", lignes)
+        modif = e.cherche(r"Fichier MODIFI|MODIFI[ÉE]", lignes)
+        cands = [l for l in tous if orig and l["y"] > orig["y"] - 5 and (not modif or l["y"] < modif["y"])]
+        pz = min(cands or tous, key=lambda l: l["y"])       # le plus haut = fichier d'ORIGINE
+        return x_de(pz, "Parcour") + 12, pz["y"]
     labs = sorted([l for l in lignes if re.search(r"N[ao]m du [Ff]ichier", l["t"])], key=lambda l: l["y"])
     ouvs = sorted([{**l, "x": __import__("mapgab.ocr", fromlist=["x_de"]).x_de(l, "Ouvrir")}
                    for l in lignes if re.search(r"Ouvrir", l["t"])], key=lambda l: l["y"])
@@ -1216,17 +1221,39 @@ def _recherche_manuelle(e, ind, log):
     rangs = _lancer_recherche(e, log, ind, rapide=True)          # 1) drivers déjà sur le PC : quelques secondes
     if not _bons(rangs, ind):
         rangs = _lancer_recherche(e, log, ind, rapide=False) or rangs   # 2) toute la base d'ECM, 2 min au plus
+    if not _bons(rangs, ind) and ind.get("modele"):              # 3) toute la marque (sans le modèle)
+        log(f"ECM : rien d'exact pour {ind['marque']} {ind['modele']}, recherche sur toute la marque…")
+        _choisir_liste(e, r"^\W*Mod[èe]le\W*$", ["(tous)", "Tous", "(all)", "*"], log, prefixe=True)
+        rangs = _lancer_recherche(e, log, ind, rapide=False) or rangs
+    if not _bons(rangs, ind):                                    # 4) onglet « Boitier » : même calculateur, autre marque
+        calc = ((ind.get("calculateurs") or [""])[0] or ind.get("famille") or "").strip()
+        ong = e.cherche(r"^\W*Bo[iî]tier\W*$", e.lire())
+        if calc and ong:
+            log(f"ECM : recherche par calculateur {calc} (toutes marques)…")
+            e.clic_texte(ong, dx=10)
+            time.sleep(0.8)
+            if _choisir_liste(e, r"^\W*Bo[iî]tier\W*$", [calc, calc[:7], calc[:5]], log, prefixe=True):
+                rangs = _lancer_recherche(e, log, ind, rapide=False) or rangs
     if not rangs:
-        log("ECM : la recherche manuelle ne donne aucun driver")
+        log("ECM : la recherche manuelle ne donne aucun driver, même voisin")
         return None
+    calc = re.sub(r"\W", "", ((ind.get("calculateurs") or [""])[0] or "")).upper()
     fam = re.sub(r"\W", "", ind.get("famille") or "").upper()
     cyl, pw = ind.get("cylindree"), ind.get("puissance")
+    marque = (ind.get("marque") or "").upper()
 
     def score(l):
         t = re.sub(r"\s+", " ", l["t"].upper())
+        c = re.sub(r"\W", "", t)
         sc = 0
-        if fam and fam in re.sub(r"\W", "", t):
-            sc += 6
+        if calc and calc in c:
+            sc += 8                                  # même calculateur exact (EDC16C39)
+        elif calc and calc[:7] in c:
+            sc += 4                                  # même génération (EDC16C3x)
+        elif fam and fam in c:
+            sc += 3                                  # même famille (EDC16)
+        if marque and marque.split()[0] in t:
+            sc += 2
         if cyl and str(cyl) in t:
             sc += 3
         if pw and re.search(rf"\b{pw}\s*C[VH]", t):
@@ -1235,9 +1262,8 @@ def _recherche_manuelle(e, ind, log):
             sc += 1
         return sc
     best = max(rangs, key=score)
-    if score(best) < 6 and fam:
-        log(f"ECM : aucun driver {ind.get('famille')} dans les {len(rangs)} résultats : pas de driver voisin")
-        return None
+    proche = "même calculateur" if score(best) >= 8 else ("calculateur proche" if score(best) >= 3 else "voisin éloigné")
+    log(f"ECM : meilleur driver parmi {len(rangs)} : {proche} (à confirmer, adresses à vérifier)")
     nom = RANG_DRIVER.match(best["t"].strip()).group(1)
     e.clic_texte(best, dx=6)
     time.sleep(0.8)
