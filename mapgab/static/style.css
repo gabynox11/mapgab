@@ -285,3 +285,7 @@ img,svg,canvas{max-width:100%}
 
 #btnMicro.enregistre{background:#d33;border-color:#d33;color:#fff;animation:apPulse 1.2s infinite}
 select.langue { width: auto; padding: 4px 6px; font-weight: 600; }
+.grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 900px) { .grille2 { grid-template-columns: 1fr; } }
+.stat { font-size: 18px; font-weight: 600; margin: 6px 0; }
+#avantApresListe .carte-panneau { margin-top: 10px; }

@@ -3619,3 +3619,61 @@ def ralenti_etat():
     if S.base is None:
         return {"carte": False}
     return {"carte": bool(P.adresses(S.profil or {}, "consigne_ralenti"))}
+
+
+# ---- Avant / après : ce que le stage (ou toute modification) a changé, carte par carte -------------------------------
+@app.get("/api/avant_apres")
+def avant_apres(maxi: int = 12):
+    """Cartes qui diffèrent entre l'original et la copie de travail : valeurs avant / après, écart %, profil le long
+    de l'axe X (pleine charge : maximum par colonne, minimum pour la fumée), plus le résumé du banc."""
+    if S.base is None or S.travail is None:
+        return {"cartes": [], "banc": None}
+    from .expertise import ECHELLE_ROLE
+    base, trav = bytes(S.base), bytes(S.travail)
+    roles = {}
+    for r in P.ROLES:
+        for a in P.adresses(S.profil or {}, r):
+            roles[a] = r
+    out = []
+    for c in S.cartes:
+        if base[c.data_offset:c.fin] == trav[c.data_offset:c.fin]:
+            continue
+        o, m = c.lire(base).astype(float), c.lire(trav).astype(float)
+        role = roles.get(c.offset) or roles.get(c.data_offset) or (S.reco.get(c.offset) or {}).get("role") or ""
+        ech, unite = ECHELLE_ROLE.get(role, (None, ""))
+        f = P.ECHELLES.get(ech, 1.0) if ech else 1.0
+        if isinstance(c, DF.CarteDef):
+            try:
+                o, _, _ = c.physique(base)
+                m, _, _ = c.physique(trav)
+                o, m, f, unite = np.asarray(o, float), np.asarray(m, float), 1.0, c.unite or unite
+            except Exception:  # noqa
+                pass
+        o2, m2 = o * f, m * f
+        if o2.ndim == 1:
+            o2, m2 = o2.reshape(1, -1), m2.reshape(1, -1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            pct = np.where(np.abs(o2) > 1e-9, (m2 - o2) / np.abs(o2) * 100, 0.0)
+        ch = np.abs(m2 - o2) > 1e-9
+        fumee = role == "limiteur_fumee"
+        prof_o = (o2.min(axis=0) if fumee else o2.max(axis=0)).tolist()
+        prof_m = (m2.min(axis=0) if fumee else m2.max(axis=0)).tolist()
+        rc = S.reco.get(c.offset) or {}
+        out.append({"offset": hex(c.offset), "nom": c.nom, "role": P.ROLES[role][0] if role in P.ROLES else
+                    (rc.get("nom") or ""), "unite": unite, "axe_x": list(c.axe_x), "axe_y": list(c.axe_y) or [0],
+                    "avant": np.round(o2, 3).tolist(), "apres": np.round(m2, 3).tolist(),
+                    "ecart_pct": np.round(pct, 1).tolist(), "profil_avant": np.round(prof_o, 3).tolist(),
+                    "profil_apres": np.round(prof_m, 3).tolist(), "cellules": int(ch.sum()),
+                    "ecart_moyen_pct": round(float(pct[ch].mean()), 1) if ch.any() else 0.0,
+                    "ecart_max_pct": round(float(pct[ch].max() if not fumee else pct[ch].min()), 1) if ch.any() else 0.0})
+    out.sort(key=lambda x: (not x["role"], -x["cellules"]))
+    banc_r = None
+    try:                                     # banc sans écrire dans le journal (appelé à chaque rafraîchissement)
+        b = json.loads(json.dumps(banc.banc(trav, S.profil, base), default=_f))
+        pts = lambda k: [{"regime": p["regime"], "ch": p.get("puissance_ch"), "nm": p.get("couple_nm")}
+                         for p in ((b.get(k) or {}).get("points") or [])]
+        banc_r = {"avant": b.get("resume_ref"), "apres": b.get("resume"), "verdict": b.get("verdict"),
+                  "courbe_avant": pts("reference"), "courbe_apres": pts("modifie")}
+    except Exception:  # noqa
+        pass
+    return {"cartes": out[:maxi], "total": len(out), "banc": banc_r}

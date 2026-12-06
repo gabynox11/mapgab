@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/style.css?v=20261204b">
+<link rel="stylesheet" href="/static/style.css?v=20261206a">
 <script src="/plotly.js"></script>
 </head>
 <body>
@@ -150,6 +150,14 @@
     <h1>Stage</h1>
     <p class="aide">Le stage est appliqué sur le fichier d'origine, puis le banc virtuel se lance automatiquement.</p>
     <div class="grille4" id="cartesStage"></div>
+    <div class="carte-panneau" id="avantApresBloc" hidden style="border-color:var(--accent)">
+      <div class="titre-carte"><h3>Avant / après</h3><button class="btn discret" id="btnAvantApres">Actualiser</button></div>
+      <p class="petit">Ce que le stage (ou toute modification) a changé par rapport au fichier d'origine : puissance et couple
+        au banc virtuel, puis chaque carte modifiée — en gris l'origine, en bleu le nouveau profil, et l'écart en % cellule
+        par cellule (orange = augmenté, bleu = baissé).</p>
+      <div id="avantApresResume"></div>
+      <div id="avantApresListe"></div>
+    </div>
     <div class="carte-panneau" id="ralentiBloc">
       <div class="titre-carte"><h3>Ralenti</h3><span id="ralentiEtat" class="puce">—</span></div>
       <p class="petit">Après un volant moteur ou un embrayage changé, un turbo plus gros, ou pour un ralenti qui « galope » :
@@ -479,5 +487,6 @@
 <script src="/static/contributions.js?v=20261206a"></script>
 <script src="/static/communaute.js?v=20261206a"></script>
 <script src="/static/ralenti.js?v=20261206a"></script>
+<script src="/static/avantapres.js?v=20261206a"></script>
 </body>
 </html>
