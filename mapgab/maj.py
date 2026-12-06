@@ -290,16 +290,29 @@ def mettre_a_jour(journal=_rien):
     return changes
 
 
+INTERVALLE = 30 * 60          # MapGab ouvert longtemps : nouvelle vérification toutes les 30 minutes
+
+
 def demarrer(journal=_rien, attente=20):
-    """Lancé au démarrage de MapGab, en arrière-plan."""
+    """Lancé au démarrage de MapGab, en arrière-plan. Chez les utilisateurs, la vérification recommence toutes les
+    30 minutes : une mise à jour publiée pendant que MapGab est ouvert s'installe sans avoir à le relancer (le
+    redémarrage attend que MapGab soit inoccupé et que les modifications soient enregistrées)."""
     time.sleep(attente)
-    try:
+    premier = True
+    while True:
+        try:
+            if SOURCE.exists():
+                if premier:
+                    publier(journal)
+            else:
+                mettre_a_jour(journal)
+        except Exception as e:  # noqa — pas de réseau, GitHub indisponible… on réessaiera plus tard
+            if premier:
+                journal(f"Mise à jour automatique impossible pour l'instant : {e}", "attention")
+        premier = False
         if SOURCE.exists():
-            publier(journal)
-        else:
-            mettre_a_jour(journal)
-    except Exception as e:  # noqa — pas de réseau, GitHub indisponible… on réessaiera au prochain démarrage
-        journal(f"Mise à jour automatique impossible pour l'instant : {e}", "attention")
+            return
+        time.sleep(INTERVALLE)
 
 
 if __name__ == "__main__":
@@ -307,4 +320,4 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "essai":
         print(publier(essai=True))
     else:
-        demarrer(attente=0)
+        print(publier() if SOURCE.exists() else mettre_a_jour(print))
