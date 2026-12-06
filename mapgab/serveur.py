@@ -1743,12 +1743,29 @@ class Modif(BaseModel):
     valeur_max: float | None = None
 
 
+def _role_carte(c):
+    for r in P.ROLES:
+        adrs = P.adresses(S.profil or {}, r)
+        if c.offset in adrs or c.data_offset in adrs:
+            return r
+    from .reconnaissance import role_depuis_nom
+    return (S.reco.get(c.offset) or {}).get("role") or role_depuis_nom(c.nom or "")
+
+
+def _lecture_seule(c):
+    """EGR et capteurs : reconnus pour comprendre la carto, jamais modifiés par MapGab."""
+    return _role_carte(c) in P.LECTURE_SEULE
+
+
 @app.post("/api/carte/modifier")
 def carte_modifier(m: Modif):
     S.exige()
     c = S.carte(m.offset)
     if hex(c.offset) in [k.lower() for k in S.profil.get("interdites", {})]:
         raise HTTPException(400, "Carte protégée par le profil")
+    if _lecture_seule(c):
+        raise HTTPException(400, f"{c.nom} : carte EGR ou capteur, en lecture seule. MapGab ne modifie ni l'EGR ni les "
+                                 "capteurs (aucune suppression EGR / FAP / AdBlue)")
     with S.verrou:
         r = modif.modifier_carte(S.travail, c, pourcent=m.pourcent, offset=m.decalage,
                                  lignes=(m.y0, m.y1), colonnes=(m.x0, m.x1), valeur_max=m.valeur_max)
@@ -2343,6 +2360,8 @@ def biblio_appliquer(a: Appliquer):
     for p in biblio.proposer(S.base, S.cartes):
         if a.offsets and p["offset"] not in a.offsets:
             continue
+        if _lecture_seule(p["_carte"]):
+            continue
         plafond_val = None
         if p["_carte"].offset in P.adresses(S.profil, "consigne_rail"):
             plafond_val = S.profil["moteur"]["rail_max_bar"] / P.ECHELLES["rail"]
@@ -2404,8 +2423,13 @@ def _outils():
                                     "modifications": S.journal}, "Infos sur le fichier ouvert et les modifications en cours", {}),
         "lister_cartes": (lister, "Liste les cartes du fichier ouvert (offset, rôle, modifiée ?)", {}),
         "voir_carte": (voir, "Valeurs d'une carte. offset en hexa ex. 0x1C1CFC", {"offset": "string"}),
-        "modifier_carte": (mod, "Modifie une carte en % (zone optionnelle : indices de ligne/colonne)",
+        "modifier_carte": (mod, "Modifie une carte en % (zone optionnelle : indices de ligne/colonne). Les cartes EGR et "
+                           "capteurs sont en lecture seule : jamais de suppression EGR / FAP / AdBlue",
                            {"offset": "string", "pourcent": "number"}),
+        "ajuster_ralenti": (lambda delta, chaud=True: ralenti_ajuster(Ralenti(delta=int(delta), chaud=bool(chaud))),
+                            "Décale la consigne de ralenti de delta tr/min (entre -150 et +150), moteur chaud seulement "
+                            "par défaut ; reste entre 700 et 1200 tr/min. Pour stabiliser le ralenti ou après un volant / "
+                            "embrayage / turbo modifié", {"delta": "integer", "chaud": "boolean"}),
         "appliquer_stage": (lambda stage: {k: v for k, v in appliquer_stage(Stage(stage=str(stage))).items()
                                            if k in ("resume", "resume_ref", "verdict", "alertes")},
                             "Applique une recette : stage « 1 », « 2 », ou palier « max1 » à « max8 » (seulement le palier validé + 1), puis lance le banc", {"stage": "string"}),
@@ -3567,3 +3591,31 @@ def communaute_exporter():
             CM.exporter(log=lambda x: (S.log(x, "biblio"), t.avance(etape=x[:60])))
     threading.Thread(target=tache, daemon=True).start()
     return {"lance": True}
+
+
+
+# ---- Ralenti -------------------------------------------------------------------------------------------------------
+class Ralenti(BaseModel):
+    delta: int = 50
+    chaud: bool = True
+
+
+@app.post("/api/ralenti")
+def ralenti_ajuster(r: Ralenti):
+    """Décale la consigne de ralenti sur la copie de travail (combinable avec un stage), jamais sur l'original."""
+    S.exige()
+    with S.verrou:
+        try:
+            j = recette.ralenti(S.travail, S.profil, S.cartes, r.delta, r.chaud, log=lambda t: S.log(t, "modif"))
+        except ValueError as e:
+            S.log(str(e), "attention")
+            raise HTTPException(400, str(e))
+        S.journal.extend(j)
+    return {"journal": j, "modifications": len(S.journal)}
+
+
+@app.get("/api/ralenti")
+def ralenti_etat():
+    if S.base is None:
+        return {"carte": False}
+    return {"carte": bool(P.adresses(S.profil or {}, "consigne_ralenti"))}

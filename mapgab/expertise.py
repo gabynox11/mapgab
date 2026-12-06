@@ -12,7 +12,9 @@ from . import profils as P
 ECHELLE_ROLE = {"demande_conducteur": ("couple", "Nm"), "limiteur_couple": ("couple", "Nm"),
                 "couple_vers_quantite": ("quantite", "mg"), "limiteur_fumee": ("lambda", "λ"),
                 "consigne_turbo": ("turbo", "mbar"), "turbo_max": ("turbo", "mbar"),
-                "consigne_rail": ("rail", "bar"), "duree_injection": ("duree", "µs")}
+                "consigne_rail": ("rail", "bar"), "duree_injection": ("duree", "µs"),
+                "consigne_ralenti": ("turbo", "tr/min"), "consigne_air_egr": ("air", "mg/coup"),
+                "linearisation_capteur": ("turbo", "brut")}
 MARQUES_MODIF = re.compile(r"stage|mod|_chk|cs_ok|mapgab|tun|eco|perf|davinci|egr|dpf|fap|sans_checksum|nochk", re.I)
 
 
@@ -117,7 +119,7 @@ def _profil_xy(c, data, f, role):
 def comparer(data, ori, prec, cartes, profil):
     lignes, vues = [], set()
     for role, (lib, _, _) in P.ROLES.items():
-        ech, unite = ECHELLE_ROLE[role]
+        ech, unite = ECHELLE_ROLE.get(role, ("turbo", "brut"))
         f = P.ECHELLES[ech]
         for off in P.adresses(profil, role):
             c = _carte(cartes, off)

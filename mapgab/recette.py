@@ -134,3 +134,42 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
         note("consigne_rail", c, modif.modifier_carte(data, c, pourcent=R["rail"],
              lignes=(int(np.searchsorted(c.axe_y, 3000)), None), valeur_max=M["rail_max_bar"] / E["rail"]))
     return journal
+
+
+# ---------- Ralenti : à ajuster après certaines modifications (volant, embrayage, turbo…) ou pour le stabiliser ----------
+RALENTI_LIMITES = {"chaud_min": 700, "max": 1200, "pas_max": 150}
+
+
+def ralenti(data: bytearray, profil: dict, cartes, delta: int, chaud: bool = True, log=print):
+    """Décale la consigne de régime de ralenti de `delta` tr/min (moteur chaud seulement par défaut, à partir de 60 °C).
+    Reste entre 700 et 1200 tr/min moteur chaud. Écrit dans la copie de travail ; renvoie le journal."""
+    adrs = P.adresses(profil, "consigne_ralenti")
+    if not adrs:
+        raise ValueError("Carte de ralenti pas encore identifiée : fais un log au ralenti (onglet Identification) ou "
+                         "indique-la dans l'onglet Profil")
+    delta = int(max(-RALENTI_LIMITES["pas_max"], min(RALENTI_LIMITES["pas_max"], delta)))
+    tout = list(cartes or []) + list(trouver_cartes(bytes(data), courbes=True))
+    journal = []
+    for a in adrs:
+        c = next((k for k in tout if a in (k.offset, k.data_offset)), None)
+        if c is None:
+            raise ValueError(f"Carte de ralenti introuvable à 0x{a:X} : réassigne-la dans l'onglet Profil")
+        v = c.lire(bytes(data)).astype(float)
+        if not (450 <= v.min() and v.max() <= 2500):
+            raise ValueError(f"{c.nom} : valeurs {v.min():.0f}–{v.max():.0f} inattendues pour un régime de ralenti, "
+                             "modification refusée (vérifie la carte dans l'onglet Profil)")
+        x = np.asarray(c.axe_x, float)
+        t = x / 10 - 273.15 if x.max() > 1000 else x            # axe en 0,1 K ou en °C
+        zone = t >= 60 if chaud else np.ones_like(t, bool)
+        m = v.copy()
+        m[..., zone] = np.clip(v[..., zone] + delta, RALENTI_LIMITES["chaud_min"] if chaud else 600,
+                               RALENTI_LIMITES["max"])
+        data[c.data_offset:c.fin] = c.encoder(m)
+        r = {"carte": c.nom, "role": P.ROLES["consigne_ralenti"][0], "max_avant": int(v.max()),
+             "max_apres": int(np.rint(m).max()), "cellules_changees": int((np.rint(m) != v).sum()),
+             "ralenti_chaud_avant": int(v[..., zone].min()) if zone.any() else None,
+             "ralenti_chaud_apres": int(np.rint(m[..., zone]).min()) if zone.any() else None}
+        journal.append(r)
+        log(f"Ralenti ({c.nom}) : {delta:+d} tr/min" + (" moteur chaud" if chaud else "")
+            + (f", ralenti chaud {r['ralenti_chaud_avant']} → {r['ralenti_chaud_apres']} tr/min" if zone.any() else ""))
+    return journal

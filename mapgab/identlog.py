@@ -12,15 +12,18 @@ import numpy as np
 CIBLES = [
     ("turbo", ["turbo demand", "consigne turbo", "boost desired", "pression turbo demandée", "suralimentation demand"], "consigne_turbo"),
     ("rail", ["rampe demand", "rail demand", "consigne rail", "rail desired"], "consigne_rail"),
-    ("air", ["masse d'air demand", "air demand", "consigne air", "maf desired"], "consigne_air"),
+    ("air", ["masse d'air demand", "air demand", "consigne air", "maf desired"], "consigne_air_egr"),
     ("quantite", ["quantité injectée demand", "quantite demand", "quantité demand"], "quantite_demandee"),
     ("avance", ["avance injection", "début injection", "soi"], "avance"),
     ("egr", ["egr", "vanne egr"], "commande_egr"),
     ("couple", ["couple demandé", "driver demand"], "demande_conducteur"),
+    ("ralenti", ["consigne ralenti", "régime ralenti consigne", "régime de ralenti demandé", "ralenti demand",
+                 "idle speed set", "idle speed desired", "régime ralenti théorique"], "consigne_ralenti"),
 ]
 ENTREES = ["régime", "regime", "rpm", "quantité injectée totale", "quantité injectée", "quantite", "pédale", "pedale",
            "pression atmosph", "masse d'air mesurée", "charge", "pression turbo mesurée", "pression de rampe mesurée",
-           "température air", "vitesse", "pression collecteur"]
+           "température air", "vitesse", "pression collecteur", "température moteur", "température eau",
+           "température liquide", "coolant"]
 MULT = (1, 2.5, 4, 0.83, 1.2, 1.25, 0.8)
 ECHELLES = sorted({m * 10 ** n for n in range(-3, 4) for m in MULT})
 
@@ -380,12 +383,17 @@ SIGNAUX = {   # signal -> (libellé, mots-clés dans le nom des canaux, par ordr
     "air_cons": ("Masse d'air demandée", ["masse d'air demandée"]),
     "air_mes": ("Masse d'air mesurée", ["masse d'air mesurée", "débit d'air"]),
     "avance": ("Avance injection", ["avance injection"]),
+    "t_moteur": ("Température moteur", ["température moteur", "température eau", "température liquide", "coolant"]),
+    "ralenti_cons": ("Consigne de ralenti", ["consigne ralenti", "régime ralenti consigne", "régime de ralenti demandé",
+                                              "idle speed set", "idle speed desired"]),
 }
 # rôle -> (signaux indispensables, signaux utiles) ; la consigne est toujours le premier indispensable
 BESOINS = {
     "demande_conducteur": (["couple_dem", "regime", "pedale"], []),
     "consigne_turbo": (["turbo_cons", "regime"], ["quantite", "charge", "pedale", "patm", "turbo_mes"]),
     "consigne_rail": (["rail_cons", "regime"], ["quantite", "charge", "pedale", "rail_mes"]),
+    "consigne_ralenti": (["ralenti_cons", "t_moteur"], ["regime"]),
+    "consigne_air_egr": (["air_cons", "regime"], ["quantite", "pedale", "air_mes"]),
 }
 CONSEIL_CONDUITE = ("Moteur chaud, sur route fermée ou circuit : 1) ralenti 20 s ; 2) en 3e, accélérations à mi-pédale "
                     "de 1200 à 3500 tr/min ; 3) deux accélérations pied au plancher de 1300 à 4500 tr/min ; "

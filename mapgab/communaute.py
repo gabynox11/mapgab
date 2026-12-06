@@ -38,9 +38,12 @@ def formes(db, log=print):
     """Prototypes anonymes de toutes les cartes au rôle connu de la bibliothèque (définitions, profils, logs)."""
     from . import forme as FO
     vus, out, n = set(), [], 0
-    for fam, role, nx, ny, ax, ay, donnees in db.execute(
-            "SELECT famille, role, nx, ny, axe_x, axe_y, donnees FROM etiquettes WHERE role IN (%s)"
-            % ",".join("?" * len(FO.NOMS)), list(FO.NOMS)):
+    from .reconnaissance import role_depuis_nom
+    for fam, role, nom, nx, ny, ax, ay, donnees in db.execute(
+            "SELECT famille, role, nom, nx, ny, axe_x, axe_y, donnees FROM etiquettes"):
+        role = role or role_depuis_nom(nom)      # rôles ajoutés depuis (ralenti, EGR, capteurs) : retrouvés au nom
+        if role not in FO.NOMS:
+            continue
         n += 1
         try:
             x = np.asarray(json.loads(ax), float)
@@ -65,13 +68,18 @@ def formes(db, log=print):
 
 def tendances(db, log=print):
     """Gain médian par famille et par rôle, d'après les paires origine / modifiée de la bibliothèque."""
+    from . import biblio, profils as P
+    from .reconnaissance import role_depuis_nom
     gains = defaultdict(list)
     roles = {}
-    for sw, off, role, fam in db.execute("SELECT logiciel, offset, role, famille FROM etiquettes WHERE role<>''"):
-        roles[(sw, off)] = (role, _famille_generique(fam))
-    for sw, off, ratio in db.execute("SELECT logiciel, offset, ratio FROM apprises"):
+    for sw, off, role, nom, fam in db.execute("SELECT logiciel, offset, role, nom, famille FROM etiquettes"):
+        role = role or role_depuis_nom(nom)
+        if role and role not in P.LECTURE_SEULE:
+            roles[(sw, off)] = (role, _famille_generique(fam))
+    exclues = biblio.paires_suppression(db)          # jamais les cartos « EGR / FAP / AdBlue off »
+    for paire, sw, off, ratio in db.execute("SELECT paire, logiciel, offset, ratio FROM apprises"):
         rf = roles.get((sw, off))
-        if not rf:
+        if not rf or paire in exclues:
             continue
         try:
             r = np.asarray(json.loads(ratio), float).ravel()

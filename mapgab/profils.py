@@ -16,7 +16,13 @@ ROLES = {
     "turbo_max": ("Pression turbo maxi (vs pression atmo)", False, False),
     "consigne_rail": ("Consigne pression rail", False, False),
     "duree_injection": ("Durée d'injection (µs)", False, False),
+    "consigne_ralenti": ("Consigne de régime de ralenti (vs température moteur)", True, False),
+    "consigne_air_egr": ("Consigne de masse d'air (régulation EGR)", True, False),
+    "linearisation_capteur": ("Linéarisation de capteur (pression, débit, température)", True, False),
 }
+# Reconnues et nommées pour comprendre la carto, mais jamais modifiées par MapGab (stage, IA, bibliothèque, édition) :
+# MapGab ne fait aucune suppression ni désactivation EGR / FAP / AdBlue, et ne fausse pas les capteurs.
+LECTURE_SEULE = {"consigne_air_egr", "linearisation_capteur"}
 
 MOTEUR_DEFAUT = {
     "nom": "Diesel 4 cylindres", "cylindres": 4, "cylindree_cm3": 1910, "rendement_volumetrique": 0.92,

@@ -25,7 +25,10 @@ NOMS = {"demande_conducteur": "Demande conducteur (couple selon pédale)",
         "consigne_turbo": "Consigne de pression turbo",
         "turbo_max": "Pression turbo maxi (selon pression atmosphérique)",
         "consigne_rail": "Consigne de pression rail",
-        "duree_injection": "Durée d'injection"}
+        "duree_injection": "Durée d'injection",
+        "consigne_ralenti": "Consigne de régime de ralenti",
+        "consigne_air_egr": "Consigne de masse d'air (régulation EGR) — lecture seule",
+        "linearisation_capteur": "Linéarisation de capteur — lecture seule"}
 
 
 # ---------------- caractéristiques ----------------
@@ -73,6 +76,8 @@ def caracteristiques(c, data):
          "plat": bool(np.ptp(v) == 0)}
     if c.ny > 1:                          # croît-elle avec l'axe Y (pédale, débit) ?
         f["croit_y"] = float(np.mean(np.diff(v, axis=0) >= 0))
+    elif v.size > 2:                      # courbe : décroît-elle le long de X (ralenti selon température) ?
+        f["decroit_x"] = float(np.mean(np.diff(v.ravel()) <= 0))
     return f
 
 
@@ -101,6 +106,11 @@ def _regles_base(f):
         s["couple_vers_quantite"] = 0.55       # Y = couple (Nm × 10), valeurs = quantité (mg × 100)
     if d2 and f["ax"] not in ("regime",) and f["x1"] >= 12000 and f["vmin"] <= 50 and 1000 <= f["vmax"] <= 6000:
         s["duree_injection"] = 0.6
+    # ralenti : courbe selon la température moteur (0,1 K brut ou °C), régime qui baisse quand le moteur chauffe
+    if not d2 and 5 <= f["nx"] <= 20 and 600 <= f["vmin"] <= 1100 and 750 <= f["vmax"] <= 1800 \
+            and f["vmax"] > f["vmin"] and f.get("decroit_x", 0) >= 0.8:
+        temp = (2200 <= f["x0"] <= 2900 and 3300 <= f["x1"] <= 4100) or (-50 <= f["x0"] <= 30 and 50 <= f["x1"] <= 140)
+        s["consigne_ralenti"] = 0.65 if temp else 0.4
     return s
 
 

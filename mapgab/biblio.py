@@ -725,6 +725,19 @@ def statistiques():
             "par_ecu": [{"ecu": e, "fichiers": n, "paires": p, "reconnaissables": r} for e, n, p, r in par_ecu]}
 
 
+SUPPRESSION = re.compile(r"egr|dpf|fap|adblue|davinci|\bdtc\b|delete|[_\W]off\b", re.I)
+
+
+def paires_suppression(db):
+    """Paires dont la carto modifiée est une suppression EGR / FAP / AdBlue (DaVinci, « EGR off »…) : jamais
+    utilisées pour proposer des modifications ni pour les tendances partagées."""
+    try:
+        return {pid for pid, ch in db.execute("SELECT p.id, f.chemin FROM paires p JOIN fichiers f ON f.id=p.modif")
+                if SUPPRESSION.search(Path(ch).name)}
+    except Exception:  # noqa
+        return set()
+
+
 def proposer(data: bytes, cartes=None, seuil=0.98, min_sources=1):
     """Pour chaque carte du fichier, retrouve les cartes apprises équivalentes et renvoie le ratio médian
     cellule par cellule. Même logiciel : même adresse exigée. Autre logiciel : axes et contenu quasi identiques,
@@ -732,6 +745,7 @@ def proposer(data: bytes, cartes=None, seuil=0.98, min_sources=1):
     db = _db()
     cartes = cartes or trouver_cartes(data, courbes=True)
     ecu, sw = _ecu_court(data), numero_logiciel(data) or ""
+    exclues = paires_suppression(db)
     sql = "SELECT id, paire, logiciel, offset, ori, ratio, axe_x, axe_y FROM apprises WHERE nx=? AND ny=? AND (ecu=? OR logiciel=?)"
     meilleurs = {}   # (paire, offset appris) -> (score, carte cible, ligne)
     for c in cartes:
@@ -739,6 +753,8 @@ def proposer(data: bytes, cartes=None, seuil=0.98, min_sources=1):
             continue
         v = c.lire(data).astype(float)
         for l in db.execute(sql, (c.nx, c.ny, ecu, sw)).fetchall():
+            if l[1] in exclues:
+                continue
             if l[2] == sw and sw and l[3] == c.offset:
                 score = 2.0
             else:

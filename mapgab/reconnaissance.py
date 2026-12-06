@@ -33,6 +33,9 @@ ROLES_NOMS = [
     ("consigne_turbo", r"PCR_pDesBas(?!Rgn)|LDRLMX|BstSP|pBstDes"),
     ("consigne_rail", r"Rail_pSetPoint(Base)?$|RailP_pSet|pRailDes|RailPDes"),
     ("duree_injection", r"InjVCD_tiET|tiET$|ti_ET"),
+    ("consigne_ralenti", r"LIGov_nSetPoint|LIGov_nSet|nLLSoll|NLLM\b|IdlSpd_?n?Set|IdleSpdSet|LLR_nSoll|nmot_?ll_?soll"),
+    ("consigne_air_egr", r"AirCtl_mDes|AirCtl_.*Des(Bas|Val)|MLSOLL|mL_?soll|EGR_?(Rate|Des|SP)|AGR_?Soll|EGRVlv_?.*Des"),
+    ("linearisation_capteur", r"_?(SensLin|LinTab|CurLin|Lin_?CUR)|(Bst|Rail|Air|Atm|CTS|EngT|IAT|MAF|HFM)\w*_?(Lin|lin)\b|HFM_?Kenn|MAF_?Lin"),
 ]
 
 
@@ -56,6 +59,9 @@ ROLES_NOMS_FR = [
     ("consigne_turbo", r"(pression de )?suralimentation(?!.*max)|consigne.*turbo|turbo.*consigne|boost"),
     ("consigne_rail", r"pression (de )?rail|consigne.*rail|rail.*consigne"),
     ("duree_injection", r"temps (d')?injection|dur[ée]e d'injection"),
+    ("consigne_ralenti", r"r[ée]gime (de )?ralenti|consigne.*ralenti|ralenti.*consigne"),
+    ("consigne_air_egr", r"(consigne|cible).*(masse d'air|d[ée]bit d'air|egr|recirculation)|taux (d')?egr|egr.*consigne"),
+    ("linearisation_capteur", r"lin[ée]aris|courbe (du |de )?capteur|caract[ée]ristique (du |de )?capteur"),
 ]
 
 

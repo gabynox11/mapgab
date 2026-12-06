@@ -150,6 +150,20 @@
     <h1>Stage</h1>
     <p class="aide">Le stage est appliqué sur le fichier d'origine, puis le banc virtuel se lance automatiquement.</p>
     <div class="grille4" id="cartesStage"></div>
+    <div class="carte-panneau" id="ralentiBloc">
+      <div class="titre-carte"><h3>Ralenti</h3><span id="ralentiEtat" class="puce">—</span></div>
+      <p class="petit">Après un volant moteur ou un embrayage changé, un turbo plus gros, ou pour un ralenti qui « galope » :
+        décale la consigne de régime de ralenti. Moteur chaud seulement par défaut (à partir de 60 °C), toujours entre
+        700 et 1200 tr/min. S'ajoute au stage en cours ; « Annuler tout » revient en arrière.</p>
+      <div class="ligne-form">
+        <select id="ralentiDelta"><option value="-50">−50 tr/min</option><option value="25">+25 tr/min</option>
+          <option value="50" selected>+50 tr/min</option><option value="75">+75 tr/min</option>
+          <option value="100">+100 tr/min</option><option value="150">+150 tr/min</option></select>
+        <label class="petit"><input type="checkbox" id="ralentiChaud" checked> moteur chaud seulement</label>
+        <button class="btn" id="btnRalenti">Appliquer au ralenti</button>
+      </div>
+      <div id="ralentiRes" class="petit"></div>
+    </div>
     <div class="carte-panneau" id="tendancesBloc" hidden>
       <div class="titre-carte"><h3>Ce que font les mappeurs sur ce calculateur</h3><span id="tendancesFam" class="puce">—</span></div>
       <p class="petit">Gains constatés sur de vraies cartos origine / modifiée de la communauté (médiane, et la moitié des
@@ -464,5 +478,6 @@
 <script src="/static/logiciels.js?v=20261205a"></script>
 <script src="/static/contributions.js?v=20261206a"></script>
 <script src="/static/communaute.js?v=20261206a"></script>
+<script src="/static/ralenti.js?v=20261206a"></script>
 </body>
 </html>
