@@ -490,12 +490,25 @@ class Ecran:
         self.img = self.v.capture()
         apercu.publier(self.img, "WinOLS (VM)")
         self.lignes = ocr.lire_image(self.img)
-        if self._checksum_en_ligne() or self._refuser_internet():   # checksum en ligne, mises à jour : refusés
+        if self._checksum_en_ligne() or self._refuser_internet() or self._sans_enregistrer():   # checksum en ligne, mises à jour : refusés
             time.sleep(1)
             self.img = self.v.capture()
             apercu.publier(self.img, "WinOLS (VM)")
             self.lignes = ocr.lire_image(self.img)
         return self.lignes
+
+    def _sans_enregistrer(self):
+        """« Save changes? » de WinOLS (projet resté ouvert) : MapGab n'enregistre jamais rien -> « Close ALL WITHOUT
+        saving » (ou « Non »)."""
+        t = " ".join(l["t"] for l in self.lignes)
+        if not re.search(r"Save changes|unsaved changes|[ÄA]nderungen speichern|Enregistrer les modifications", t, re.I):
+            return False
+        b = next((l for l in self.lignes if re.search(r"WITHOUT\s+saving|ohne\s+Speichern|sans\s+enregistrer", l["t"], re.I)), None)
+        if b:
+            from .ocr import x_de
+            self.v.clic(x_de(b, r"WITHOUT|ohne|sans") + 20, b["y"])
+            return True
+        return False
 
     def _refuser_internet(self):
         """Toute demande de mise à jour, de recherche ou d'enregistrement par Internet est refusée (la VM n'a pas
