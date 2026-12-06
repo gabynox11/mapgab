@@ -24,9 +24,22 @@ RACINE = Path(__file__).resolve().parent
 
 
 def _empreinte():
-    return max((f.stat().st_mtime for ext in ("*.py", "*.js", "*.html", "*.css", "*.ps1", "*.json")
-                for f in RACINE.rglob(ext) if "__pycache__" not in f.parts and "piper" not in f.parts
-                and not f.name.endswith(".onnx.json")), default=0)
+    """Date du fichier de MapGab le plus récent. Un fichier qui disparaît pendant le calcul (fichier temporaire) est
+    ignoré : sinon la surveillance s'arrêtait et les mises à jour ne s'installaient plus jusqu'au prochain démarrage."""
+    plus_recent = 0
+    for ext in ("*.py", "*.js", "*.html", "*.css", "*.ps1", "*.json"):
+        try:
+            fichiers = list(RACINE.rglob(ext))
+        except OSError:
+            continue
+        for f in fichiers:
+            if "__pycache__" in f.parts or "piper" in f.parts or f.name.endswith(".onnx.json"):
+                continue
+            try:
+                plus_recent = max(plus_recent, f.stat().st_mtime)
+            except OSError:
+                continue
+    return plus_recent
 
 
 def _surveiller_mises_a_jour():
@@ -34,7 +47,13 @@ def _surveiller_mises_a_jour():
     (code de sortie 3 : lancer.bat le relance)."""
     from . import progression as PG
     from .serveur import S, DIAG
-    ref = _empreinte()
+    ref = None
+    while ref is None:
+        try:
+            ref = _empreinte()
+        except Exception as e:  # noqa
+            print("surveillance mises à jour :", e)
+            time.sleep(15)
     while True:
         time.sleep(15)
         try:
