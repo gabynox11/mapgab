@@ -114,9 +114,14 @@ def demarrer_vbox(log):
         e.fermer()
         vbox.veille(vm, log)
         raise EtapeRatee("Windows n'a pas fini de démarrer dans la VM")
-    if not vbox.guest_additions(vm, attente=30):
-        log("ECM : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer "
-            "(VirtualBox > Périphériques > Insérer l'image CD des Additions invité)")
+    if not vbox.guest_additions(vm, attente=30):       # sans elles : ni souris exacte ni dossier partagé
+        if vbox.installer_additions(vm, e.v, log):
+            vbox.partager(vm, log)
+            if not e.attendre(r"\bstart\b|d[ée]marrer|ECM Titanium|Alientech|Recycle|Corbeille|Shortcut|Titanium|My Computer", 240):
+                e.fermer(); vbox.veille(vm, log)
+                raise EtapeRatee("Windows n'a pas redémarré dans la VM")
+        else:
+            log("ECM : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer")
     e.lancee_ici = True
     return e
 

@@ -146,9 +146,21 @@ def _adapter_souris(vm, i, log):
     """Souris en position absolue (tablette USB) : sans elle, et sans Guest Additions, la VM ne place pas le pointeur
     là où MapGab clique. Réglage fait VM éteinte (ou en veille faite par MapGab), valeur d'origine notée."""
     pointeur = i.get("hidpointing", "")
+    uuid = i.get("UUID", "")
+    ancien = _suivi().get("souris", {}).get(uuid)
+    if _ancien_windows(i):              # XP / 2000 : pas de pilote de tablette USB ; souris d'origine remise
+        if ancien and pointeur == "usbtablet" and i.get("VMState") == "saved" and uuid in _suivi().get("veilles", {}):
+            _cmd("discardstate", _ident(vm), delai=60)
+            _noter("veilles", uuid, None)
+            i = info(vm)
+        if ancien and pointeur == "usbtablet" and i.get("VMState") in ("poweroff", "aborted"):
+            if _cmd("modifyvm", _ident(vm), "--mouse", ancien, delai=60)[0] == 0:
+                _noter("souris", uuid, None)
+                log(f"VM VirtualBox : souris d'origine remise ({ancien}) — Windows XP utilise celle des Guest Additions")
+                return info(vm)
+        return i
     if not pointeur or pointeur == "usbtablet":
         return i
-    uuid = i.get("UUID", "")
     if i.get("VMState") == "saved":
         if uuid not in _suivi().get("veilles", {}):
             return i
@@ -161,6 +173,80 @@ def _adapter_souris(vm, i, log):
         _noter("souris", uuid, pointeur)
         log(f"VM VirtualBox : souris réglée en tablette USB (position exacte des clics ; avant : {pointeur})")
     return info(vm)
+
+
+def _ancien_windows(i):
+    return bool(re.search(r"WindowsXP|Windows2000|WindowsNT|Windows9|Windows2003", i.get("ostype", "") + i.get("OSType", ""), re.I))
+
+
+ISO_ADDITIONS = "VBoxGuestAdditions.iso"
+
+
+def _lecteur_dvd(i):
+    """Emplacement du lecteur de CD de la VM (contrôleur, port, unité)."""
+    for k, v in i.items():
+        m = re.fullmatch(r"(.+)-(\d+)-(\d+)", k)
+        if m and (v == "emptydrive" or v.lower().endswith(".iso")):
+            return m.group(1), m.group(2), m.group(3)
+    return None
+
+
+def installer_additions(vm, ecran, log=print, delai=600):
+    """Installe les Guest Additions dans la VM, au clavier seulement (sans souris) : CD des Additions inséré, installation
+    silencieuse, avertissements de pilote acceptés, redémarrage. Sans elles : ni souris exacte ni dossier partagé.
+    Renvoie True si elles tournent ensuite."""
+    from . import ocr
+    vb = chemins.trouver("vboxmanage")
+    iso = Path(vb).parent / ISO_ADDITIONS if vb else None
+    i = info(vm)
+    lecteur = _lecteur_dvd(i)
+    if not iso or not iso.exists() or not lecteur:
+        log("VM VirtualBox : installation des Guest Additions impossible (CD des Additions ou lecteur de CD absent)")
+        return False
+    ctl, port, dev = lecteur
+    c, out = _cmd("storageattach", _ident(vm), "--storagectl", ctl, "--port", port, "--device", dev,
+                  "--type", "dvddrive", "--medium", str(iso), "--forceunmount", delai=60)
+    if c != 0:
+        log(f"VM VirtualBox : CD des Guest Additions non inséré ({out.strip()[:120]})")
+        return False
+    log("VM VirtualBox : installation des Guest Additions dans la VM (une seule fois, quelques minutes)…")
+    time.sleep(8)
+    ecran.touche("esc")
+    ecran.touche("win+r")
+    time.sleep(2)
+    ecran.taper(r'cmd /c for %d in (D E F G H) do if exist %d:\VBoxWindowsAdditions.exe start "" %d:\VBoxWindowsAdditions.exe /S')
+    ecran.touche("enter")
+    fin, calme = time.time() + delai, 0
+    while time.time() < fin:
+        time.sleep(6)
+        try:
+            lignes = ocr.lire_image(ecran.capture())
+        except Exception:  # noqa
+            continue
+        texte = " | ".join(l["t"] for l in lignes)
+        if re.search(r"Continue Anyway|Continuer", texte, re.I):           # XP : pilote non signé
+            ecran.touche("alt+c"); calme = 0
+        elif re.search(r"Would you like to install this device software|Install this driver", texte, re.I):
+            ecran.touche("alt+i"); calme = 0                                 # Windows 7 : « Installer »
+        elif re.search(r"Found New Hardware|Nouveau mat", texte, re.I):
+            ecran.touche("alt+n"); calme = 0
+        elif re.search(r"Oracle VM VirtualBox Guest Additions|Installing|Installation", texte, re.I):
+            calme = 0
+        else:
+            calme += 1
+        if calme >= 5:                                                       # plus rien à l'écran depuis 30 s : fini
+            break
+    _cmd("storageattach", _ident(vm), "--storagectl", ctl, "--port", port, "--device", dev,
+         "--type", "dvddrive", "--medium", "emptydrive", "--forceunmount", delai=60)
+    log("VM VirtualBox : redémarrage de Windows dans la VM pour finir l'installation")
+    ecran.touche("win+r")
+    time.sleep(2)
+    ecran.taper("shutdown -r -t 0" if not _ancien_windows(i) else "shutdown -r -f -t 0")
+    ecran.touche("enter")
+    time.sleep(40)
+    ok = guest_additions(vm, attente=300)
+    log("VM VirtualBox : Guest Additions " + ("installées et actives" if ok else "pas encore actives"))
+    return ok
 
 
 def remettre_memoire(vm, log=print):
@@ -254,7 +340,9 @@ def demarrer(vm, log=print, delai=180):
     if not i:
         raise RuntimeError("VM VirtualBox introuvable : " + _ident(vm))
     nom = _ident(vm)
-    if i.get("VMState") == "running" and i.get("hidpointing", "usbtablet") != "usbtablet" and not guest_additions(vm):
+    if i.get("VMState") == "running" and not guest_additions(vm) and (
+            (i.get("hidpointing", "usbtablet") != "usbtablet" and not _ancien_windows(i))
+            or (_ancien_windows(i) and i.get("hidpointing") == "usbtablet" and _suivi().get("souris", {}).get(i.get("UUID")))):
         log("VM VirtualBox : souris de la VM à régler — mise en veille puis redémarrage")
         veille(vm, log)                              # veille notée : la souris peut ensuite être réglée
         i = info(vm)
