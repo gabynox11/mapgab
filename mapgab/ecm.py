@@ -529,6 +529,9 @@ def demarrer_vnc(log):
         return None
     try:
         port, _ = _vnc_vmx(vmx)
+        if not _allumee(vmx):
+            from . import memoire, vmwinols
+            memoire.preparer(2.2, log, lambda: vmwinols.allumee() and vmwinols.veille(lambda t: None))
         if _allumee(vmx):
             if port and _port_ouvert(port, 1.5):
                 from . import vbox

@@ -147,6 +147,17 @@ def demarrer(log=print):
     if not x:
         raise RuntimeError("VM WinOLS introuvable")
     port = vnc_vmware()
+    if not allumee():
+        from . import memoire
+
+        def ecm_en_veille():
+            from . import ecm
+            vx = ecm.trouver_vmx()
+            c, out = _vmrun("list", delai=30)
+            if vx and Path(vx).name.lower() in (out or "").lower():
+                return ecm.fermer_vm(lambda t: None, vx)
+            return False
+        memoire.preparer(3.6, log, ecm_en_veille)
     if allumee():
         if not port or _port_ouvert("127.0.0.1", port, 1.5):
             return True
