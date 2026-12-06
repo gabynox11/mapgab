@@ -671,6 +671,15 @@ def _relire_barre(e, ecran):
         return ""
 
 
+def _souris_ailleurs(e):
+    """Pointeur rangé en bas à droite de l'écran de la VM (il cache le texte qu'il survole)."""
+    try:
+        if getattr(e, "vnc", False):
+            e.v.bouger(e.v.w - 3, e.v.h - 60)
+    except Exception:  # noqa
+        pass
+
+
 def _norm_nom(t):
     return re.sub(r"[^a-z0-9]", "", (t or "").lower())
 
@@ -691,7 +700,12 @@ def _lire_cartes(e, log, prog=None):
         lignes = lignes or e.lire()
         zone = e.cherche(r"Cartos disponibles", lignes)
         if not zone:
-            break
+            _souris_ailleurs(e)
+            time.sleep(0.5)
+            lignes = e.lire()
+            zone = e.cherche(r"Cartos disponibles", lignes)
+            if not zone:
+                break
         items = sorted([l for l in lignes if l["x"] > zone["x"] - 20 and l["y"] > zone["y"] + 8
                         and ITEM.match(l["t"].strip())], key=lambda l: l["y"])
         nouveaux = [l for l in items if l["t"].strip() not in vus and _nom_item(l) not in noms]
@@ -708,6 +722,7 @@ def _lire_cartes(e, log, prog=None):
         # ECM reprend la main : sa liste défile alors vers la carte sélectionnée avant. On lui donne d'abord le focus
         # (clic sur le titre « Cartos disponibles », sans rien sélectionner), puis on relit les positions.
         e.clic_texte(zone, dx=10)
+        _souris_ailleurs(e)                     # le pointeur posé sur « Cartos disponibles » empêchait de le lire
         time.sleep(0.6)
         lignes = e.lire()
         zone = e.cherche(r"Cartos disponibles", lignes) or zone
@@ -786,6 +801,7 @@ def analyser(chemin, log=print, prog=None, ind=None):
         log = sur                                    # la fermeture se fait jusqu'au bout, même après un arrêt
         e.verifier = None
         if getattr(e, "vnc", False):
+            _quitter_ecm(e)                          # ECM fermé avant la veille : il ne se fige pas à la reprise
             e.fermer()
         else:
             try:
@@ -1374,6 +1390,29 @@ def _croix_fenetre(e, titre):
             break
         fin = x
     return (rouge[0] + fin) // 2, y
+
+
+def _quitter_ecm(e):
+    """Fin d'analyse : ferme ECM proprement (éditeur, boîtes, puis ECM), en répondant NON à toute question
+    (rien n'est jamais enregistré). Limité à ~20 s, sans erreur possible."""
+    try:
+        fin = time.time() + 20
+        while time.time() < fin:
+            lignes = e.lire()
+            non = e.cherche(r"^\W*(No|Non)\W*$", lignes)
+            if non:
+                e.clic_texte(non, dx=5)
+                time.sleep(1)
+                continue
+            if _etat(e, lignes) in ("bureau",):
+                return
+            if _etat(e, lignes) in ("dialogue_fichier", "parcourir_bdd", "recherche_driver"):
+                e.touche("{ESC}")
+            else:
+                e.touche("%{F4}")
+            time.sleep(1.5)
+    except BaseException:  # noqa
+        pass
 
 
 def _fermer_ecm(e, titre):
