@@ -782,7 +782,8 @@ def piloter(chemin, log=print):
     else:
         if not demarrer(log):
             raise EtapeVm("la VM WinOLS ne démarre pas")
-        partage(log)
+        if not partage(log):
+            raise EtapeVm("dossier partagé de la VM non réglé : relevé annulé pour ne pas ouvrir un autre fichier")
         v = connecter_vnc(log)
         invite = PARTAGE_INVITE
     e = Ecran(v)

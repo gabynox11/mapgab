@@ -614,12 +614,24 @@ def apprendre_winols_tout(log=print):
         if v and v[0] == ver:
             continue                            # déjà intégrée
         db.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (cle, ver)); db.commit()
-        row = db.execute("SELECT chemin FROM fichiers WHERE logiciel=? AND est_ori=1 ORDER BY id LIMIT 1", (sw,)).fetchone() \
-            or db.execute("SELECT chemin FROM fichiers WHERE logiciel=? ORDER BY id LIMIT 1", (sw,)).fetchone()
-        if not row or not Path(row[0]).exists():
+        # la liste n'est apprise que sur le fichier exact relevé par WinOLS (empreinte dans le nom du relevé) :
+        # un autre fichier du même logiciel peut avoir ses cartes ailleurs
+        m = re.fullmatch(r"(.+)_([0-9a-f]{12})(?:__demo)?", sw)
+        if not m:
+            continue                            # ancien relevé sans empreinte : fichier exact inconnu, pas appris
+        import hashlib
+        data = None
+        for (chemin,) in db.execute("SELECT chemin FROM fichiers WHERE logiciel=?", (m.group(1),)).fetchall():
+            try:
+                d, _, _ = formats.lire(chemin)
+            except Exception:  # noqa
+                continue
+            if hashlib.sha1(bytes(d)).hexdigest()[:12] == m.group(2):
+                data = d
+                break
+        if data is None:
             continue
         try:
-            data, _, _ = formats.lire(row[0])
             cartes = trouver_cartes(data, courbes=True)
             comp = winols.comparer(cartes, winols.charger(sw), data, reconnaitre(data, cartes))
             total += apprendre_winols(data, cartes, comp, reconnaitre(data, cartes))

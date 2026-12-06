@@ -303,6 +303,10 @@ def fermer_vm(log, vmx=None):
 def demarrer_vm(log):
     fen = _fenetre_vm()
     if fen:
+        from . import vbox
+        vmx = trouver_vmx()
+        if vmx and not vbox.partage_vmware(vmx, ECHANGE, log):
+            raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
         e = Ecran(fen); e.lancee_ici = False
         return e
     vmx = trouver_vmx()
@@ -321,6 +325,9 @@ def demarrer_vm(log):
     fen = _fenetre_vm()
     if not fen:
         raise EtapeRatee("la fenêtre de la VM ne s'est pas ouverte")
+    from . import vbox
+    if not vbox.partage_vmware(vmx, ECHANGE, log):
+        raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
     e = Ecran(fen)
     try:
         e.fen.maximize()
@@ -523,7 +530,8 @@ def demarrer_vnc(log):
         if _allumee(vmx):
             if port and _port_ouvert(port, 1.5):
                 from . import vbox
-                vbox.partage_vmware(vmx, ECHANGE, log)
+                if not vbox.partage_vmware(vmx, ECHANGE, log):
+                    raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
                 v = Vnc("127.0.0.1", port, "")
                 log(f"ECM : VM déjà en marche, pilotée en arrière-plan par VNC (écran {v.w}×{v.h})")
                 return EcranVnc(v)
@@ -545,7 +553,8 @@ def demarrer_vnc(log):
         fin = time.time() + 150
         while time.time() < fin and not _port_ouvert(port, 1.5):
             time.sleep(3)
-        vbox.partage_vmware(vmx, ECHANGE, log)       # toujours le dossier d'échange de CE MapGab
+        if not vbox.partage_vmware(vmx, ECHANGE, log):   # toujours le dossier d'échange de CE MapGab
+            raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
         v = None
         for _ in range(20):
             try:
@@ -731,6 +740,30 @@ def analyser(chemin, log=print, prog=None, ind=None):
 
 
 OUI = r"^\W*(Yes|Oui)\W*$"
+
+
+CALC = re.compile(r"\b(EDC\s?1[5-7]\s?[A-Z]{0,2}\s?\d{1,2}\w?|MED\s?\d{1,2}[.\d]*\w*|MEV?D?\s?\d{1,2}[.\d]+\w*|"
+                  r"SID\s?\d{3}\w*|SIMOS\s?\d[\w.]*|PCR\s?2[.\d]*|DCM\s?\d[.\d]*|MJD\s?\d\w*|IAW\s?\w+|DDCR|PPD\s?1[.\d]*)",
+                  re.I)
+
+
+def _norme_calc(t):
+    return re.sub(r"[\s.]", "", t).upper()
+
+
+def _autre_calculateur(lignes, attendus):
+    """Le driver trouvé par ECM est-il pour un autre calculateur que le fichier ouvert dans MapGab ? Renvoie
+    (calculateur ECM, calculateur MapGab) en cas de désaccord net, sinon None (pas d'avis = pas de blocage)."""
+    att = {_norme_calc(a) for a in (attendus or []) if a}
+    if not att:
+        return None
+    vus = {_norme_calc(m.group(1)) for l in lignes for m in CALC.finditer(l["t"])}
+    if not vus or vus & att:
+        return None
+    # même famille écrite autrement (EDC16C39 / EDC16C3) : pas de désaccord
+    if any(v.startswith(a) or a.startswith(v) for v in vus for a in att):
+        return None
+    return sorted(vus)[0], sorted(att)[0]
 
 
 def _etat(e, lignes):
@@ -1301,6 +1334,12 @@ def _analyser(e, nom, log, prog, ind=None):
                 log("ECM : aucun driver compatible pour ce fichier")
                 return []
             rang = next((l for l in lignes if re.match(r"^[A-Z]\d{3,}", l["t"].strip())), None)
+            autre = _autre_calculateur(lignes, (ind or {}).get("calculateurs"))
+            if autre and not voisin:
+                so = e.cherche(r"^\W*Sortie\W*$", lignes)
+                e.clic_texte(so, dx=5) if so else e.touche("{ESC}")
+                raise EtapeRatee(f"ECM a reconnu un autre calculateur ({autre[0]}) que celui du fichier ouvert dans MapGab "
+                                 f"({autre[1]}) : relevé refusé pour ne pas croiser deux fichiers différents")
             if rang:
                 e.clic_texte(rang, dx=5)
             acc = e.cherche(r"Accepter driver", lignes)

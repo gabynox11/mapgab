@@ -775,7 +775,7 @@ def vehicule_set(b: Vehicule):
     S.log(f"Véhicule indiqué : {VH.resume(v)}", "ok")
     threading.Thread(target=_fiche, args=(v, True), daemon=True).start()
     relance = False
-    if ecm_reglages_get()["auto"] and not (ecm.charger(S.sw) or []):     # ECM n'avait rien : nouvel essai
+    if ecm_reglages_get()["auto"] and not (ecm.charger(_cle()) or []):     # ECM n'avait rien : nouvel essai
         r = _ia_lancer("ecm", forcer=True)
         relance = r.get("lance", False)
         if relance:
@@ -882,10 +882,10 @@ def _recherches_auto(p):
             else:
                 S.log("WinOLS démo introuvable : indique son ols.64Bit.exe dans l'onglet Bibliothèque (réglages WinOLS)", "danger")
         if S.nom == nom and winols_reglages()["auto"]:     # 2) VM WinOLS 4.51 (cartes nommées)
-            externes |= not winols.charger(S.sw)
+            externes |= not winols.charger(_cle())
             _etape_winols(p, nom)
         if S.nom == nom and ecm_reglages_get()["auto"]:    # 3) VM ECM Titanium (driver)
-            externes |= ecm.charger(S.sw) is None
+            externes |= ecm.charger(_cle()) is None
             _etape_ecm(p, nom)
         if S.nom == nom:                                   # 4) croisement des trois sources
             try:
@@ -910,7 +910,7 @@ def _ia_lancer(quoi, forcer=False):
         return {"lance": False, "message": "WinOLS ou ECM est déjà piloté en ce moment : attends la fin, le croisement suivra"}
     p, nom = _chemin(S.nom), S.nom
     if forcer:                                  # relevé neuf : on oublie l'ancien résultat de ce logiciel
-        for f in ([ecm.DOSSIER / f"{S.sw or 'inconnu'}.json"] if quoi in ("ecm", "tout") else []):
+        for f in ([ecm.DOSSIER / f"{_cle()}.json"] if quoi in ("ecm", "tout") else []):
             if f.exists():
                 f.unlink()
 
@@ -983,7 +983,7 @@ _verrou_ecran = threading.Lock()      # WinOLS et ECM utilisent la souris et l'�
 
 def _etape_winols(p, nom):
     from . import winols, vmwinols
-    if winols.charger(S.sw):
+    if winols.charger(_cle()):
         S.log("Liste WinOLS déjà connue pour ce logiciel : comparaison", "biblio")
         try:
             winols_comparer()
@@ -1008,7 +1008,7 @@ def _etape_winols(p, nom):
             nc = winols.corriger_adresses(liste, [c.data_offset for c in S.cartes if hasattr(c, "data_offset")])
             if nc:
                 S.log(f"WinOLS : {nc} adresses mal lues à l'écran corrigées d'après les cartes MapGab", "biblio")
-            winols.sauver(S.sw, liste, attendu or 0)
+            winols.sauver(_cle(), liste, attendu or 0)
             r = winols_comparer()
             nommees = [d for d in liste if d.get("nom") and not NOM_GENERIQUE.match(d["nom"])]
             if nommees:
@@ -1025,8 +1025,18 @@ def _etape_winols(p, nom):
             S.log(f"Pilotage WinOLS interrompu : {e}" + (f" (capture gardée : {Path(d).name})" if d else ""), "attention")
 
 
+def _cle():
+    """Clé des relevés WinOLS / ECM : le logiciel ET l'empreinte exacte du fichier ouvert. Un relevé n'est comparé
+    qu'au fichier même qui a été ouvert dans WinOLS ou ECM : jamais à un autre fichier du même logiciel."""
+    import hashlib
+    b = bytes(S.base or b"")
+    if getattr(S, "_cle_cache", (None, None))[0] != (S.nom, len(b)):
+        S._cle_cache = ((S.nom, len(b)), hashlib.sha1(b).hexdigest()[:12])
+    return f"{S.sw or 'inconnu'}_{S._cle_cache[1]}"
+
+
 def _cle_demo():
-    return f"{S.sw or 'inconnu'}__demo"
+    return f"{_cle()}__demo"
 
 
 DEMO_EXACT = r"C:\Program Files\EVC\WinOLS_Demo\ols.64Bit.exe"     # emplacement relevé sur ce PC
@@ -1111,9 +1121,9 @@ def croisement():
     from . import winols, ecm
     S.exige()
     listes = {"winols_demo": winols.charger(_cle_demo(), meme_incomplete=True),
-              "winols": winols.charger(S.sw, meme_incomplete=True),
+              "winols": winols.charger(_cle(), meme_incomplete=True),
               # driver voisin (autre logiciel) : pas une source fiable pour les connaissances, il reste en hypothèse
-              "ecm": [{"adresse": d["adresse"], "type": d["nom"], "nom": d["nom"]} for d in (ecm.charger(S.sw) or [])
+              "ecm": [{"adresse": d["adresse"], "type": d["nom"], "nom": d["nom"]} for d in (ecm.charger(_cle()) or [])
                       if not d.get("voisin")]}
     par = {}                       # carte MapGab (offset) ou adresse seule -> vues par source
     for src, lab in SOURCES_EXT:
@@ -1163,7 +1173,7 @@ def croisement():
 
 def _etape_ecm(p, nom):
     from . import ecm
-    if ecm.charger(S.sw) is not None:
+    if ecm.charger(_cle()) is not None:
         S.log("Relevé ECM Titanium déjà connu pour ce logiciel : comparaison", "biblio")
         try:
             ecm_comparer()
@@ -1178,11 +1188,12 @@ def _etape_ecm(p, nom):
                 if not v.get("internet_essaye"):
                     v = _vehicule(p, internet=True) or v
                 ind = {k: v.get(k) for k in ("marque", "modele", "famille", "cylindree", "puissance")}
+                ind["calculateurs"] = [f.get("texte") or f.get("famille") for f in (S.ident or {}).get("familles") or []]
                 liste = ecm.analyser(str(p), log=te.journal(lambda t: S.log(t, "biblio"), plus=0),
                                      prog=lambda n, e: te.avance(fait=n, etape=e), ind=ind)
             if S.nom != nom:
                 return
-            ecm.sauver(S.sw, liste)
+            ecm.sauver(_cle(), liste)
             if liste:
                 ecm_comparer()
                 v = liste[0].get("voisin")
@@ -1201,7 +1212,7 @@ def _etape_ecm(p, nom):
 def ecm_comparer():
     from . import ecm, winols
     S.exige()
-    liste = ecm.charger(S.sw)
+    liste = ecm.charger(_cle())
     if liste is None:
         raise HTTPException(404, "Pas encore de relevé ECM pour ce logiciel")
     if not liste:
@@ -1301,7 +1312,7 @@ def chemins_set(r: ReglagesChemins):
 def ecm_piloter():
     from . import ecm
     S.exige()
-    f = ecm.DOSSIER / f"{S.sw or 'inconnu'}.json"
+    f = ecm.DOSSIER / f"{_cle()}.json"
     if f.exists():
         f.unlink()
     threading.Thread(target=_etape_ecm, args=(_chemin(S.nom), S.nom), daemon=True).start()
@@ -1655,7 +1666,7 @@ def _lancer_pilotage(p):
         nc = winols.corriger_adresses(liste, [c.data_offset for c in S.cartes if hasattr(c, "data_offset")])
         if nc:
             S.log(f"WinOLS : {nc} adresses mal lues à l'écran corrigées d'après les cartes MapGab", "biblio")
-        winols.sauver(S.sw, liste)
+        winols.sauver(_cle(), liste)
         winols_comparer()
         S.log("Comparaison WinOLS prête. Tu peux fermer WinOLS (ne pas enregistrer le projet).", "ok")
     except Exception as e:  # noqa
@@ -3323,7 +3334,7 @@ def winols_lire():
     if not liste:
         raise HTTPException(400, "Liste WinOLS non lue : " + diag + ". Ouvre le projet dans WinOLS, déplie « Cartes potentielles », "
                                  "et lance MapGab avec lancer_admin.bat si WinOLS est en administrateur. Sinon, colle la liste.")
-    winols.sauver(S.sw, liste)
+    winols.sauver(_cle(), liste)
     return winols_comparer()
 
 
@@ -3338,7 +3349,7 @@ def winols_coller(t: Texte):
     liste = winols.analyser_texte(t.texte)
     if not liste:
         raise HTTPException(400, "Aucune ligne reconnue (format attendu : adresse puis type, ex. 1C1674 Carte \"Bosch II 16\")")
-    winols.sauver(S.sw, liste)
+    winols.sauver(_cle(), liste)
     S.log(f"Liste WinOLS collée : {len(liste)} cartes", "biblio")
     return winols_comparer()
 
@@ -3347,7 +3358,7 @@ def winols_coller(t: Texte):
 def winols_comparer():
     from . import winols
     S.exige()
-    liste = winols.charger(S.sw, meme_incomplete=True)
+    liste = winols.charger(_cle(), meme_incomplete=True)
     if not liste:
         raise HTTPException(404, "Pas encore de liste WinOLS pour ce logiciel")
     r = winols.comparer(S.cartes, liste, S.base, S.reco)
