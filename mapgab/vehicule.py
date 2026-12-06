@@ -364,6 +364,15 @@ def deduire(data, nom_fichier="", ident=None, sw=None, profil_nom="", moteur_pro
         voter(indices_texte(" ".join([p.parent.parent.name, p.parent.name, p.stem])), 1, "bibliothèque")
     if nom_fichier:
         voter(indices_texte(Path(nom_fichier).stem), 2, "nom du fichier")
+    try:                                     # ce que la communauté sait de ce numéro de logiciel
+        from .communaute import vehicule_logiciel
+        cv = vehicule_logiciel(sw)
+        if cv.get("marque"):
+            voter({k: cv[k] for k in ("marque", "modele", "moteur") if cv.get(k)}, 4, "communauté")
+            if cv.get("puissance"):
+                votes["puissance"][int(cv["puissance"])] += 2
+    except Exception:  # noqa
+        pass
     web_ok = False
     refs = [r_ for r_ in ident.get("refs_constructeur") or [] if re.match(r"0\w{2}906|55\d{6}|51\d{6}", r_)]
     if internet and (sw or materiel or refs):

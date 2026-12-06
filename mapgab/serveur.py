@@ -3541,3 +3541,26 @@ def contributions_partager():
             pass
     return {"chemin": str(sortie), "cartes": nc, "mesures": len(d["mesures"]),
             "envoyer": f"https://github.com/{DEPOT_GITHUB}/upload/main/communaute/logs"}
+
+
+# ---- Savoir partagé : formes, tendances des mappeurs, véhicules, logs (communaute.py) ------------------------------
+@app.get("/api/communaute/tendances")
+def communaute_tendances():
+    from . import communaute as CM, forme as FO
+    fam = _famille_ouverte() if S.base is not None else ""
+    return {"famille": fam, "roles": CM.tendances_famille(fam) if fam else {}, "noms": FO.NOMS}
+
+
+@app.post("/api/communaute/exporter")
+def communaute_exporter():
+    """Poste source : construit et publie le savoir partagé (formes de tous les DAMOS/A2L, tendances, véhicules,
+    logs). Aucun DAMOS, aucune adresse tirée d'un DAMOS, aucun fichier, aucune donnée personnelle."""
+    from . import communaute as CM, maj
+    if not maj.SOURCE.exists():
+        raise HTTPException(403, "Réservé au poste source")
+
+    def tache():
+        with PG.Tache("Savoir partagé : préparation et publication", total=5, type_="recherche") as t:
+            CM.exporter(log=lambda x: (S.log(x, "biblio"), t.avance(etape=x[:60])))
+    threading.Thread(target=tache, daemon=True).start()
+    return {"lance": True}

@@ -1,0 +1,226 @@
+"""Savoir partagé avec la communauté, tiré de la bibliothèque du poste source — sans jamais livrer un DAMOS, un A2L,
+un fichier calculateur ni une donnée personnelle.
+
+1. formes      : forme anonyme de chaque carte connue (dimensions, nature et plage des axes, plage des valeurs, rôle).
+                 Aucune adresse, aucun nom constructeur, aucun numéro de logiciel.
+2. tendances   : ce que les vrais mappeurs changent, par famille de calculateur et par rôle de carte (gain médian,
+                 quartiles, nombre de cartos), calculé sur les paires origine / modifiée. Aucune adresse, aucun fichier.
+3. vehicules   : correspondance logiciel ↔ calculateur ↔ véhicule (marque, modèle, moteur, puissance). Aucun nom de
+                 fichier, de dossier ou de client, aucun numéro de châssis.
+4. logs        : cartes confirmées par un log réel (adresse prouvée par une mesure, jamais par un DAMOS).
+
+Exporter : poste source uniquement (écrit dans communaute/…, publié par la mise à jour automatique).
+Utiliser : partout (lu au démarrage avec les autres fichiers de la communauté)."""
+import json
+import re
+import time
+import zlib
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+RACINE = Path(__file__).resolve().parent.parent
+COMMUN = RACINE / "communaute"
+DOSSIERS = {"formes": COMMUN / "formes", "tendances": COMMUN / "stages", "vehicules": COMMUN / "vehicules",
+            "logs": COMMUN / "logs"}
+
+
+# =====================================================================================================================
+# Export (poste source)
+# =====================================================================================================================
+def _famille_generique(f):
+    from .reconnaissance import famille_courte
+    return famille_courte(f or "") or ""
+
+
+def formes(db, log=print):
+    """Prototypes anonymes de toutes les cartes au rôle connu de la bibliothèque (définitions, profils, logs)."""
+    from . import forme as FO
+    vus, out, n = set(), [], 0
+    for fam, role, nx, ny, ax, ay, donnees in db.execute(
+            "SELECT famille, role, nx, ny, axe_x, axe_y, donnees FROM etiquettes WHERE role IN (%s)"
+            % ",".join("?" * len(FO.NOMS)), list(FO.NOMS)):
+        n += 1
+        try:
+            x = np.asarray(json.loads(ax), float)
+            y = np.asarray(json.loads(ay), float) if ny and ny > 1 else np.zeros(1)
+            v = np.asarray(json.loads(zlib.decompress(donnees)), float)
+        except Exception:  # noqa
+            continue
+        if v.size < 6 or np.ptp(v) == 0 or len(x) != nx:
+            continue
+        p = {"nx": int(nx), "ny": int(ny), "ax": FO.type_axe(x), "ay": FO.type_axe_y(y) if ny > 1 else "-",
+             "x0": round(float(x[0])), "x1": round(float(x[-1])),
+             "y0": round(float(y[0])) if ny > 1 else 0, "y1": round(float(y[-1])) if ny > 1 else 0,
+             "vmin": round(float(v.min()), 1), "vmax": round(float(v.max()), 1),
+             "role": role, "famille": _famille_generique(fam)}
+        k = json.dumps(p, sort_keys=True)
+        if k not in vus:
+            vus.add(k)
+            out.append(p)
+    log(f"Formes : {len(out)} formes distinctes tirées de {n} cartes connues")
+    return {"format": "mapgab-formes/1", "prototypes": out}
+
+
+def tendances(db, log=print):
+    """Gain médian par famille et par rôle, d'après les paires origine / modifiée de la bibliothèque."""
+    gains = defaultdict(list)
+    roles = {}
+    for sw, off, role, fam in db.execute("SELECT logiciel, offset, role, famille FROM etiquettes WHERE role<>''"):
+        roles[(sw, off)] = (role, _famille_generique(fam))
+    for sw, off, ratio in db.execute("SELECT logiciel, offset, ratio FROM apprises"):
+        rf = roles.get((sw, off))
+        if not rf:
+            continue
+        try:
+            r = np.asarray(json.loads(ratio), float).ravel()
+        except Exception:  # noqa
+            continue
+        ch = np.abs(r - 1) > 1e-4
+        if ch.any():
+            g = float((r[ch].mean() - 1) * 100)
+            if -60 < g < 300:                      # écarte les cartes désactivées ou mal appariées
+                gains[rf].append(g)
+    out = {}
+    for (role, fam), l in gains.items():
+        if len(l) < 3:
+            continue                               # trop peu de cartos : pas une tendance
+        a = np.asarray(l)
+        out.setdefault(fam or "?", {})[role] = {"cartos": len(l), "gain_median_pct": round(float(np.median(a)), 1),
+                                                "gain_q1_pct": round(float(np.percentile(a, 25)), 1),
+                                                "gain_q3_pct": round(float(np.percentile(a, 75)), 1)}
+    log(f"Tendances : {sum(len(v) for v in out.values())} rôle(s) × famille, {sum(len(v) for v in gains.values())} cartes modifiées")
+    return {"format": "mapgab-tendances/1", "familles": out}
+
+
+def vehicules(db, log=print):
+    """Logiciel → calculateur → véhicule, depuis le catalogue et les véhicules connus (indiqués ou déduits)."""
+    from . import vehicule as VH
+    par = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
+    try:
+        rows = db.execute("SELECT logiciel, calculateur, marque, modele, moteur, puissance FROM catalogue "
+                          "WHERE logiciel<>'' AND marque NOT IN ('', '?')").fetchall()
+    except Exception:  # noqa
+        rows = []
+    for sw, ecu, ma, mo, mot, pu in rows:
+        for k, v in (("calculateur", ecu), ("marque", ma), ("modele", mo), ("moteur", mot), ("puissance", pu)):
+            if v not in (None, "", "?", 0):
+                par[sw][k][v] += 1
+    for sw, v in VH._cache().items():             # véhicules déduits ou indiqués à la main pour chaque logiciel
+        if not re.fullmatch(r"[0-9A-Z]{6,14}", str(sw)) or not v.get("marque"):
+            continue
+        poids = 5 if v.get("manuel") else 2
+        for k in ("marque", "modele", "moteur", "puissance", "famille"):
+            if v.get(k):
+                par[sw]["calculateur" if k == "famille" else k][v[k]] += poids
+    out = {}
+    for sw, d in par.items():
+        if not re.fullmatch(r"[0-9A-Z]{6,14}", str(sw)):
+            continue                               # uniquement de vrais numéros de logiciel
+        out[sw] = {k: max(vals.items(), key=lambda kv: kv[1])[0] for k, vals in d.items() if vals}
+    log(f"Véhicules : {len(out)} logiciel(s) reliés à leur calculateur et leur véhicule")
+    return {"format": "mapgab-vehicules/1", "logiciels": out}
+
+
+def logs(db, log=print):
+    """Cartes confirmées par un log réel (savoir_faits, source « log ») + contributions locales."""
+    from . import contributions as CB, forme as FO
+    d = CB.a_partager()
+    roles = d["roles"]
+    try:
+        rows = db.execute("SELECT logiciel, famille, offset, nx, ny, role FROM savoir_faits WHERE source='log' AND role<>''").fetchall()
+    except Exception:  # noqa
+        rows = []
+    for sw, fam, off, nx, ny, role in rows:
+        if not sw or role not in FO.NOMS:
+            continue
+        e = roles.setdefault(sw, {"famille": _famille_generique(fam), "cartes": {}})
+        e["cartes"][hex(off)] = {"role": role, "nom": FO.NOMS[role], "nx": nx, "ny": ny}
+    log(f"Logs : {sum(len(e['cartes']) for e in roles.values())} carte(s) confirmée(s) par log, {len(d['mesures'])} résumé(s)")
+    return {**d, "roles": roles}
+
+
+def exporter(log=print, publier=True):
+    """Construit les 4 fichiers dans communaute/… (poste source), les contrôle, puis les publie."""
+    from . import biblio, maj
+    if not maj.SOURCE.exists():
+        raise RuntimeError("l'export du savoir se fait sur le poste source uniquement")
+    db = biblio._db()
+    regles = maj.regles_privees()
+    date = time.strftime("%Y%m%d")
+    faits = {}
+    for cle, f in (("formes", formes), ("tendances", tendances), ("vehicules", vehicules), ("logs", logs)):
+        try:
+            d = f(db, log)
+        except Exception as e:  # noqa
+            log(f"{cle} : export impossible ({e})")
+            continue
+        texte = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+        nom = f"{cle}_base.json"
+        pb = maj.controler(f"communaute/{cle}/{nom}", texte, regles)
+        if pb:
+            log(f"{cle} : NON exporté, contrôle de confidentialité : " + " ; ".join(pb[:3]))
+            continue
+        DOSSIERS[cle].mkdir(parents=True, exist_ok=True)
+        (DOSSIERS[cle] / nom).write_text(texte, encoding="utf-8")
+        faits[cle] = len(texte)
+    log(f"Savoir de la communauté prêt ({date}) : " + ", ".join(f"{k} {v // 1024} Ko" for k, v in faits.items()))
+    if publier and faits:
+        maj.publier(lambda t, *_: log(t))
+    return faits
+
+
+# =====================================================================================================================
+# Utilisation (tous les postes)
+# =====================================================================================================================
+_CACHE = {}
+
+
+def _lire_tous(cle, fmt):
+    if cle in _CACHE and time.time() - _CACHE[cle][0] < 600:
+        return _CACHE[cle][1]
+    out = []
+    d = DOSSIERS[cle]
+    for f in sorted(d.glob("*.json")) if d.exists() else []:
+        try:
+            j = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if j.get("format") == fmt:
+            out.append(j)
+    _CACHE[cle] = (time.time(), out)
+    return out
+
+
+def vehicule_logiciel(sw):
+    """{marque, modele, moteur, puissance, calculateur} connus de la communauté pour ce numéro de logiciel."""
+    if not sw:
+        return {}
+    for j in _lire_tous("vehicules", "mapgab-vehicules/1"):
+        v = (j.get("logiciels") or {}).get(str(sw))
+        if v:
+            return v
+    return {}
+
+
+def tendance(famille, role):
+    """Gain constaté chez les mappeurs pour ce rôle et cette famille (ou None)."""
+    fam = _famille_generique(famille)
+    for j in _lire_tous("tendances", "mapgab-tendances/1"):
+        for f, roles in (j.get("familles") or {}).items():
+            if role in roles and fam and f[:5] == fam[:5]:
+                return {**roles[role], "famille": f}
+    return None
+
+
+def tendances_famille(famille):
+    fam = _famille_generique(famille)
+    out = {}
+    for j in _lire_tous("tendances", "mapgab-tendances/1"):
+        for f, roles in (j.get("familles") or {}).items():
+            if fam and f[:5] == fam[:5]:
+                for r, t in roles.items():
+                    if r not in out or t["cartos"] > out[r]["cartos"]:
+                        out[r] = {**t, "famille": f}
+    return out

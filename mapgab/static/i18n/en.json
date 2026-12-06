@@ -632,5 +632,9 @@
  "Préparation impossible": "Preparation failed",
  "Log résumé et ajouté au savoir de MapGab (anonyme, partageable dans l'onglet Bibliothèque)": "Log summarised and added to MapGab's knowledge (anonymous, shareable in the Library tab)",
  "Logs de la communauté à jour : {} contribution(s)": "Community logs up to date: {} contribution(s)",
- "Communauté : {} carte(s) de ce logiciel reconnue(s) grâce aux logs d'autres utilisateurs": "Community: {} map(s) of this software recognised thanks to other users' logs"
+ "Communauté : {} carte(s) de ce logiciel reconnue(s) grâce aux logs d'autres utilisateurs": "Community: {} map(s) of this software recognised thanks to other users' logs",
+ "Ce que font les mappeurs sur ce calculateur": "What tuners do on this ECU",
+ "Gains constatés sur de vraies cartos origine / modifiée de la communauté (médiane, et la moitié des cartos entre les deux valeurs). Repère indicatif : MapGab reste toujours dans les limites de ton profil moteur.": "Gains seen on real stock / modified tunes from the community (median, and half of the tunes between the two values). Indicative only: MapGab always stays within your engine profile limits.",
+ "{} : +{} % (entre +{} et +{} %), {} cartos": "{}: +{} % (between +{} and +{} %), {} tunes",
+ "Savoir partagé : préparation et publication": "Shared knowledge: preparing and publishing"
 }

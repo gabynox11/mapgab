@@ -172,6 +172,9 @@ def apprendre(data, cartes, roles_connus: dict, famille, source):
 def reconnaitre(data, cartes, famille="", prototypes=None):
     """{offset: {"role", "nom", "confiance", "par", "principale"}} pour les cartes dont le rôle est reconnu."""
     protos = charger_prototypes(famille) if prototypes is None else prototypes
+    index = {}                              # milliers de formes : on ne compare qu'aux formes de même structure
+    for p in protos:
+        index.setdefault((p["nx"], p["ny"], p["ax"], p["ay"]), []).append(p)
     res = {}
     for c in cartes:
         try:
@@ -180,13 +183,18 @@ def reconnaitre(data, cartes, famille="", prototypes=None):
             continue
         if f["plat"] or c.nx * max(c.ny, 1) < 6:
             continue
-        best = None
-        for p in protos:
+        best, par_role = None, {}
+        for p in index.get((f["nx"], f["ny"], f["ax"], f["ay"]), ()):
             dist = _proche(f, p)
             if dist is not None and dist < 0.45:
                 conf = round(0.97 - dist, 2)
+                par_role[p["role"]] = max(conf, par_role.get(p["role"], 0))
                 if not best or conf > best[1]:
                     best = (p["role"], conf, "forme apprise")
+        if best and len(par_role) > 1:          # deux rôles presque aussi proches : on le dit, on ne devine pas
+            second = sorted(par_role.values())[-2]
+            if best[1] - second < 0.05:
+                best = (best[0], round(min(best[1], 0.55), 2), "forme apprise (ambiguë)")
         if not best:
             s = _regles_base(f)
             if s:
