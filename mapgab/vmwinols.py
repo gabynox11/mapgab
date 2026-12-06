@@ -775,6 +775,7 @@ def _parcourir_dossier(e, y_champ, log):
                       r"Select (a )?folder", 10):
         log("VM WinOLS : la fenêtre de choix du dossier ne s'ouvre pas")
         return False
+    e.debug("vmwinols_parcourir_1")
     dossier = e.cherche(r"^\W*(Folder|Dossier|Ordner)\W*:")
     if dossier and any(abs(l["y"] - dossier["y"]) < 14 and re.search(r"import.?winols", l["t"], re.I) for l in e.lignes):
         etapes = []                                     # déjà sur import_winols : OK suffit
@@ -799,10 +800,15 @@ def _parcourir_dossier(e, y_champ, log):
         if i < len(etapes) - 1:
             e.v.touche("right")                         # déplie le dossier (flèche droite)
             time.sleep(1.2)
+    e.lire()
+    e.debug("vmwinols_parcourir_2")
     ok = e.cherche(r"^\W*OK\W*$", dernier=True)
     e.clic_texte(ok, dx=5) if ok else e.v.touche("enter")
     time.sleep(1.5)
     e.lire()
+    e.debug("vmwinols_parcourir_3")
+    if not any(abs(l["y"] - y_champ) < 40 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes):
+        log("VM WinOLS : dossier choisi, mais pas relu dans le champ « Source folder »")
     return any(abs(l["y"] - y_champ) < 40 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
 
 
