@@ -13,6 +13,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -66,7 +67,7 @@ def capture(x, y, w, h, k=3):
     lo, hi = np.percentile(gris, 2), np.percentile(gris, 98)
     gris = np.clip((gris - lo) * 255.0 / max(hi - lo, 1), 0, 255).astype(np.uint8)
     DERNIER["gris"] = gris
-    return _ecrire_bmp(np.repeat(np.repeat(gris, k, 0), k, 1), TMP / f"mapgab_ocr_{os.getpid()}.bmp")
+    return _ecrire_bmp(np.repeat(np.repeat(gris, k, 0), k, 1), TMP / f"mapgab_ocr_{os.getpid()}_{threading.get_ident()}.bmp")
 
 
 def lire_image(image, k=None):
@@ -80,7 +81,7 @@ def lire_image(image, k=None):
     gris = np.clip((gris - lo) * 255.0 / max(hi - lo, 1), 0, 255).astype(np.uint8)
     DERNIER["gris"] = gris
     img = _ecrire_bmp(np.clip(_bilineaire(gris.astype(np.float32), k), 0, 255).astype(np.uint8),
-                      TMP / f"mapgab_ocr_{os.getpid()}.bmp")
+                      TMP / f"mapgab_ocr_{os.getpid()}_{threading.get_ident()}.bmp")
     DERNIER["img"] = str(img)
     ordre = [ETAT["moteur"]] if ETAT["moteur"] else ["windows", "tesseract"]
     for m in ordre + [x for x in ("windows", "tesseract") if x not in ordre]:
@@ -213,7 +214,7 @@ def _tesseract(img, x, y, k):
     agr = _bilineaire(g.astype(np.float32), kk)
     res = []
     for nom, b in (("g", np.where(agr > 150, 255, 0).astype(np.uint8)), ("l", _seuil_local(agr, r=12 * kk, c=10))):
-        res += _tesseract_une(exe, _ecrire_bmp(b, TMP / f"mapgab_ocr_{nom}_{os.getpid()}.bmp"), x, y, kk)
+        res += _tesseract_une(exe, _ecrire_bmp(b, TMP / f"mapgab_ocr_{nom}_{os.getpid()}_{threading.get_ident()}.bmp"), x, y, kk)
     vus, out = set(), []
     for d in res:
         cle = (d["t"].strip().lower(), d["x"] // 6, d["y"] // 6)
