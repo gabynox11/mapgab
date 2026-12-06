@@ -668,6 +668,13 @@ def _saisir(e, texte, y_champ, motif):
                 REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
             return True
     e.debug("vmwinols_saisie")
+    # rien vu à l'écran (champ mal lu) : on retape avec la façon sûre, sinon le dernier essai (« azerty »)
+    # laissait « Qlfq » au lieu de « Alfa »
+    e.v.touche("end")
+    e.v.touche("shift+home")
+    e.v.touche("delete")
+    modes[ordre[0]](texte)
+    time.sleep(0.4)
     return False
 
 
@@ -1026,6 +1033,25 @@ def _importer(e, dossier_invite, log, ind=None):
         e.clic_texte(b, dx=5)
 
 
+ADR_SEULE = re.compile(r"^\W*([0-9A-F]{4,8})\W*$", re.I)
+
+
+def _lignes_carte(lignes):
+    """Lignes « adresse nom » de la liste. Les colonnes « Address » et « Name » de WinOLS sont souvent lues comme
+    deux textes séparés : l'adresse seule est recollée au nom écrit à sa droite sur la même ligne."""
+    out = []
+    for l in lignes:
+        if ADR_SEULE.match(l["t"]):
+            voisins = [x for x in lignes if x is not l and abs(x["y"] - l["y"]) < 7 and 0 < x["x"] - l["x"] < 600
+                       and not ADR_SEULE.match(x["t"])]
+            if voisins:
+                n = min(voisins, key=lambda x: x["x"])
+                out.append({**l, "t": f"{l['t'].strip()} {n['t'].strip()}"})
+                continue
+        out.append(l)
+    return out
+
+
 def _lire_liste(e, log, max_pages=120):
     """Liste des cartes du projet (panneau de gauche) : adresse + nom, page par page."""
     e.lire()
@@ -1045,7 +1071,10 @@ def _lire_liste(e, log, max_pages=120):
     for page in range(max_pages):
         time.sleep(0.5)
         nouv = 0
-        for l in e.lire():
+        lignes = e.lire()
+        if page == 0:
+            e.debug("vmwinols_liste_debut")             # trace de la liste telle que lue (diagnostic)
+        for l in _lignes_carte(lignes):
             if page == 0 and l["y"] <= y0:
                 continue
             m = LIGNE.match(l["t"])
