@@ -254,6 +254,10 @@ def demarrer(vm, log=print, delai=180):
     if not i:
         raise RuntimeError("VM VirtualBox introuvable : " + _ident(vm))
     nom = _ident(vm)
+    if i.get("VMState") == "running" and i.get("hidpointing", "usbtablet") != "usbtablet" and not guest_additions(vm):
+        log("VM VirtualBox : souris de la VM à régler — mise en veille puis redémarrage")
+        veille(vm, log)                              # veille notée : la souris peut ensuite être réglée
+        i = info(vm)
     if i.get("VMState") == "running":
         partager(vm, log)
         return True

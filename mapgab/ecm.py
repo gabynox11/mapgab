@@ -104,8 +104,15 @@ def demarrer_vbox(log):
     e = EcranVnc(vbox.EcranVbox(vm))
     e.vbox, e.reseau = vm, vbox.PARTAGE_INVITE
     log(f"ECM : VM VirtualBox en arrière-plan (écran {e.v.w}×{e.v.h})")
-    if not e.attendre(r"\bstart\b|d[ée]marrer|ECM Titanium|Alientech|Recycle|Corbeille|Shortcut|Titanium|My Computer|Parcourez", 240):
+    try:
+        ok = e.attendre(r"\bstart\b|d[ée]marrer|ECM Titanium|Alientech|Recycle|Corbeille|Shortcut|Titanium|My Computer|Parcourez", 240)
+    except BaseException:                          # arrêt demandé, VM plantée… : la VM ne reste pas allumée
         e.fermer()
+        vbox.veille(vm, log)
+        raise
+    if not ok:
+        e.fermer()
+        vbox.veille(vm, log)
         raise EtapeRatee("Windows n'a pas fini de démarrer dans la VM")
     if not vbox.guest_additions(vm, attente=30):
         log("ECM : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer "
