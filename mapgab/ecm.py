@@ -1073,14 +1073,22 @@ def _parcourez(e, lignes, essai=0):
     """Position du bouton « Parcourez » du fichier d'origine. Lu à l'écran si possible ; sinon déduit de deux
     repères toujours lisibles (« Nom du fichier » et le bouton « Ouvrir » de la base de données), qui donnent
     l'échelle de l'affichage quelle que soit la taille de la fenêtre de la VM."""
-    tous = [l for l in lignes if re.search(r"Parcour", l["t"])]
-    if tous:
-        from .ocr import x_de
-        orig = e.cherche(r"Fichier d.?\s?ORIGINE|d.ORIGINE", lignes)
-        modif = e.cherche(r"Fichier MODIFI|MODIFI[ÉE]", lignes)
+    from .ocr import x_de
+    orig = e.cherche(r"Fichier d.?\s?ORIGINE|d.ORIGINE", lignes)
+    modif = e.cherche(r"Fichier MODIFI|MODIFI[ÉE]", lignes)
+
+    def du_haut(motif):                                     # le plus haut = bloc du fichier d'ORIGINE
+        tous = [l for l in lignes if re.search(motif, l["t"])]
         cands = [l for l in tous if orig and l["y"] > orig["y"] - 5 and (not modif or l["y"] < modif["y"])]
-        pz = min(cands or tous, key=lambda l: l["y"])       # le plus haut = fichier d'ORIGINE
-        return x_de(pz, "Parcour") + 12, pz["y"]
+        return min(cands or tous, key=lambda l: l["y"]) if tous else None
+    # l'OCR lit souvent « arcourez » (P collé au bord du bouton)
+    pz = du_haut(r"[Pp]?arcour|ourez")
+    if pz:
+        return x_de(pz, r"[Pp]?arcour|ourez") + 12, pz["y"]
+    # bouton « Modifier » juste en dessous, même colonne : on clique 21 px plus haut
+    md = du_haut(r"^\W*M?odifier\W*$")
+    if md and orig:
+        return x_de(md, r"M?odifier") + 12, md["y"] - 21
     labs = sorted([l for l in lignes if re.search(r"N[ao]m du [Ff]ichier", l["t"])], key=lambda l: l["y"])
     ouvs = sorted([{**l, "x": __import__("mapgab.ocr", fromlist=["x_de"]).x_de(l, "Ouvrir")}
                    for l in lignes if re.search(r"Ouvrir", l["t"])], key=lambda l: l["y"])
@@ -1088,7 +1096,7 @@ def _parcourez(e, lignes, essai=0):
         return None
     lab, ouv = labs[0], ouvs[0]
     decal = (0, -35, 35, -70, 70)[essai % 5]
-    return int(lab["x"] + 1.88 * (ouv["x"] - lab["x"]) + decal), lab["y"]
+    return int(lab["x"] + 2.05 * (ouv["x"] - lab["x"]) + decal), lab["y"]
 
 
 MARQUES = [(r"alfa", "ALFA ROMEO"), (r"lancia", "LANCIA"), (r"fiat", "FIAT"), (r"abarth", "ABARTH"),
