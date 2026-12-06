@@ -80,6 +80,59 @@ def guest_additions(vm, attente=0):
         time.sleep(5)
 
 
+PLANTEE = ("gurumeditation", "aborted", "stuck")
+
+
+def _attendre_etat(vm, etats, delai):
+    fin = time.time() + delai
+    while time.time() < fin:
+        if etat(vm) in etats:
+            return True
+        time.sleep(2)
+    return False
+
+
+def _vmware_actives():
+    """VM VMware encore allumées : VMware et VirtualBox ne doivent pas tourner en même temps (processeur partagé)."""
+    vmrun = chemins.trouver("vmrun")
+    if not vmrun:
+        return 0
+    try:
+        r = subprocess.run([vmrun, "list"], capture_output=True, text=True, timeout=30, creationflags=SANS_FENETRE)
+        m = re.search(r"Total running VMs:\s*(\d+)", r.stdout or "")
+        return int(m.group(1)) if m else 0
+    except Exception:  # noqa
+        return 0
+
+
+def _memoire_libre_mo():
+    try:
+        from .signaler import memoire_libre_go
+        g = memoire_libre_go()
+        return None if g is None else int(g * 1024)
+    except Exception:  # noqa
+        return None
+
+
+def _liberer_memoire(besoin_mo, log):
+    """Pas assez de mémoire pour la VM : le modèle de l'assistant IA est déchargé (il se recharge tout seul à la
+    question suivante)."""
+    libre = _memoire_libre_mo()
+    if libre is None or libre >= besoin_mo:
+        return True
+    try:
+        import requests
+        from . import ia
+        for m in {ia.MODELE, getattr(ia, "modele_telephone", lambda: ia.MODELE)()}:
+            requests.post(f"{ia.LOCAL}/api/generate", json={"model": m, "keep_alive": 0}, timeout=20)
+        time.sleep(3)
+        log(f"VM VirtualBox : mémoire libérée pour la VM (assistant IA mis en pause, {libre} Mo libres avant)")
+    except Exception:  # noqa
+        pass
+    libre = _memoire_libre_mo()
+    return libre is None or libre >= besoin_mo
+
+
 def demarrer(vm, log=print, delai=180):
     """Démarre ou reprend la VM sans fenêtre. True si elle tourne."""
     i = info(vm)
@@ -89,11 +142,27 @@ def demarrer(vm, log=print, delai=180):
     if i.get("VMState") == "running":
         partager(vm, log)
         return True
+    if i.get("VMState") in PLANTEE:                  # plantée la dernière fois : arrêt net puis démarrage propre
+        log(f"VM {i.get('name', nom)} (VirtualBox) : arrêtée en erreur la dernière fois, redémarrage propre")
+        _cmd("controlvm", nom, "poweroff", delai=60)
+        _attendre_etat(vm, ("poweroff", "aborted", "saved"), 60)
+        i = info(vm)
     if i.get("VMState") == "paused":
         _cmd("controlvm", nom, "resume")
     else:
+        fin = time.time() + 120                      # une VM VMware se met en veille : on attend qu'elle ait fini
+        while _vmware_actives() and time.time() < fin:
+            time.sleep(4)
+        besoin = int(i.get("memory", "512") or 512) + 400
+        if not _liberer_memoire(besoin, log):
+            log(f"VM VirtualBox : mémoire du PC juste ({_memoire_libre_mo()} Mo libres, {besoin} Mo conseillés) — "
+                "ferme des programmes si la VM s'arrête")
         log(f"VM {i.get('name', nom)} (VirtualBox) : démarrage sans fenêtre…")
         c, out = _cmd("startvm", nom, "--type", "headless", delai=180)
+        if c != 0 and i.get("VMState") == "saved":   # veille illisible : on repart d'un démarrage normal
+            log("VM VirtualBox : reprise de la veille impossible, démarrage normal")
+            _cmd("discardstate", nom, delai=60)
+            c, out = _cmd("startvm", nom, "--type", "headless", delai=180)
         if c != 0:
             raise RuntimeError("démarrage refusé par VirtualBox : " + out.strip()[:160])
     fin = time.time() + delai
@@ -125,6 +194,10 @@ def partager(vm, log=print):
 def veille(vm, log=print):
     """Mise en veille (reprise rapide la prochaine fois). Ne lève jamais d'erreur."""
     try:
+        if etat(vm) in PLANTEE:
+            _cmd("controlvm", _ident(vm), "poweroff", delai=60)
+            log("VM VirtualBox : arrêtée (elle était en erreur)")
+            return True
         if allumee(vm):
             c, out = _cmd("controlvm", _ident(vm), "savestate", delai=240)
             if c == 0:
@@ -212,8 +285,12 @@ class EcranVbox:
                 self.w, self.h = img.size
                 return img
             err = out.strip()[:160]
+            e = etat(self.vm)
+            if e in PLANTEE or e in ("poweroff", "saved"):
+                raise RuntimeError(f"la VM VirtualBox s'est arrêtée (état « {e} »)"
+                                   + (" : mémoire du PC insuffisante ou VMware encore actif" if e in PLANTEE else ""))
             time.sleep(2)
-        raise RuntimeError(f"écran de la VM VirtualBox illisible ({err})")
+        raise RuntimeError(f"écran de la VM VirtualBox illisible ({err or 'VBoxManage sans réponse'})")
 
     # ---- souris (API COM de VirtualBox : position absolue, comme une tablette)
     def _mouse(self):
