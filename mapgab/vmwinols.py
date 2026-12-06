@@ -680,10 +680,15 @@ def _menu(e, nom, items):
 
 
 def _saisir(e, texte, y_champ, motif):
-    """Tape un texte dans le champ cliqué et vérifie à l'écran (QWERTY, puis AZERTY si VMware convertit)."""
+    """Tape un texte dans le champ cliqué et vérifie à l'écran (QWERTY, puis AZERTY si VMware convertit).
+    La table clavier du VNC de VMware ne change qu'au démarrage complet de la VM : après une veille, la bonne façon
+    de taper peut changer. On garde celle dont le résultat ressemble le plus au texte voulu."""
+    from difflib import SequenceMatcher
     modes = {"normal": e.v.taper, "us_via_fr": e.v.taper_us_via_fr, "azerty": e.v.taper_azerty}
     connu = reglages().get("mode_clavier")
     ordre = ([connu] if connu in modes else []) + [m for m in ("us_via_fr", "normal", "azerty") if m != connu]
+    cible = re.sub(r"\W", "", texte.lower())
+    meilleur, score_max = ordre[0], -1.0
     for mode in ordre:
         taper = modes[mode]
         e.v.touche("end")                           # vide le champ sans dépendre de la touche A
@@ -692,21 +697,24 @@ def _saisir(e, texte, y_champ, motif):
         taper(texte)
         time.sleep(0.6)
         e.lire()
-        if any(abs(l["y"] - y_champ) < 18 and re.search(motif, l["t"], re.I) for l in e.lignes):
+        proches = [l for l in e.lignes if abs(l["y"] - y_champ) < 18]
+        score = max((SequenceMatcher(None, cible, re.sub(r"\W", "", l["t"].lower())).ratio() for l in proches), default=0)
+        if score > score_max:
+            meilleur, score_max = mode, score
+        if any(re.search(motif, l["t"], re.I) for l in proches) or score >= 0.8:
             r = reglages()
             if r.get("mode_clavier") != mode:            # on retient la bonne façon de taper
                 r["mode_clavier"] = mode
                 REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
             return True
     e.debug("vmwinols_saisie")
-    # rien vu à l'écran (champ mal lu) : on retape avec la façon sûre, sinon le dernier essai (« azerty »)
-    # laissait « Qlfq » au lieu de « Alfa »
+    # rien de sûr à l'écran : on retape avec la façon qui a donné le résultat le plus proche
     e.v.touche("end")
     e.v.touche("shift+home")
     e.v.touche("delete")
-    modes[ordre[0]](texte)
+    modes[meilleur](texte)
     time.sleep(0.4)
-    return False
+    return score_max >= 0.6
 
 
 def _fermer_bandeau(e, log):
