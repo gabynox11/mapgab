@@ -1302,3 +1302,95 @@ def sauvegarder(log=print, tache=None):
         return str(dest)
     finally:
         SAUVEGARDE_EN_COURS.clear()
+
+
+def restaurer_origine(log=print, tache=None, disque="E:\\"):
+    """Remise à zéro de la VM WinOLS : son état actuel est d'abord copié sur le disque E: (dans
+    « Sauvegarde VM WinOLS / … - avant remise a zero … »), puis le disque d'origine sauvegardé par MapGab le jour où il
+    a pris la VM en main est remis à sa place. Rien n'est effacé sans copie complète vérifiée."""
+    import shutil
+    x = vmx()
+    if not x:
+        raise EtapeVm("VM WinOLS introuvable")
+    src = Path(x).parent
+    base = Path(disque) / SAUVEGARDE_NOM
+    origines = sorted([d for d in base.glob("*") if (d / "SAUVEGARDE_COMPLETE.txt").exists()
+                       and "avant remise" not in d.name], key=lambda d: d.name)
+    if not origines:
+        raise EtapeVm(f"copie d'origine de la VM WinOLS introuvable dans {base}")
+    origine = origines[0]                                # la plus ancienne = état de départ
+    SAUVEGARDE_EN_COURS.set()
+    try:
+        # 1) VM arrêtée (une veille est abandonnée : la VM est relancée puis coupée)
+        if allumee():
+            log("Remise à zéro VM WinOLS : arrêt de la VM…")
+            _vmrun("stop", x, "hard", delai=180)
+        if any(src.glob("*.vmss")):
+            log("Remise à zéro VM WinOLS : veille abandonnée (VM relancée puis coupée)…")
+            _vmrun("start", x, "nogui", delai=240)
+            time.sleep(20)
+            _vmrun("stop", x, "hard", delai=180)
+        fin = time.time() + 120
+        while time.time() < fin and allumee():
+            time.sleep(3)
+        if allumee():
+            raise EtapeVm("la VM WinOLS ne s'arrête pas")
+        time.sleep(5)
+        # 2) copie de l'état actuel sur E:
+        fichiers = [f for f in src.iterdir() if f.is_file() and not re.search(r"\.(lck|vmem|vmss)$|\.dmp$|scoreboard|\.log$", f.name, re.I)]
+        total = sum(f.stat().st_size for f in fichiers)
+        if shutil.disk_usage(disque).free < total * 1.05:
+            raise EtapeVm(f"pas assez de place sur {disque} pour copier l'état actuel ({total / 1e9:.1f} Go)")
+        dest = base / (src.name + " - avant remise a zero " + time.strftime("%Y-%m-%d %H%M"))
+        dest.mkdir(parents=True, exist_ok=True)
+        log(f"Remise à zéro VM WinOLS : copie de l'état actuel vers {dest} ({total / 1e9:.1f} Go)…")
+        fait = 0
+        for f in sorted(fichiers, key=lambda f: f.stat().st_size):
+            with open(f, "rb") as a, open(dest / f.name, "wb") as b:
+                while True:
+                    bloc = a.read(8 << 20)
+                    if not bloc:
+                        break
+                    b.write(bloc)
+                    fait += len(bloc)
+                    if tache and fait % (128 << 20) < (8 << 20):
+                        tache.avance(fait=fait, total=total * 2, etape=f"Copie de l'état actuel : {fait / 1e9:.1f} / {total / 1e9:.1f} Go")
+            shutil.copystat(f, dest / f.name)
+        for f in fichiers:
+            if (dest / f.name).stat().st_size != f.stat().st_size:
+                raise EtapeVm(f"copie de l'état actuel incomplète ({f.name}) : rien n'a été remplacé")
+        (dest / "SAUVEGARDE_COMPLETE.txt").write_text(
+            "État de la VM WinOLS juste avant sa remise à zéro par MapGab le " + time.strftime("%d/%m/%Y %H:%M") +
+            ".\r\nSource : " + str(src) + "\r\n", encoding="utf-8")
+        # 3) état d'origine remis en place
+        orig = [f for f in origine.iterdir() if f.is_file() and f.name != "SAUVEGARDE_COMPLETE.txt"]
+        tot2 = sum(f.stat().st_size for f in orig)
+        log(f"Remise à zéro VM WinOLS : remise de l'état d'origine ({origine.name}, {tot2 / 1e9:.1f} Go)…")
+        for f in src.iterdir():                          # restes de l'état actuel (veille, mémoire) : retirés
+            if f.is_file() and re.search(r"\.(vmss|vmem)$", f.name, re.I):
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
+        fait2 = 0
+        for f in sorted(orig, key=lambda f: f.stat().st_size):
+            with open(f, "rb") as a, open(src / f.name, "wb") as b:
+                while True:
+                    bloc = a.read(8 << 20)
+                    if not bloc:
+                        break
+                    b.write(bloc)
+                    fait2 += len(bloc)
+                    if tache and fait2 % (128 << 20) < (8 << 20):
+                        tache.avance(fait=total + fait2, total=total + tot2, etape=f"Remise de l'origine : {fait2 / 1e9:.1f} / {tot2 / 1e9:.1f} Go")
+            shutil.copystat(f, src / f.name)
+        for f in orig:
+            if (src / f.name).stat().st_size != f.stat().st_size:
+                raise EtapeVm(f"remise de {f.name} incomplète : l'état d'avant est dans {dest}")
+        r = reglages()
+        r["sauvegarde"] = str(origine)
+        REGLAGES.write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+        log(f"Remise à zéro VM WinOLS terminée : VM remise dans son état d'origine. Ancien état gardé dans {dest}")
+        return str(dest)
+    finally:
+        SAUVEGARDE_EN_COURS.clear()

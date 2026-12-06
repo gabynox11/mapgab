@@ -274,6 +274,23 @@ def _verifier_tout():
         S.log("Vérification : tout est prêt (" + ", ".join(ok) + "). Glisse ta carto quand tu veux.", "ok")
 
 
+@app.post("/api/vm/winols/restaurer")
+def api_vm_winols_restaurer():
+    """Remise à zéro de la VM WinOLS : état actuel copié sur E:, puis état d'origine remis."""
+    from . import vmwinols
+
+    def travail():
+        with _verrou_ecran:
+            try:
+                with PG.Tache("Remise à zéro de la VM WinOLS", total=1, type_="recherche") as tw:
+                    vmwinols.restaurer_origine(log=lambda t: S.log(t, "ok"), tache=tw)
+                annoncer("La remise à zéro de la VM WinOLS est terminée.")
+            except Exception as e:  # noqa
+                S.log(f"Remise à zéro de la VM WinOLS impossible : {e}", "danger")
+    threading.Thread(target=travail, daemon=True).start()
+    return {"lance": True}
+
+
 def _detecter_vms():
     from . import vmwinols
     try:
