@@ -677,5 +677,7 @@
  "Puissance avant": "Power before",
  "Puissance après": "Power after",
  "Couple avant": "Torque before",
- "Couple après": "Torque after"
+ "Couple après": "Torque after",
+ "Vue 2D": "2D view",
+ "Vue 3D": "3D view"
 }

@@ -45,11 +45,38 @@
       {x, y: c.profil_apres, name: "Après", mode: "lines+markers", line: {color: "#4fc3f7", width: 3}}],
       c.avant.length > 1 ? "Pleine charge, le long de l'axe X" : "Courbe", "Axe X", c.unite || "Valeur");
     if (c.avant.length > 1) {
-      Plotly.react(g2.id, [{type: "heatmap", z: c.ecart_pct, x: c.axe_x.map(String), y: c.axe_y.map(String),
-        colorscale: [[0, "#2e7dd7"], [0.5, "#1b2335"], [1, "#ff7043"]], zmid: 0,
-        colorbar: {title: "%", thickness: 10}, hovertemplate: "%{z:+.1f} %<extra></extra>"}],
-        {...L, height: 260, margin: {l: 52, r: 16, t: 34, b: 44}, title: {...(L.title || {}), text: t("Écart cellule par cellule (%)")},
-         xaxis: {...(L.xaxis || {}), type: "category", title: t("Axe X")}, yaxis: {...(L.yaxis || {}), type: "category", title: t("Axe Y")}}, CF);
+      const bascule = document.createElement("button");
+      bascule.className = "btn discret";
+      bascule.textContent = "Vue 2D";
+      h.append(bascule);
+      let vue3d = true;
+      const dessiner = () => {
+        const commun = {...L, height: 320, margin: {l: 0, r: 0, t: 34, b: 0},
+                        title: {...(L.title || {}), text: t("Écart cellule par cellule (%)")}};
+        const echelle = [[0, "#2e7dd7"], [0.5, "#d9dee8"], [1, "#ff7043"]];
+        const lim = Math.max(1, ...c.ecart_pct.flat().map(Math.abs));
+        if (vue3d) {
+          Plotly.react(g2.id, [{type: "surface", z: c.ecart_pct, x: c.axe_x, y: c.axe_y, colorscale: echelle,
+            cmin: -lim, cmax: lim, colorbar: {title: "%", thickness: 10, len: 0.7},
+            contours: {z: {show: true, usecolormap: true, project: {z: true}, width: 1}},
+            hovertemplate: "X %{x}<br>Y %{y}<br>%{z:+.1f} %<extra></extra>"}],
+            {...commun, scene: {xaxis: {title: t("Axe X"), color: C.texte, gridcolor: C.bord},
+                                yaxis: {title: t("Axe Y"), color: C.texte, gridcolor: C.bord},
+                                zaxis: {title: "%", color: C.texte, gridcolor: C.bord},
+                                camera: {eye: {x: 1.55, y: -1.55, z: 0.95}}, aspectmode: "manual",
+                                aspectratio: {x: 1.25, y: 1, z: 0.6}}}, CF);
+        } else {
+          Plotly.react(g2.id, [{type: "heatmap", z: c.ecart_pct, x: c.axe_x.map(String), y: c.axe_y.map(String),
+            colorscale: echelle, zmin: -lim, zmax: lim, colorbar: {title: "%", thickness: 10},
+            hovertemplate: "%{z:+.1f} %<extra></extra>"}],
+            {...commun, margin: {l: 52, r: 16, t: 34, b: 44},
+             xaxis: {...(L.xaxis || {}), type: "category", title: t("Axe X")},
+             yaxis: {...(L.yaxis || {}), type: "category", title: t("Axe Y")}}, CF);
+        }
+        bascule.textContent = vue3d ? "Vue 2D" : "Vue 3D";
+      };
+      bascule.onclick = () => { vue3d = !vue3d; Plotly.purge(g2.id); dessiner(); };
+      dessiner();
     } else {
       graphe(g2.id, [{x, y: c.ecart_pct[0], type: "bar", name: "Écart %", marker: {color: "#ff7043"}}],
         "Écart point par point (%)", "Axe X", "%");
