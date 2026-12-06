@@ -491,7 +491,25 @@ class Ecran:
         self.img = self.v.capture()
         apercu.publier(self.img, "WinOLS (VM)")
         self.lignes = ocr.lire_image(self.img)
+        if self._checksum_en_ligne():           # assistant « Search checksum online » : jamais utilisé, annulé
+            time.sleep(1)
+            self.img = self.v.capture()
+            apercu.publier(self.img, "WinOLS (VM)")
+            self.lignes = ocr.lire_image(self.img)
         return self.lignes
+
+    def _checksum_en_ligne(self):
+        """L'utilisateur vérifie lui-même son checksum : l'assistant WinOLS de recherche de checksum en ligne
+        (qui enverrait des données à evc.de) est fermé par « Cancel », jamais lancé."""
+        t = " ".join(l["t"] for l in self.lignes)
+        if not re.search(r"checksum.?online|Search checksum", t, re.I):
+            return False
+        an = next((l for l in self.lignes if re.match(r"^\W*(Cancel|Annuler)\W*$", l["t"], re.I)), None)
+        if an:
+            self.v.clic(an["x"] + 10, an["y"])
+        else:
+            self.v.touche("esc")
+        return True
 
     def texte(self):
         return " | ".join(l["t"] for l in self.lignes)
