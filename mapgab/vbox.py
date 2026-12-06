@@ -92,6 +92,45 @@ def disque_vmware(i):
     return None
 
 
+def partage_vmware(vmx, echange, log=print, nom="MapGab"):
+    """Dossier partagé « MapGab » d'une VM VMware TOUJOURS dirigé vers le dossier d'échange du MapGab qui tourne.
+    (Une VM réglée par une autre copie de MapGab gardait l'ancien dossier : elle lisait un vieux carto.bin.)"""
+    echange = str(echange)
+    Path(echange).mkdir(parents=True, exist_ok=True)
+    vmrun = chemins.trouver("vmrun")
+    # 1) le fichier .vmx (VM éteinte ou en veille : pris au prochain démarrage)
+    try:
+        f = Path(vmx)
+        txt = f.read_text(encoding="utf-8", errors="ignore")
+        n = re.search(r'^(sharedFolder\d+)\.guestName\s*=\s*"' + re.escape(nom) + '"', txt, re.M | re.I)
+        if n:
+            cle = n.group(1)
+            neuf = re.sub(r'^' + cle + r'\.hostPath\s*=.*$', lambda _: f'{cle}.hostPath = "{echange}"', txt, flags=re.M)
+            if neuf != txt:
+                f.write_text(neuf, encoding="utf-8")
+                log(f"VM « {f.stem} » : dossier partagé MapGab redirigé vers {echange}")
+    except OSError:
+        pass
+    if not vmrun:
+        return False
+    # 2) VM allumée : réglage immédiat
+    def run(*a):
+        try:
+            r = subprocess.run([vmrun, "-T", "player", *a], capture_output=True, text=True, timeout=60,
+                               creationflags=SANS_FENETRE)
+            return r.returncode, (r.stdout or "") + (r.stderr or "")
+        except Exception as e:  # noqa
+            return -1, str(e)
+    run("enableSharedFolders", vmx)
+    c, out = run("setSharedFolderState", vmx, nom, echange, "writable")
+    if c != 0:
+        c, out = run("addSharedFolder", vmx, nom, echange)
+        if c != 0 and "exist" in out.lower():
+            run("removeSharedFolder", vmx, nom)
+            c, out = run("addSharedFolder", vmx, nom, echange)
+    return c == 0
+
+
 def veille_vmware_perimee(vmx, log=print):
     """VM VMware en veille dont le disque a été modifié depuis (par une autre VM qui le partage) : sa veille n'est plus
     fiable. Elle est mise de côté (gardée en .perimee) et la VM redémarre normalement : son disque reste sain."""

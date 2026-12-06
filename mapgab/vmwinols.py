@@ -236,14 +236,10 @@ def partage(log=print):
     x = vmx()
     if not x:
         return False
-    _vmrun("enableSharedFolders", x, delai=60)
-    c, out = _vmrun("addSharedFolder", x, "MapGab", str(ECHANGE), delai=60)
-    if "exist" in (out or "").lower():
-        c = 0
-    if c != 0:
-        c, out = _vmrun("setSharedFolderState", x, "MapGab", str(ECHANGE), "writable", delai=60)
-    log(f"VM WinOLS : dossier partagé MapGab {'prêt' if c == 0 else '(' + out.strip()[:120] + ')'}")
-    return c == 0
+    from . import vbox
+    ok = vbox.partage_vmware(x, ECHANGE, log)      # toujours le dossier d'échange de CE MapGab
+    log(f"VM WinOLS : dossier partagé MapGab {'prêt' if ok else 'non réglé'}")
+    return ok
 
 
 def veille(log=print):

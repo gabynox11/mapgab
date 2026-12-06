@@ -43,8 +43,14 @@ def sauver(sw, liste):
 
 
 def charger(sw):
+    """Relevé ECM déjà fait pour ce logiciel. Un relevé vide ne compte pas : il peut venir d'un fichier qui n'était
+    pas le bon (ancien dossier partagé) ou d'une lecture ratée ; ECM sera relancé."""
     f = DOSSIER / f"{sw or 'inconnu'}.json"
-    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    try:
+        r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+    except (OSError, ValueError):
+        return None
+    return r or None
 
 
 # ---------------------------------------------------------------- VM
@@ -516,6 +522,8 @@ def demarrer_vnc(log):
         port, _ = _vnc_vmx(vmx)
         if _allumee(vmx):
             if port and _port_ouvert(port, 1.5):
+                from . import vbox
+                vbox.partage_vmware(vmx, ECHANGE, log)
                 v = Vnc("127.0.0.1", port, "")
                 log(f"ECM : VM déjà en marche, pilotée en arrière-plan par VNC (écran {v.w}×{v.h})")
                 return EcranVnc(v)
@@ -528,6 +536,7 @@ def demarrer_vnc(log):
         port = _regler_vnc_vmx(vmx, log)
         from . import vbox
         vbox.veille_vmware_perimee(vmx, log)
+        vbox.partage_vmware(vmx, ECHANGE, log)
         log("ECM : démarrage de la VM en arrière-plan (aucune fenêtre)…")
         c, out = _vmrun("start", vmx, "nogui", delai=300)
         if c != 0:
@@ -536,10 +545,7 @@ def demarrer_vnc(log):
         fin = time.time() + 150
         while time.time() < fin and not _port_ouvert(port, 1.5):
             time.sleep(3)
-        _vmrun("enableSharedFolders", vmx, delai=60)
-        c2, o2 = _vmrun("addSharedFolder", vmx, "MapGab", str(ECHANGE), delai=60)
-        if c2 != 0 and "exist" not in (o2 or "").lower():
-            _vmrun("setSharedFolderState", vmx, "MapGab", str(ECHANGE), "writable", delai=60)
+        vbox.partage_vmware(vmx, ECHANGE, log)       # toujours le dossier d'échange de CE MapGab
         v = None
         for _ in range(20):
             try:
