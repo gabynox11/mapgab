@@ -666,6 +666,40 @@ def _remplir_vehicule(e, ind, log):
     return bool(fait)
 
 
+def _parcourir_dossier(e, y_champ, log):
+    """Choisit le dossier d'import avec le bouton « … » et la souris : Ordinateur → dossiers partagés de VMware →
+    MapGab → import_winols. Rien à taper : le clavier de la VM (anglais) et celui de VMware ne se contredisent plus."""
+    btn = next((l for l in e.lignes if abs(l["y"] - y_champ) < 18 and re.fullmatch(r"\W*\.{2,3}\W*", l["t"].strip())), None)
+    e.v.clic(btn["x"] + 6, btn["y"]) if btn else e.v.clic(int(e.v.w * 0.69), int(y_champ))
+    if not e.attendre(r"Browse For Folder|Rechercher un dossier|Ordner suchen|Select (a )?folder", 10):
+        return False
+    etapes = [r"^\W*(Computer|Ordinateur|Poste de travail|My Computer|Computer)\W*$",
+              r"Shared Folders|vmware.?host|Dossiers partag",
+              r"^\W*MapGab\W*$",
+              r"import.?winols"]
+    for i, motif in enumerate(etapes):
+        el = None
+        for _ in range(6):
+            e.lire()
+            el = e.cherche(motif)
+            if el:
+                break
+            time.sleep(1)
+        if not el:
+            log(f"VM WinOLS : « {motif} » introuvable dans la fenêtre de choix du dossier")
+            e.v.touche("esc")
+            return False
+        e.clic_texte(el, dx=12)                         # sélectionne
+        if i < len(etapes) - 1:
+            e.v.touche("right")                         # déplie le dossier (flèche droite)
+            time.sleep(1.2)
+    ok = e.cherche(r"^\W*OK\W*$", dernier=True)
+    e.clic_texte(ok, dx=5) if ok else e.v.touche("enter")
+    time.sleep(1.5)
+    e.lire()
+    return any(abs(l["y"] - y_champ) < 18 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
+
+
 def _importer(e, dossier_invite, log, ind=None):
     """Project > Import directory : le dossier partagé ne contient que la carto à importer."""
     log("VM WinOLS : import du fichier (Project > Import directory)")
@@ -689,9 +723,14 @@ def _importer(e, dossier_invite, log, ind=None):
     deja = any(abs(l["y"] - y) < 18 and re.search(r"MapGab\W{0,2}import.?winols", l["t"], re.I) for l in e.lignes)
     if deja:
         log("VM WinOLS : dossier d'import déjà renseigné (retenu par WinOLS)")
-    e.v.clic(e.v.w // 3, y)
-    if not deja and not _saisir(e, dossier_invite, y, r"MapGab\W{0,2}import.?winols"):
-        raise EtapeVm("impossible d'écrire le dossier à importer dans WinOLS")
+    if not deja:
+        if _parcourir_dossier(e, y, log):
+            log("VM WinOLS : dossier d'import choisi avec la souris (MapGab › import_winols)")
+        else:
+            e.lire()
+            e.v.clic(e.v.w // 3, y)
+            if not _saisir(e, dossier_invite, y, r"MapGab\W{0,2}import.?winols"):
+                raise EtapeVm("impossible d'écrire le dossier à importer dans WinOLS")
     ok = e.cherche(r"^\W*OK\W*$", dernier=True)
     if ok:
         e.clic_texte(ok, dx=8)

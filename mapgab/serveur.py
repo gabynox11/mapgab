@@ -1328,7 +1328,7 @@ def ecm_reglages_get():
 @app.post("/api/ecm/reglages")
 def ecm_reglages_set(r: ReglagesEcm):
     from . import ecm
-    ecm.sauver_reglages(r.dict())
+    ecm.sauver_reglages({**ecm.reglages(), **r.dict()})     # garde le choix de la VM (VMware / VirtualBox)
     return ecm.reglages()
 
 
