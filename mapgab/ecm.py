@@ -733,6 +733,8 @@ def _etat(e, lignes):
         return "erreur_xp"
     if re.search(r"(?:É|E|)diter table|table\s*:", t):
         return "editeur"
+    if re.search(r"Souhaitez.vous enregistrer|enregistrer ce fichier", t, re.I):
+        return "msg_enregistrer"             # « enregistrer ce fichier d'origine dans la Banque de Données ? » : Non
     if re.search(r"Informations? du driver", t, re.I):
         return "info_driver"                 # fenêtre d'information après le choix du driver : OK
     if re.search(r"effac[ée]es|continuez", t):
@@ -1227,6 +1229,10 @@ def _analyser(e, nom, log, prog, ind=None):
         elif etat == "msg_effacer":
             oui = e.cherche(OUI, lignes)
             e.clic_texte(oui, dx=5) if oui else e.touche("{ENTER}")
+        elif etat == "msg_enregistrer":         # MapGab n'ajoute rien à la base d'ECM : Non
+            non = e.cherche(r"^\W*(Non|No)\W*$", lignes, dernier=True)
+            e.clic_texte(non, dx=3) if non else e.touche("n")
+            time.sleep(2)
         elif etat == "info_driver":
             ok = e.cherche(r"^\W*OK\W*$", lignes, dernier=True)
             e.clic_texte(ok, dx=3) if ok else e.touche("{ENTER}")
