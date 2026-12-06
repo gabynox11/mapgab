@@ -896,6 +896,8 @@ def _importer_projet(e, fichier_invite, log, ind=None):
             e.clic_texte(b, dx=8)
         elif e.cherche(MSG_OK):
             e.clic_texte(e.cherche(MSG_OK), dx=5)
+        elif e.cherche(ASSISTANT):
+            e.v.touche("enter")                        # « Next » caché sous la barre des tâches : Entrée
     # recherche des cartes potentielles en arrière-plan : on attend la ligne « Potential maps (N) »
     fin = time.time() + 240
     while time.time() < fin:
@@ -907,7 +909,24 @@ def _importer_projet(e, fichier_invite, log, ind=None):
             continue
         if any(ENTETE.search(l["t"]) for l in e.lignes):
             break
-    log("VM WinOLS : projet ouvert" + (" et fiche remplie" if fiche is True or fiche else ""))
+    log("VM WinOLS : projet ouvert")
+    if ind and not fiche:                              # fiche du projet : « Project properties » (Maj+P)
+        e.v.touche("shift+p")
+        if e.attendre(r"properties|Eigenschaften|Propri[ée]t[ée]s", 10):
+            _remplir_fiche(e, ind, log)
+            e.lire()
+            ok = e.cherche(r"^\W*OK\W*$", dernier=True)
+            e.clic_texte(ok, dx=5) if ok else e.v.touche("enter")
+            time.sleep(2)
+            for _ in range(3):
+                e.lire()
+                b = e.cherche(MSG_OK)
+                if not b:
+                    break
+                e.clic_texte(b, dx=5)
+                time.sleep(1)
+        else:
+            log("VM WinOLS : fenêtre « Project properties » non ouverte (Maj+P)")
     return True
 
 
