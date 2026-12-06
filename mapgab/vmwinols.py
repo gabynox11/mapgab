@@ -970,8 +970,16 @@ def _importer_projet(e, fichier_invite, log, ind=None):
         if b:
             e.clic_texte(b, dx=5)
             time.sleep(1)
-        e.v.touche("ctrl+i")
-        if e.attendre(ASSISTANT + r"|File ?name|Dateiname|Nom du fichier", 20):
+        e.lire()
+        src = e.cherche(r"choose a data source|Datenquelle|source de donn")
+        fic = src and next((l for l in e.lignes if re.match(r"^\W*(File|Datei|Fichier)\W*$", l["t"])
+                            and l["y"] > src["y"]), None)
+        if fic:
+            # WinOLS neuf : page « Please choose a data source » du nouveau projet → « File »
+            e.clic_texte(fic, dx=10)
+        else:
+            e.v.touche("ctrl+i")
+        if e.attendre(ASSISTANT + r"|File ?name|Dateiname|Nom du fichier|Tuning files", 20):
             break
         e.v.touche("esc")
     else:
@@ -1004,6 +1012,9 @@ def _importer_projet(e, fichier_invite, log, ind=None):
         log("VM WinOLS : chemin du fichier non accepté dans l'assistant d'import")
         e.v.touche("esc")
         return False
+    if not typ and not e.cherche(ASSISTANT):
+        e.v.touche("enter")                            # boîte « Ouvrir » de Windows : Entrée ouvre le fichier
+        time.sleep(2)
     fiche = False
     for _ in range(25):
         time.sleep(2)
