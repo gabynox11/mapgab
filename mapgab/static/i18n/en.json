@@ -725,5 +725,11 @@
  "Tester le pilotage": "Test control",
  "Démarrage de la VM sans fenêtre et essai (1 à 2 min)…": "Starting the VM in the background and testing (1 to 2 min)…",
  "Test impossible": "Test failed",
- "⚠ VirtualBox (VBoxManage) introuvable : indique son chemin plus bas": "⚠ VirtualBox (VBoxManage) not found: set its path below"
+ "⚠ VirtualBox (VBoxManage) introuvable : indique son chemin plus bas": "⚠ VirtualBox (VBoxManage) not found: set its path below",
+ "Avant d'envoyer la carto à WinOLS et ECM Titanium : indique la marque, le modèle et la motorisation (ex. Volkswagen · Golf 6 · 1.6 TDI). Ils servent à leurs recherches par marque et modèle, et à bien ranger la carto pour tout le monde.": "Before sending the file to WinOLS and ECM Titanium: enter the make, model and engine (e.g. Volkswagen · Golf 6 · 1.6 TDI). They are used for their make/model searches and to file the map properly for everyone.",
+ "Indique la marque, le modèle et la motorisation": "Enter the make, model and engine",
+ "Véhicule enregistré — WinOLS et ECM Titanium démarrent": "Vehicle saved — WinOLS and ECM Titanium are starting",
+ "Motorisation": "Engine",
+ "En attente : marque, modèle et motorisation": "Waiting: make, model and engine",
+ "Avant d'envoyer la carto à WinOLS et ECM Titanium : indique la marque, le modèle et la motorisation (ex. Volkswagen · Golf 6 · 1.6 TDI) dans la fenêtre qui s'ouvre": "Before sending the file to WinOLS and ECM Titanium: enter the make, model and engine (e.g. Volkswagen · Golf 6 · 1.6 TDI) in the window that opens"
 }

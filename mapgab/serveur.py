@@ -745,13 +745,46 @@ def _fiche(v, forcer=False):
     return f
 
 
+def _vehicule_complet(v):
+    """Marque, modèle et motorisation connus, et sûrs (indiqués par toi, ou trouvés avec une bonne confiance) :
+    indispensables aux recherches par marque et modèle d'ECM Titanium et de WinOLS, et au rangement de la carto."""
+    v = v or {}
+    return bool(v.get("marque") and v.get("modele") and (v.get("moteur") or v.get("cylindree"))
+                and (v.get("manuel") or (v.get("confiance") or 0) >= 0.8))
+
+
+def _exiger_vehicule(nom, delai=900):
+    """Avant tout envoi de la carto à WinOLS ou ECM : marque, modèle et motorisation. S'ils manquent, MapGab les
+    demande (fenêtre pré-remplie avec ce qu'il a trouvé) et attend la réponse. True si on peut continuer."""
+    if _vehicule_complet((S.ident or {}).get("vehicule")):
+        return True
+    S.veh_requis = nom
+    S.log("Avant d'envoyer la carto à WinOLS et ECM Titanium : indique la marque, le modèle et la motorisation "
+          "(ex. Volkswagen · Golf 6 · 1.6 TDI) dans la fenêtre qui s'ouvre", "attention")
+    annoncer("Indique-moi la marque, le modèle et la motorisation du véhicule, pour WinOLS et ECM.")
+    try:
+        with PG.Tache("En attente : marque, modèle et motorisation", type_="recherche") as t:
+            fin = time.time() + delai
+            while time.time() < fin and S.nom == nom:
+                if _vehicule_complet((S.ident or {}).get("vehicule")):
+                    return True
+                t.verifier()
+                time.sleep(2)
+    except PG.Annule:
+        pass
+    finally:
+        S.veh_requis = None
+    return S.nom == nom and _vehicule_complet((S.ident or {}).get("vehicule"))
+
+
 @app.get("/api/vehicule")
 def vehicule_get():
     S.exige()
     v = (S.ident or {}).get("vehicule") or {}
-    # à demander : rien trouvé, même après Internet
+    # à demander : rien trouvé, même après Internet ; requis : WinOLS / ECM attendent marque, modèle et motorisation
     return {"vehicule": v, "texte": (S.ident or {}).get("vehicule_txt", ""),
-            "a_demander": bool(v) and not v.get("marque") and bool(v.get("internet_essaye"))}
+            "a_demander": bool(v) and not v.get("marque") and bool(v.get("internet_essaye")),
+            "requis": bool(getattr(S, "veh_requis", None)) and S.veh_requis == S.nom}
 
 
 class Vehicule(BaseModel):
@@ -775,6 +808,8 @@ def vehicule_set(b: Vehicule):
     S.log(f"Véhicule indiqué : {VH.resume(v)}", "ok")
     threading.Thread(target=_fiche, args=(v, True), daemon=True).start()
     relance = False
+    if getattr(S, "veh_requis", None) == S.nom:       # WinOLS / ECM attendaient ces infos : ils repartent tout seuls
+        return {"vehicule": v, "texte": VH.resume(v), "ecm_relance": False, "reprise": True}
     if ecm_reglages_get()["auto"] and not (ecm.charger(_cle()) or []):     # ECM n'avait rien : nouvel essai
         r = _ia_lancer("ecm", forcer=True)
         relance = r.get("lance", False)
@@ -863,10 +898,7 @@ def _recherches_auto(p):
             _transfert_auto()
         nom = S.nom
         v = _vehicule(p, internet=True)
-        if v is not None and not v.get("marque"):
-            S.log("Véhicule introuvable : indique la marque et le modèle dans la fenêtre qui s'ouvre", "attention")
-            annoncer("Je n'ai pas trouvé le véhicule. Indique-moi la marque et le modèle.")
-        elif v is not None:
+        if v is not None and v.get("marque"):
             _fiche(v)
         try:
             S.log("Fichiers voisins : " + _resume_voisins(), "biblio")
@@ -874,6 +906,10 @@ def _recherches_auto(p):
             pass
         from . import winols, ecm, PORTABLE
         if PORTABLE:                    # pas de WinOLS ni d'ECM sur un ordinateur quelconque
+            return
+        if (winols_reglages()["auto"] or ecm_reglages_get()["auto"]) and not _exiger_vehicule(nom):
+            S.log("WinOLS et ECM Titanium non lancés : marque, modèle et motorisation pas indiqués (ils seront lancés "
+                  "dès que tu les indiques)", "attention")
             return
         if winols_reglages()["auto"]:                      # 1) WinOLS démo (sur le PC, la plus rapide)
             if _exe_demo():
@@ -990,6 +1026,8 @@ def _etape_winols(p, nom):
         except Exception:  # noqa
             pass
         return
+    if not _exiger_vehicule(nom):                  # marque, modèle, motorisation : avant tout envoi
+        return
     with _verrou_ecran:
         try:
             S.log("MapGab ouvre WinOLS pour relever ses cartes (VM WinOLS si elle existe)", "biblio")
@@ -997,7 +1035,9 @@ def _etape_winols(p, nom):
             attendu = 0
             if vmwinols.vmx() or (vmwinols.vm() or {}).get("type") == "virtualbox":   # VM WinOLS (VMware ou VirtualBox)
                 with PG.Tache("WinOLS (VM) : relevé des cartes", total=8, type_="recherche") as tw:
-                    liste, attendu = vmwinols.piloter(str(p), log=tw.journal(lambda t: S.log(t, "biblio")))
+                    veh = (S.ident or {}).get("vehicule") or {}
+                    liste, attendu = vmwinols.piloter(str(p), log=tw.journal(lambda t: S.log(t, "biblio")),
+                                                      ind={k: veh.get(k) for k in ("marque", "modele", "moteur")})
                     tw.avance(etape="Comparaison avec les cartes MapGab")
             else:
                 with PG.Tache("WinOLS : relevé des cartes potentielles", total=8, type_="recherche") as tw:
@@ -1086,6 +1126,8 @@ def _etape_winols_demo(p, nom):
     """WinOLS démo (version récente, sur le PC) : recherche de cartes potentielles, gardée à part de la VM."""
     from . import winols
     if not winols.charger(_cle_demo()):
+        if not _exiger_vehicule(nom):              # marque, modèle, motorisation : avant tout envoi
+            return
         with _verrou_ecran:
             try:
                 S.log("MapGab ouvre WinOLS démo pour sa recherche de cartes (ne touche pas à la souris)", "biblio")
@@ -1180,6 +1222,8 @@ def _etape_ecm(p, nom):
         except Exception:  # noqa
             pass
         return
+    if not _exiger_vehicule(nom):                  # marque, modèle, motorisation : avant tout envoi
+        return
     with _verrou_ecran:
         try:
             S.log("MapGab ouvre ECM Titanium dans sa VM pour identifier les cartes (ne touche pas à la souris pendant ce temps)", "biblio")
@@ -1187,7 +1231,7 @@ def _etape_ecm(p, nom):
                 v = (S.ident or {}).get("vehicule") or {}
                 if not v.get("internet_essaye"):
                     v = _vehicule(p, internet=True) or v
-                ind = {k: v.get(k) for k in ("marque", "modele", "famille", "cylindree", "puissance")}
+                ind = {k: v.get(k) for k in ("marque", "modele", "moteur", "famille", "cylindree", "puissance")}
                 ind["calculateurs"] = [f.get("texte") or f.get("famille") for f in (S.ident or {}).get("familles") or []]
                 liste = ecm.analyser(str(p), log=te.journal(lambda t: S.log(t, "biblio"), plus=0),
                                      prog=lambda n, e: te.avance(fait=n, etape=e), ind=ind)

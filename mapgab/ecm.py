@@ -1195,6 +1195,10 @@ def _recherche_manuelle(e, ind, log):
         time.sleep(1)
         lignes = e.lire()
     rm = e.cherche(r"Recherche manuelle", lignes)
+    if not rm:                                  # l'OCR coupe souvent la ligne : « manuelle (ne tient pas compte… »
+        m2 = e.cherche(r"manuelle\s*\(|ne tient pas compte", lignes)
+        if m2:
+            rm = {**m2, "x": max(0, m2["x"] - 75)}  # la case est devant « Recherche »
     if not rm:
         log("ECM : case « Recherche manuelle » introuvable")
         return None

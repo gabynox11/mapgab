@@ -641,7 +641,32 @@ def _saisir(e, texte, y_champ, motif):
     return False
 
 
-def _importer(e, dossier_invite, log):
+CHAMPS_VEHICULE = [("marque", r"^\W*(Producer|Manufacturer|Make|Hersteller|Constructeur|Fabricant|Marque)\W*:?\s*$"),
+                   ("modele", r"^\W*(Model|Series|Mod[èe]le|S[ée]rie|Modell|Baureihe)\W*:?\s*$"),
+                   ("moteur", r"^\W*(Engine|Motor|Moteur|Motorisation)\W*:?\s*$")]
+
+
+def _remplir_vehicule(e, ind, log):
+    """Page de l'assistant d'import avec les champs du véhicule : marque, modèle et motorisation y sont écrits, pour
+    que le projet WinOLS soit bien rangé et retrouvé par les recherches par marque et modèle. Rien n'est écrit si
+    les étiquettes ne sont pas lues à l'écran."""
+    fait = []
+    for cle, motif in CHAMPS_VEHICULE:
+        val = str((ind or {}).get(cle) or "").strip()
+        lab = e.cherche(motif)
+        if not val or not lab:
+            continue
+        x = lab["x"] + 9 * len(lab["t"].strip()) + 60             # champ juste à droite de l'étiquette
+        e.v.clic(int(min(x, e.v.w - 40)), int(lab["y"]))
+        time.sleep(0.3)
+        if _saisir(e, val, lab["y"], re.escape(val[:4])):
+            fait.append(f"{cle} {val}")
+    if fait:
+        log("VM WinOLS : véhicule écrit dans le projet (" + ", ".join(fait) + ")")
+    return bool(fait)
+
+
+def _importer(e, dossier_invite, log, ind=None):
     """Project > Import directory : le dossier partagé ne contient que la carto à importer."""
     log("VM WinOLS : import du fichier (Project > Import directory)")
     for essai in range(3):
@@ -678,7 +703,12 @@ def _importer(e, dossier_invite, log):
         e.lire()
         if e.cherche(r"Import directory|Source folder"):
             continue                                   # encore ouvert (import en cours)
-        b = e.cherche(FIN_IMPORT) or e.cherche(SUIVANT)
+        if ind and (e.cherche(SUIVANT) or e.cherche(FIN_IMPORT)):
+            _remplir_vehicule(e, ind, log)                 # pages de l'assistant : véhicule renseigné
+            e.lire()
+            b = e.cherche(SUIVANT) or e.cherche(FIN_IMPORT)   # on parcourt les pages (pas « terminer » tout de suite)
+        else:
+            b = e.cherche(FIN_IMPORT) or e.cherche(SUIVANT)
         if b:
             e.clic_texte(b, dx=8)
             continue
@@ -757,7 +787,7 @@ def _fermer_winols(e, log):
             return
 
 
-def piloter(chemin, log=print):
+def piloter(chemin, log=print, ind=None):
     """Ouvre le fichier dans WinOLS 4.51 (VM), relève la liste des cartes (adresse + nom) et referme tout.
     Renvoie (liste, attendu)."""
     import shutil
@@ -794,7 +824,7 @@ def piloter(chemin, log=print):
         _fermer_messages(e)
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
-        _importer(e, invite + r"\import_winols", log)
+        _importer(e, invite + r"\import_winols", log, ind)
         liste, attendu = _lire_liste(e, log)
         if not liste:
             e.debug("vmwinols_vide")

@@ -1154,26 +1154,44 @@ window.addEventListener("load", () => setTimeout(() => api_("/api/salut", {json:
 
 
 // ---- Véhicule : MapGab le demande quand il ne l'a pas trouvé ; corrigeable à tout moment
-async function demanderVehicule(corriger) {
+async function demanderVehicule(corriger, requis) {
   let v = {};
   try { v = (await api("/api/vehicule")).vehicule || {}; } catch (e) {}
-  $("#mhTexte").textContent = corriger
+  etat.vehRequis = !!requis;
+  $("#mhTexte").textContent = requis
+    ? "Avant d'envoyer la carto à WinOLS et ECM Titanium : indique la marque, le modèle et la motorisation (ex. Volkswagen · Golf 6 · 1.6 TDI). Ils servent à leurs recherches par marque et modèle, et à bien ranger la carto pour tout le monde."
+    : corriger
     ? "Corrige ou complète : ta saisie passe avant tous les indices et reste gardée pour ce logiciel."
     : "MapGab n'a trouvé ni la marque ni le modèle (fichier, VIN, bibliothèque, Internet). Indique-les : ils seront gardés pour ce logiciel et ECM Titanium relancera sa recherche avec.";
   $("#mhMarque").value = v.marque || ""; $("#mhModele").value = v.modele || "";
   $("#mhMoteur").value = v.moteur || ""; $("#mhPuiss").value = v.puissance || "";
   $("#modVeh").hidden = false;
 }
-$("#mhFermer").onclick = () => $("#modVeh").hidden = true;
+$("#mhFermer").onclick = () => { if (etat.vehRequis) etat.vehReporte = etat.ouvert; $("#modVeh").hidden = true; };
 $("#mhValider").onclick = async () => {
+  if (etat.vehRequis && !($("#mhMarque").value.trim() && $("#mhModele").value.trim() && $("#mhMoteur").value.trim())) {
+    toast("Indique la marque, le modèle et la motorisation"); return;
+  }
   try {
     const r = await api("/api/vehicule", {json: {marque: $("#mhMarque").value, modele: $("#mhModele").value,
                                                  moteur: $("#mhMoteur").value, puissance: String($("#mhPuiss").value || "")}});
     $("#modVeh").hidden = true;
     const el = $("#vehId"); if (el) el.textContent = r.texte;
-    toast(r.ecm_relance ? "Véhicule enregistré — ECM Titanium relancé avec ces infos" : "Véhicule enregistré");
+    etat.vehRequis = false;
+    toast(r.reprise ? "Véhicule enregistré — WinOLS et ECM Titanium démarrent" :
+          r.ecm_relance ? "Véhicule enregistré — ECM Titanium relancé avec ces infos" : "Véhicule enregistré");
   } catch (e) { toast("Indique au moins la marque"); }
 };
+
+
+// WinOLS / ECM attendent marque, modèle et motorisation : la fenêtre s'ouvre toute seule
+setInterval(async () => {
+  if (!etat.ouvert || !$("#modVeh").hidden || etat.vehReporte === etat.ouvert) return;
+  try {
+    const v = await api("/api/vehicule");
+    if (v.requis) demanderVehicule(false, true);
+  } catch (e) {}
+}, 3000);
 
 
 // ---- Miniature en direct de la VM pilotée en arrière-plan (ECM / WinOLS)
