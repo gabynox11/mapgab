@@ -562,6 +562,16 @@ LIGNE = re.compile(r"^\W*([0-9A-F]{4,8})\s+(.+?)\s*$", re.I)
 def _fermer_messages(e):
     """Petites boîtes (redémarrer plus tard, info, avertissements) : bouton OK / Plus tard."""
     for _ in range(4):
+        if re.search(r"Import.?Wizard|Assistant d.import", e.texte(), re.I):
+            # assistant d'import resté ouvert d'une session interrompue : annulé, on repart d'un WinOLS propre
+            b = e.cherche(r"^\W*(Cancel|Annuler|Abbrechen)\W*$", dernier=True)
+            if b:
+                e.clic_texte(b, dx=10)
+            else:
+                e.v.touche("esc")
+            time.sleep(2)
+            e.lire()
+            continue
         b = e.cherche(r"Restart Later|Red[ée]marrer plus tard")
         if not b:
             b = e.cherche(MSG_OK) if re.search(r"Microsoft Windows|Information|Hinweis|Avertissement|Warning|Achtung",
