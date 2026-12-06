@@ -37,7 +37,10 @@ def charger(sw, meme_incomplete=False):
     f = DOSSIER / f"{sw or 'inconnu'}.json"
     if not f.exists():
         return []
-    d = json.loads(f.read_text(encoding="utf-8"))
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):               # fichier abîmé : WinOLS sera simplement relancé
+        return []
     if isinstance(d, list):                     # ancien format : sans le nombre attendu
         return d if (len(d) >= 60 or meme_incomplete) else []
     if d.get("attendu") and len(d["cartes"]) < 0.9 * d["attendu"] and not meme_incomplete:
