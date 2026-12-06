@@ -716,9 +716,15 @@ def _saisir(e, texte, y_champ, motif):
     La table clavier du VNC de VMware ne change qu'au démarrage complet de la VM : après une veille, la bonne façon
     de taper peut changer. On garde celle dont le résultat ressemble le plus au texte voulu."""
     from difflib import SequenceMatcher
-    modes = {"normal": e.v.taper, "us_via_fr": e.v.taper_us_via_fr, "azerty": e.v.taper_azerty}
+    def coller(t):
+        # presse-papiers du VNC puis Ctrl+V : aucune dépendance à la disposition du clavier (« \\ », a/q, w/z…)
+        e.v.presse_papiers(t)
+        time.sleep(0.4)
+        e.v.touche("ctrl+v")
+    modes = {"coller": coller, "normal": e.v.taper, "us_via_fr": e.v.taper_us_via_fr, "azerty": e.v.taper_azerty}
     connu = reglages().get("mode_clavier")
-    ordre = ([connu] if connu in modes else []) + [m for m in ("us_via_fr", "normal", "azerty") if m != connu]
+    ordre = ["coller"] + ([connu] if connu in modes and connu != "coller" else []) + \
+        [m for m in ("us_via_fr", "normal", "azerty") if m != connu]
     cible = re.sub(r"\W", "", texte.lower())
     meilleur, score_max = ordre[0], -1.0
     for mode in ordre:
