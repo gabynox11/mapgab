@@ -647,7 +647,7 @@ TAILLE_FICHIER = [0]                       # taille du fichier analysé : une ad
 ADR = re.compile(r"Adr\W{0,3}\s*[0Oo]\s*[xX×]\s*((?:[0-9A-Fa-fOoIlSsZ]\s?){4,7})", re.I)  # « Adr. 0x1 F06S4 » (OCR)
 TAILLE = re.compile(r"Taille\s*(\d+)\s*[xX×]\s*(\d+)")
 FACT = re.compile(r"K\s*=\s*(\d+(?:[.,]\d+)?)(?![\w.,])")
-ITEM = re.compile(r"^(.{3,80}?)\s*\((\d+)\)\s*$")
+ITEM = re.compile(r"^(.{3,80}?)\s*[\(\[{]\s*([\dlIi|]{1,3})\s*[\)\]}]?\s*$")   # « (1) » lu « (l) », « (1 »…
 
 
 def _relire_barre(e, ecran):
@@ -695,6 +695,7 @@ def _lire_cartes(e, log, prog=None):
     Un éditeur ouvert en retard est lu quand il apparaît (avant, il cachait la liste et la lecture s'arrêtait)."""
     vus, cartes, adresses, sans_nouveau, echecs, perdus = set(), [], set(), 0, 0, 0
     noms = set()                             # cartes déjà ouvertes (nom lu dans le titre de l'éditeur)
+    essais = {}
     EDITEUR = r"table\s*:"
 
     def items_de(lignes, zone):
@@ -765,32 +766,40 @@ def _lire_cartes(e, log, prog=None):
             its = items_de(lignes, zone)
             if sans_nouveau >= 3 or not its:
                 break
-            e.clic_texte(its[-1], dx=20)
-            e.touche("{DOWN}" * 12)
+            if getattr(e, "vnc", False) and hasattr(e.v, "molette"):
+                e.v.molette(its[-1]["x"] + 20, its[-1]["y"], crans=-6)   # molette : ne change pas la sélection
+            else:
+                e.clic_texte(its[-1], dx=20)
+                e.touche("{DOWN}" * 12)
             _souris_ailleurs(e)
+            time.sleep(0.5)
             lignes = None
             continue
         sans_nouveau = 0
-        # ECM reprend la main : sa liste défile alors vers la carte sélectionnée avant. On lui donne d'abord le focus
-        # (clic sur le titre « Cartos disponibles », sans rien sélectionner), puis on relit les positions.
-        e.clic_texte(zone, dx=10)
+        # ECM reprend la main au premier clic et sa liste peut alors défiler : on sélectionne d'abord la carte (clic
+        # simple), on relit l'écran, puis on double-clique la MÊME carte à sa position du moment.
+        l = nouveaux[0]
+        cle = l["t"].strip()
+        essais[cle] = essais.get(cle, 0) + 1
+        if essais[cle] >= 2:
+            vus.add(cle)                        # deux essais sans éditeur : on passe à la suivante
+        e.clic_texte(l, dx=20)
         _souris_ailleurs(e)                 # le pointeur posé sur le texte empêche de le lire
-        time.sleep(0.6)
+        time.sleep(0.5)
         lignes = e.lire()
         zone = e.cherche(r"Cartos disponibles", lignes) or zone
-        nouveaux = [x for x in items_de(lignes, zone) if x["t"].strip() not in vus and _nom_item(x) not in noms]
-        if not nouveaux:
+        meme = [x for x in items_de(lignes, zone) if _nom_item(x) == _nom_item(l)]
+        if not meme:
             continue
-        l = nouveaux[0]
-        vus.add(l["t"].strip())
-        e.clic_texte(l, dx=20, double=True)
+        e.clic_texte(meme[0], dx=20, double=True)
         _souris_ailleurs(e)
         if not e.attendre(EDITEUR, 25):
             echecs += 1
             lignes = None
-            if echecs > 40:
+            if echecs > 60:
                 break
             continue
+        vus.add(cle)
         ecran = (getattr(e, "lignes", None) if getattr(e, "vnc", False) else None) or e.lire()   # écran déjà lu
         lire_editeur(ecran, l)
         lignes = getattr(e, "lignes", None) if getattr(e, "vnc", False) else None
