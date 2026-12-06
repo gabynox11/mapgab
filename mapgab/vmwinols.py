@@ -147,6 +147,9 @@ def demarrer(log=print):
     if not x:
         raise RuntimeError("VM WinOLS introuvable")
     port = vnc_vmware()
+    if non_persistant() and any(Path(x).parent.glob("*.vmss")) and not allumee():
+        log("VM WinOLS : session précédente abandonnée, la VM repart propre…")
+        arreter_propre(log)
     if not allumee():
         from . import memoire
 
@@ -241,6 +244,35 @@ def partage(log=print):
     ok = vbox.partage_vmware(x, ECHANGE, log)      # toujours le dossier d'échange de CE MapGab
     log(f"VM WinOLS : dossier partagé MapGab {'prêt' if ok else 'non réglé'}")
     return ok
+
+
+def non_persistant():
+    try:
+        return bool(re.search(r'\.mode\s*=\s*"independent-nonpersistent"',
+                              Path(vmx()).read_text(encoding="utf-8", errors="ignore")))
+    except Exception:  # noqa
+        return False
+
+
+def arreter_propre(log=print):
+    """Arrêt complet de la VM : avec son disque non persistant, elle repart à neuf au prochain démarrage (aucun
+    projet, aucune boîte restée ouverte). Une veille est abandonnée de la même façon. Ne lève jamais d'erreur."""
+    x = vmx()
+    try:
+        if x and any(Path(x).parent.glob("*.vmss")) and not allumee():
+            _vmrun("start", x, "nogui", delai=240)        # veille : reprise puis arrêt, sans rien garder
+            time.sleep(15)
+        if x and allumee():
+            _vmrun("stop", x, "hard", delai=180)
+        fin = time.time() + 60
+        while time.time() < fin and allumee():
+            time.sleep(3)
+        if not allumee():
+            log("VM WinOLS : arrêtée, elle repartira propre (rien n'est gardé)")
+            return True
+    except Exception:  # noqa
+        pass
+    return False
 
 
 def veille(log=print):
@@ -1237,6 +1269,8 @@ def piloter(chemin, log=print, ind=None):
         v.fermer()
         if vb:
             vbox.veille(machine, log)
+        elif non_persistant():
+            arreter_propre(log)                 # disque non persistant : tout ce que WinOLS a fait est effacé
         else:
             veille(log)
         try:
