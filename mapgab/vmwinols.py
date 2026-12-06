@@ -844,6 +844,16 @@ def _importer_projet(e, fichier_invite, log, ind=None):
         e.v.touche("esc")
     else:
         return False
+    # « Auto-confirm » coché : l'assistant saute ses pages (dont « Properties », la fiche) → on le décoche
+    ac = e.cherche(r"Auto.?confirm|Auto.?best[äa]tig|Confirmation auto")
+    if ac and ind and e.img is not None:
+        x, y0 = int(ac["x"]) - 17, int(ac["y"])
+        im = e.img.convert("RGB").crop((x - 6, y0 - 6, x + 6, y0 + 6))
+        if sum(1 for px in im.getdata() if sum(px) < 200) >= 6:       # coche noire dans la case
+            e.v.clic(x, y0)
+            time.sleep(0.5)
+            log("VM WinOLS : « Auto-confirm » décoché pour passer par la fiche du projet")
+        e.lire()
     # page « Select file(s) » : le champ du nom est juste au-dessus de la liste des types (« Tuning files »)
     typ = e.cherche(r"Tuning files|Files of type|All files|Tous les fichiers|Alle Dateien")
     lab = e.cherche(r"File ?name|Dateiname|Nom du fichier|Filename")
@@ -879,15 +889,18 @@ def _importer_projet(e, fichier_invite, log, ind=None):
             e.clic_texte(b, dx=8)
         elif e.cherche(MSG_OK):
             e.clic_texte(e.cherche(MSG_OK), dx=5)
-        else:
-            e.v.touche("enter")
-    for _ in range(5):                                 # « la recherche a trouvé N cartes » et autres messages
-        time.sleep(1.5)
+    # recherche des cartes potentielles en arrière-plan : on attend la ligne « Potential maps (N) »
+    fin = time.time() + 240
+    while time.time() < fin:
+        time.sleep(4)
         e.lire()
         b = e.cherche(MSG_OK)
-        if not b:
+        if b:
+            e.clic_texte(b, dx=5)
+            continue
+        if any(ENTETE.search(l["t"]) for l in e.lignes):
             break
-        e.clic_texte(b, dx=5)
+    log("VM WinOLS : projet ouvert" + (" et fiche remplie" if fiche is True or fiche else ""))
     return True
 
 
