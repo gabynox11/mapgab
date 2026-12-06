@@ -171,6 +171,7 @@ def _demarrage():
     from . import empreintes as EM
     EM.veilleur(lambda t: S.log(t, "biblio"), _tache_empreintes)
     threading.Thread(target=synchro_formes, daemon=True).start()
+    threading.Thread(target=synchro_logs, daemon=True).start()
     from . import catalogue as CA
     CA.au_demarrage(lambda t: S.log(t, "biblio"), _tache_catalogue)
 
@@ -506,6 +507,7 @@ def _ouvrir(o, t, auto=True):
     except Exception as e:  # noqa
         S.log(f"Nommage par la forme impossible : {e}", "attention")
     _formes_ouverture()
+    _logs_communaute_ouverture()
     S.freq = biblio.frequence_modif(S.cartes)
     if S.reco:
         S.log(f"Reconnaissance : {len(S.reco)} cartes identifiées grâce à la bibliothèque", "biblio")
@@ -770,6 +772,27 @@ def _famille_ouverte():
             ((S.ident or {}).get("universel") or {}).get("famille", "") or ""
     except Exception:  # noqa
         return ""
+
+
+def _logs_communaute_ouverture():
+    """Cartes de ce logiciel confirmées par des logs d'autres utilisateurs (même adresse, mêmes dimensions)."""
+    try:
+        from . import contributions as CB
+        trouves = CB.reconnaitre(S.sw, S.cartes)
+        n = 0
+        for off, x in trouves.items():
+            if off in S.reco and S.reco[off].get("confiance", 0) >= 0.9:
+                continue
+            c = S.carte(off)
+            if not c.nom or c.nom.startswith("CARTE_"):
+                c.nom = x["nom"] or c.nom
+            S.reco[off] = {"nom": x["nom"], "role": x["role"], "confiance": 0.9,
+                           "source": f"communauté (log, {x['confirmations']} confirmation(s))", "exemple": ""}
+            n += 1
+        if n:
+            S.log(f"Communauté : {n} carte(s) de ce logiciel reconnue(s) grâce aux logs d'autres utilisateurs", "biblio")
+    except Exception as e:  # noqa
+        S.log(f"Contributions de la communauté non lues : {e}", "attention")
 
 
 def _formes_ouverture():
@@ -2786,8 +2809,44 @@ def _apres_log(nom):
         S.log(f"Analyse automatique du log impossible : {e}", "attention")
 
 
+def _contexte_log():
+    """Contexte anonyme d'un log : calculateur, logiciel, moteur, carto d'origine ou modifiée. Aucun nom, aucune date."""
+    if S.base is None:
+        return {}
+    m = (S.profil or {}).get("moteur") or {}
+    ctx = {"famille": _famille_ouverte(), "logiciel": S.sw or "", "cylindree": m.get("cylindree_cm3"),
+           "cylindres": m.get("cylindres"), "puissance_origine": m.get("puissance_origine_ch"),
+           "couple_origine": m.get("couple_origine_nm"), "stage": S.stage_applique}
+    try:
+        row = biblio._db().execute("SELECT chemin FROM fichiers WHERE logiciel=? AND est_ori=1 ORDER BY id LIMIT 1",
+                                   (S.sw,)).fetchone() if S.sw else None
+        if row and Path(row[0]).exists():
+            ori = Path(row[0]).read_bytes()
+            if len(ori) == len(S.base):
+                ctx["carto"] = "origine" if ori == bytes(S.base) else "modifiée"
+    except Exception:  # noqa
+        pass
+    return ctx
+
+
+def _noter_log(nom=None, L=None):
+    """Chaque log pied au plancher enrichit le savoir de MapGab (résumé anonyme, partageable)."""
+    try:
+        from . import contributions as CB
+        L = L or DG.lire_log(DG.chemin_log(nom))
+        if CB.noter_mesures(L, _contexte_log()):
+            S.log("Log résumé et ajouté au savoir de MapGab (anonyme, partageable dans l'onglet Bibliothèque)", "biblio")
+    except Exception as e:  # noqa
+        S.log(f"Résumé du log non enregistré : {e}", "attention")
+
+
+def _apres_log_tout(nom):
+    _noter_log(nom)
+    return _apres_log(nom)
+
+
 DIAG.apres_connexion = _apres_connexion
-DIAG.apres_log = _apres_log
+DIAG.apres_log = _apres_log_tout
 
 
 # ---------- logs numérotés pour compléter le profil d'un stage ----------
@@ -3078,6 +3137,7 @@ async def diag_log_importer(f: UploadFile = File(...)):
         S.log(f"Log importé mais illisible : {dst.name} (exporte-le en CSV depuis le logiciel de diag)", "attention")
     else:
         S.log(f"Log importé : {dst.name} — {len(L['colonnes']) - 1} paramètres, {len(L['donnees'][0])} mesures", "diag")
+        _noter_log(L=L)
     return {"nom": dst.name}
 
 
@@ -3192,6 +3252,12 @@ def identlog_valider(v: Validation):
         savoir.confirmer_par_log(S.base, c, v.nom, v.role if v.role in P.ROLES else "")
     except Exception as e:  # noqa
         S.log(f"Connaissance non enregistrée : {e}", "attention")
+    if v.role in P.ROLES:                         # partageable : rôle prouvé par un log (nom générique MapGab)
+        try:
+            from . import contributions as CB
+            CB.noter_role(S.sw, _famille_ouverte(), c, v.role, P.ROLES[v.role][0])
+        except Exception as e:  # noqa
+            S.log(f"Contribution non enregistrée : {e}", "attention")
     S.log(f"{c.nom} validée comme « {v.nom} » — ajoutée au profil et à la bibliothèque", "ok")
     return {"ok": True}
 
@@ -3424,3 +3490,54 @@ def logiciels_chercher():
     from . import logiciels
     r = logiciels.detecter(log=lambda t: S.log(t, "biblio"))
     return {**r, "resume": logiciels.resume(r)}
+
+
+# ---- Logs de la communauté : ce que chaque log analysé apprend à MapGab (anonyme, partageable) --------------------
+def synchro_logs():
+    """Télécharge les contributions « logs » de la communauté (dépôt GitHub public, lecture seule)."""
+    from . import contributions as CB
+    import requests
+    try:
+        r = requests.get(f"https://api.github.com/repos/{DEPOT_GITHUB}/contents/communaute/logs", timeout=15)
+        if r.status_code != 200:
+            return 0
+        CB.COMMUN.mkdir(parents=True, exist_ok=True)
+        n = 0
+        for f in r.json():
+            if f.get("name", "").endswith(".json") and f.get("download_url"):
+                d = requests.get(f["download_url"], timeout=20)
+                if d.ok:
+                    (CB.COMMUN / f["name"]).write_bytes(d.content)
+                    n += 1
+        if n:
+            S.log(f"Logs de la communauté à jour : {n} contribution(s)", "biblio")
+        return n
+    except Exception:  # noqa — hors ligne : on garde la dernière copie
+        return 0
+
+
+@app.get("/api/contributions")
+def contributions_etat():
+    from . import contributions as CB
+    return CB.etat()
+
+
+@app.post("/api/contributions/partager")
+def contributions_partager():
+    """Prépare le fichier à partager : cartes confirmées par log et résumés de logs, anonymes."""
+    from . import contributions as CB
+    d = CB.a_partager()
+    if not d["roles"] and not d["mesures"]:
+        raise HTTPException(400, "Rien à partager pour l'instant : fais un log pied au plancher avec une carto ouverte")
+    sortie = RACINE / "a_partager" / f"logs_{time.strftime('%Y%m%d_%H%M')}.json"
+    sortie.parent.mkdir(exist_ok=True)
+    sortie.write_text(json.dumps(d, ensure_ascii=False, indent=0), encoding="utf-8")
+    nc = sum(len(e["cartes"]) for e in d["roles"].values())
+    S.log(f"Contribution prête : {nc} carte(s) confirmée(s) par log, {len(d['mesures'])} résumé(s) de log — {sortie}", "ok")
+    if sys.platform == "win32":
+        try:
+            subprocess.Popen(["explorer", "/select,", str(sortie)])
+        except OSError:
+            pass
+    return {"chemin": str(sortie), "cartes": nc, "mesures": len(d["mesures"]),
+            "envoyer": f"https://github.com/{DEPOT_GITHUB}/upload/main/communaute/logs"}

@@ -35,3 +35,4 @@ publication_jeton.txt
 pas_de_mise_a_jour.txt
 .maj_etat.json
 *.maj
+!communaute/logs/

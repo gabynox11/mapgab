@@ -622,5 +622,15 @@
  "introuvable": "not found",
  "VMware introuvable": "VMware not found",
  "ce n'est pas {}.exe : réglage ignoré": "this is not {}.exe: setting ignored",
- "fichier introuvable (disque débranché ?) : recherche automatique": "file not found (drive unplugged?): automatic search"
+ "fichier introuvable (disque débranché ?) : recherche automatique": "file not found (drive unplugged?): automatic search",
+ "Ce que tes logs apprennent à MapGab": "What your logs teach MapGab",
+ "Chaque log pied au plancher fait avec une carto ouverte est résumé (turbo, rail, EGT, lambda, air par régime) et chaque carte confirmée par un log est notée pour son numéro de logiciel. Partagés sur GitHub, ces résultats servent à tout le monde : les cartes d'un même logiciel sont reconnues sans log, et les mesures réelles recalent le banc. Jamais partagés : le log brut, le fichier, le numéro de châssis, le GPS, les dates, les noms. Les adresses tirées d'un DAMOS ne sont jamais partagées : seulement ce qu'un log a prouvé.": "Every full-throttle log made with a tune open is summarised (boost, rail, EGT, lambda, air per rpm) and every map confirmed by a log is recorded for its software number. Shared on GitHub, these results help everyone: maps of the same software are recognised without a log, and real measurements recalibrate the dyno. Never shared: the raw log, the file, the VIN, GPS, dates, names. Addresses taken from a DAMOS are never shared: only what a log proved.",
+ "Partager mes résultats de logs": "Share my log results",
+ "ici : {} carte(s) confirmée(s), {} log(s) · communauté : {} logiciel(s), {} log(s)": "here: {} confirmed map(s), {} log(s) · community: {} software, {} log(s)",
+ "{} carte(s) et {} résumé(s) prêts :": "{} map(s) and {} summary(ies) ready:",
+ "Rien à partager pour l'instant : fais un log pied au plancher avec une carto ouverte": "Nothing to share yet: record a full-throttle log with a tune open",
+ "Préparation impossible": "Preparation failed",
+ "Log résumé et ajouté au savoir de MapGab (anonyme, partageable dans l'onglet Bibliothèque)": "Log summarised and added to MapGab's knowledge (anonymous, shareable in the Library tab)",
+ "Logs de la communauté à jour : {} contribution(s)": "Community logs up to date: {} contribution(s)",
+ "Communauté : {} carte(s) de ce logiciel reconnue(s) grâce aux logs d'autres utilisateurs": "Community: {} map(s) of this software recognised thanks to other users' logs"
 }
