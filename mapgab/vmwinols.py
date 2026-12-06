@@ -762,7 +762,7 @@ def _remplir_vehicule(e, ind, log):
 
 def _champ_dossier_ok(e, y_champ):
     """Le champ « Source folder » contient-il le dossier partagé de MapGab ? L'OCR coupe souvent la ligne
-    (« \\vmware-host\Shared » seul) : le début du chemin suffit, rien d'autre n'y est jamais écrit par MapGab."""
+    (« vmware-host / Shared » seul) : le début du chemin suffit, rien d'autre n'y est jamais écrit par MapGab."""
     return any(abs(l["y"] - y_champ) < 40 and re.search(r"vmware.?h\w*st\W{1,3}Shared|MapGab\W{0,2}import.?winols",
                                                         l["t"], re.I) for l in e.lignes)
 
