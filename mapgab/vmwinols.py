@@ -644,7 +644,7 @@ def _saisir(e, texte, y_champ, motif):
 def _fermer_bandeau(e, log):
     """Bandeau d'information de WinOLS (mise à jour / enregistrement) qui cache le haut de la fenêtre : il se ferme
     avec sa propre croix, en haut à droite du bandeau (invisible tant que la souris n'est pas dessus)."""
-    for _ in range(2):
+    for _ in range(1):                                  # un seul essai : jamais plus de quelques secondes
         e.lire()
         l = e.cherche(r"not registered|hasn.t been updated|re-registered|Search now for updates")
         if not l or e.img is None:
@@ -662,7 +662,7 @@ def _fermer_bandeau(e, log):
                 break
         if bord is None:
             return False
-        for dy in (-12, -16, -8):                       # la croix apparaît au survol
+        for dy in (-12,):                               # la croix apparaît au survol
             bx, by = bord - 9, int(l["y"]) + dy
             e.v.bouger(bx, by)
             time.sleep(0.5)
