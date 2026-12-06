@@ -1238,6 +1238,15 @@ def _analyser(e, nom, log, prog, ind=None):
             e.clic_texte(acc, dx=10)
             accepte = True
         elif etat == "recherche_driver":
+            if re.search(r"nouvelle version de ce driver|vouloir le t[ée]l[ée]charger|voulez.vous le t[ée]l[ée]charger",
+                         " ".join(l["t"] for l in lignes), re.I):
+                # « une nouvelle version de ce driver existe : la télécharger ? » → Non : le driver présent suffit
+                # pour relever les cartes, et rien n'est téléchargé sans l'accord de l'utilisateur
+                non = e.cherche(r"^\W*(No|Non)\W*$", lignes)
+                e.clic_texte(non, dx=5) if non else e.touche("n")
+                log("ECM : nouvelle version du driver proposée par ECM : non téléchargée, driver actuel utilisé")
+                time.sleep(2)
+                continue
             if not choisi:                      # fenêtre restée d'une autre utilisation (pas notre fichier) : on la ferme
                 so = e.cherche(r"^\W*Sortie\W*$", lignes)
                 e.clic_texte(so, dx=5) if so else e.touche("{ESC}")
