@@ -710,11 +710,12 @@ def _remplir_fiche(e, ind, log):
     cibles = []
     if gauche:
         cibles.append((gauche[0], ind.get("marque_winols") or ind.get("marque"), True))
-    for motif, cle, forcer in ((r"^\W*(Model|Modell|Mod[èe]le)\W*:?\W*$", "modele", True),
-                               (r"^\W*(Engine|Motor|Moteur)\W*:?\W*$", "moteur", True),
+    # fiche WinOLS 4.51 : véhicule « Series » = modèle, « Model » = motorisation ; ECU « ECU-Nr. ECU » = n° Bosch
+    for motif, cle, forcer in ((r"^\W*(Series|Baureihe|S[ée]rie)\W*:?\W*$", "modele", True),
+                               (r"^\W*(Model|Modell|Mod[èe]le)\W*:?\W*$", "moteur", True),
                                (r"^\W*(Model year|Baujahr|Ann[ée]e)\W*:?\W*$", "annee", True),
                                (r"^\W*Build\W*:?\W*$", "build", False),
-                               (r"^\W*ECU.?Nr\.?\s*Prod\w*\W*:?\W*$", "n_ecu", False),
+                               (r"^\W*ECU.?Nr\.?\s*ECU\W*:?\W*$", "n_ecu", False),
                                (r"^\W*Software\W*:?\W*$", "logiciel", False),
                                (r"^\W*Displacement\W*:?\W*$", "cylindree_l", False),
                                (r"^\W*(Output|Leistung|Puissance)\W*:?\W*$", "puissance", False)):
@@ -912,7 +913,8 @@ def _importer_projet(e, fichier_invite, log, ind=None):
     log("VM WinOLS : projet ouvert")
     if ind and not fiche:                              # fiche du projet : « Project properties » (Maj+P)
         e.v.touche("shift+p")
-        if e.attendre(r"properties|Eigenschaften|Propri[ée]t[ée]s", 10):
+        if e.attendre(r"Project properties|Projekteigenschaften|Propri[ée]t[ée]s du projet", 15) and \
+                e.attendre(r"^\W*(Series|Software|Displacement)\W*:?\W*$", 10):
             _remplir_fiche(e, ind, log)
             e.lire()
             ok = e.cherche(r"^\W*OK\W*$", dernier=True)
