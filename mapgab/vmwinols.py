@@ -222,10 +222,12 @@ def _regler_vmx(log=print):
                 "pour que MapGab le rende persistant au prochain démarrage")
         # Windows 7 de la VM est en clavier anglais (EN) : la table VNC doit être « us » (une table « fr »
         # transforme a->q, w->z, m->;)
-        if re.search(r'^RemoteDisplay\.vnc\.keyMap\s*=\s*"(?!us")', txt, re.M):
+        # sans réglage, VMware prend la disposition du PC (AZERTY) : a→q, w→z, m→; dans la VM. On l'écrit donc.
+        if not re.search(r'^RemoteDisplay\.vnc\.keyMap\s*=\s*"us"', txt, re.M):
             txt = re.sub(r'^RemoteDisplay\.vnc\.keyMap\s*=.*\n', "", txt, flags=re.M)
+            txt = txt.rstrip("\n") + '\nRemoteDisplay.vnc.keyMap = "us"\n'
             f.write_text(txt, encoding="utf-8")
-            log("VM WinOLS : clavier VNC remis en anglais (comme Windows dans la VM)")
+            log("VM WinOLS : clavier VNC réglé en anglais (comme Windows dans la VM)")
     except Exception:  # noqa
         pass
 
@@ -820,6 +822,65 @@ def _parcourir_dossier(e, y_champ, log):
     return _champ_dossier_ok(e, y_champ)
 
 
+ASSISTANT = r"Import.?Wizard|Import assistant|Assistant d.import|Importassistent"
+
+
+def _importer_projet(e, fichier_invite, log, ind=None):
+    """Nouveau projet (Ctrl+N) puis assistant d'import (Ctrl+I) avec le fichier de MapGab : le projet est ouvert et
+    l'assistant passe par la page « Project properties », remplie par MapGab. Renvoie True si l'import est fait."""
+    log("VM WinOLS : nouveau projet + assistant d'import")
+    for essai in range(2):
+        _fermer_aide(e)
+        e.v.touche("ctrl+n")
+        time.sleep(2)
+        e.lire()
+        b = e.cherche(MSG_NON)                         # « enregistrer le projet en cours ? » → Non
+        if b:
+            e.clic_texte(b, dx=5)
+            time.sleep(1)
+        e.v.touche("ctrl+i")
+        if e.attendre(ASSISTANT + r"|File ?name|Dateiname|Nom du fichier", 20):
+            break
+        e.v.touche("esc")
+    else:
+        return False
+    lab = e.cherche(r"File ?name|Dateiname|Nom du fichier|Filename")
+    y = lab["y"] if lab else e.v.h // 3
+    if lab:
+        e.v.clic(int(min(lab["x"] + 9 * len(lab["t"].strip()) + 120, e.v.w - 60)), int(y))
+    if not _saisir(e, fichier_invite, y, r"import.?winols\W{0,2}carto|carto\.bin"):
+        log("VM WinOLS : chemin du fichier non accepté dans l'assistant d'import")
+        e.v.touche("esc")
+        return False
+    fiche = False
+    for _ in range(25):
+        time.sleep(2)
+        e.lire()
+        if not e.cherche(ASSISTANT) and not e.cherche(SUIVANT) and not e.cherche(FIN_IMPORT):
+            if e.cherche(MSG_OK):
+                e.clic_texte(e.cherche(MSG_OK), dx=5)
+                continue
+            break                                      # assistant refermé : import terminé
+        if ind and not fiche and e.cherche(r"Producer|Hersteller|Constructeur") and e.cherche(r"Software|Logiciel"):
+            fiche = _remplir_fiche(e, ind, log) or True
+            e.lire()
+        b = e.cherche(SUIVANT) or e.cherche(FIN_IMPORT)
+        if b:
+            e.clic_texte(b, dx=8)
+        elif e.cherche(MSG_OK):
+            e.clic_texte(e.cherche(MSG_OK), dx=5)
+        else:
+            e.v.touche("enter")
+    for _ in range(5):                                 # « la recherche a trouvé N cartes » et autres messages
+        time.sleep(1.5)
+        e.lire()
+        b = e.cherche(MSG_OK)
+        if not b:
+            break
+        e.clic_texte(b, dx=5)
+    return True
+
+
 def _importer(e, dossier_invite, log, ind=None):
     """Project > Import directory : le dossier partagé ne contient que la carto à importer."""
     log("VM WinOLS : import du fichier (Project > Import directory)")
@@ -984,7 +1045,8 @@ def piloter(chemin, log=print, ind=None):
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
         _fermer_bandeau(e, log)
-        _importer(e, invite + r"\import_winols", log, ind)
+        if not _importer_projet(e, invite + r"\import_winols\carto.bin", log, ind):
+            _importer(e, invite + r"\import_winols", log, ind)      # ancienne méthode, en secours
         _fermer_bandeau(e, log)
         liste, attendu = _lire_liste(e, log)
         if not liste:
