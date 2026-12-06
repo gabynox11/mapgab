@@ -42,6 +42,22 @@ def _empreinte():
     return plus_recent
 
 
+def _relancer_seul():
+    """Relance MapGab sans dépendre de la fenêtre noire de lancer.bat (si elle a été fermée, le code de sortie 3
+    ne relançait plus rien et MapGab restait arrêté). Le nouveau MapGab démarre 4 s après, port libéré."""
+    import subprocess
+    import sys
+    racine = Path(__file__).resolve().parent.parent
+    exe = Path(sys.executable)
+    if exe.name.lower() == "python.exe" and (exe.parent / "pythonw.exe").exists():
+        exe = exe.parent / "pythonw.exe"
+    try:
+        subprocess.Popen(f'cmd /c ping -n 5 127.0.0.1 >nul & "{exe}" -m mapgab.lanceur', cwd=str(racine),
+                         creationflags=0x00000008 | 0x00000200 | 0x08000000, env=os.environ.copy())
+    except Exception as e:  # noqa
+        print("relance :", e)
+
+
 def _surveiller_mises_a_jour():
     """Quand des fichiers de MapGab sont mis à jour, MapGab redémarre tout seul dès qu'il est inoccupé
     (code de sortie 3 : lancer.bat le relance)."""
@@ -72,7 +88,8 @@ def _surveiller_mises_a_jour():
                 time.sleep(5)                   # pas pendant une analyse, un pilotage WinOLS, un log ou des modifications
             S.log("Mise à jour de MapGab installée : redémarrage automatique…", "ok")
             time.sleep(2)
-            os._exit(3)
+            _relancer_seul()
+            os._exit(0)
         except Exception as e:  # noqa
             print("surveillance mises à jour :", e)
 
