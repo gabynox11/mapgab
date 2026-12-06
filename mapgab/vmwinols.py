@@ -774,7 +774,7 @@ def piloter(chemin, log=print):
         from . import vbox
         if not vbox.demarrer(machine, log):
             raise EtapeVm("la VM WinOLS (VirtualBox) ne démarre pas")
-        if not vbox.guest_additions(machine):
+        if not vbox.guest_additions(machine, attente=150):
             log("VM WinOLS : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer")
         v = vbox.EcranVbox(machine)
         invite = vbox.PARTAGE_INVITE

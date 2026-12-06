@@ -300,7 +300,7 @@ def tester(fichier, log=print):
     try:
         if not vbox.demarrer(vm, log):
             return {"ok": False, "message": "la VM ne démarre pas"}
-        time.sleep(0 if deja else 20)
+        ga = vbox.guest_additions(vm, attente=0 if deja else 150)     # Windows a fini de démarrer
         e = vbox.EcranVbox(vm)
         souris = "souris OK"
         try:
@@ -311,7 +311,6 @@ def tester(fichier, log=print):
         img.thumbnail((640, 480))
         b = io.BytesIO()
         img.save(b, "PNG")
-        ga = vbox.guest_additions(vm)
         msg = f"écran {e.w}×{e.h} lu, {souris}" + ("" if ga else " — Guest Additions absentes : installe-les dans la VM")
         log(f"VM « {vm.get('nom')} » (VirtualBox) : test du pilotage — {msg}")
         return {"ok": "OK" in souris and ga, "message": msg, "image": base64.b64encode(b.getvalue()).decode()}

@@ -67,10 +67,17 @@ def allumee(vm):
     return etat(vm) == "running"
 
 
-def guest_additions(vm):
-    """Les Guest Additions tournent-elles dans la VM ? (souris, dossier partagé)"""
-    i = info(vm)
-    return bool(i.get("GuestAdditionsVersion")) or i.get("GuestAdditionsRunLevel", "0") not in ("", "0")
+def guest_additions(vm, attente=0):
+    """Les Guest Additions tournent-elles dans la VM ? (souris, dossier partagé). Elles ne démarrent qu'avec Windows :
+    `attente` laisse le temps à Windows de finir de démarrer avant de conclure."""
+    fin = time.time() + attente
+    while True:
+        i = info(vm)
+        if bool(i.get("GuestAdditionsVersion")) or i.get("GuestAdditionsRunLevel", "0") not in ("", "0"):
+            return True
+        if time.time() >= fin:
+            return False
+        time.sleep(5)
 
 
 def demarrer(vm, log=print, delai=180):

@@ -101,15 +101,15 @@ def demarrer_vbox(log):
         return None
     if not vbox.demarrer(vm, log):
         raise EtapeRatee("la VM ECM (VirtualBox) ne démarre pas")
-    if not vbox.guest_additions(vm):
-        log("ECM : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer "
-            "(VirtualBox > Périphériques > Insérer l'image CD des Additions invité)")
     e = EcranVnc(vbox.EcranVbox(vm))
     e.vbox, e.reseau = vm, vbox.PARTAGE_INVITE
     log(f"ECM : VM VirtualBox en arrière-plan (écran {e.v.w}×{e.v.h})")
     if not e.attendre(r"\bstart\b|d[ée]marrer|ECM Titanium|Alientech|Recycle|Corbeille|Shortcut|Titanium|My Computer|Parcourez", 240):
         e.fermer()
         raise EtapeRatee("Windows n'a pas fini de démarrer dans la VM")
+    if not vbox.guest_additions(vm, attente=30):
+        log("ECM : Guest Additions absentes dans la VM VirtualBox : souris et dossier partagé peuvent manquer "
+            "(VirtualBox > Périphériques > Insérer l'image CD des Additions invité)")
     e.lancee_ici = True
     return e
 
