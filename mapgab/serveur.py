@@ -172,6 +172,9 @@ def _demarrage():
     EM.veilleur(lambda t: S.log(t, "biblio"), _tache_empreintes)
     threading.Thread(target=synchro_formes, daemon=True).start()
     threading.Thread(target=synchro_logs, daemon=True).start()
+    from . import communaute as CM               # poste source : savoir partagé reconstruit et publié tout seul
+    CM.veilleur(lambda t: S.log(t, "biblio"),
+                occupe=lambda: bool([t for t in PG.liste() if not t["fini"]]) or getattr(DIAG, "fichier", None))
     from . import catalogue as CA
     CA.au_demarrage(lambda t: S.log(t, "biblio"), _tache_catalogue)
 

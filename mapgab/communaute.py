@@ -171,6 +171,54 @@ def exporter(log=print, publier=True):
     return faits
 
 
+ETAT_EXPORT = RACINE / "bibliotheque" / "communaute_export.json"
+
+
+def _empreinte_savoir(db):
+    """Change dès que la bibliothèque apprend quelque chose qui compte pour le savoir partagé."""
+    from . import contributions as CB, vehicule as VH
+    e = []
+    for sql in ("SELECT COUNT(*), MAX(id) FROM etiquettes WHERE role<>''", "SELECT COUNT(*), MAX(id) FROM apprises",
+                "SELECT COUNT(*) FROM catalogue", "SELECT COUNT(*) FROM savoir_faits WHERE source='log'"):
+        try:
+            e.append(list(db.execute(sql).fetchone()))
+        except Exception:  # noqa
+            e.append(None)
+    for f in (VH.CACHE, CB.LOCAL):
+        e.append(int(f.stat().st_mtime) if f.exists() else 0)
+    return json.dumps(e)
+
+
+def veilleur(log=print, occupe=lambda: False, intervalle=1800):
+    """Poste source : toutes les 30 min, si la bibliothèque a appris du nouveau (nouveaux DAMOS, cartos, paires,
+    véhicules, logs) et que MapGab est libre, reconstruit le savoir partagé et le publie tout seul."""
+    import threading
+    from . import biblio, maj
+    if not maj.SOURCE.exists():
+        return
+
+    def boucle():
+        time.sleep(300)                      # laisse MapGab démarrer
+        while True:
+            try:
+                if not occupe():
+                    emp = _empreinte_savoir(biblio._db())
+                    try:
+                        avant = json.loads(ETAT_EXPORT.read_text(encoding="utf-8")).get("empreinte")
+                    except Exception:  # noqa
+                        avant = None
+                    if emp != avant:
+                        log("Savoir partagé : la bibliothèque a appris du nouveau, mise à jour pour la communauté…")
+                        exporter(log=log, publier=True)
+                        ETAT_EXPORT.parent.mkdir(parents=True, exist_ok=True)
+                        ETAT_EXPORT.write_text(json.dumps({"empreinte": emp, "date": time.strftime("%Y-%m-%d %H:%M")}),
+                                               encoding="utf-8")
+            except Exception as e:  # noqa
+                log(f"Savoir partagé : mise à jour automatique impossible ({e})")
+            time.sleep(intervalle)
+    threading.Thread(target=boucle, daemon=True).start()
+
+
 # =====================================================================================================================
 # Utilisation (tous les postes)
 # =====================================================================================================================
