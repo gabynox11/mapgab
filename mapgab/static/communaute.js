@@ -18,7 +18,8 @@
       liste.innerHTML = "";
       roles.sort((a, b) => b[1].cartos - a[1].cartos).forEach(([role, t]) => {
         const d = document.createElement("div");
-        d.textContent = `${r.noms[role] || role} : +${t.gain_median_pct} % (entre +${t.gain_q1_pct} et +${t.gain_q3_pct} %), ${t.cartos} cartos`;
+        const sg = x => (x > 0 ? "+" : "") + x;
+        d.textContent = `${r.noms[role] || role} : ${sg(t.gain_median_pct)} % (entre ${sg(t.gain_q1_pct)} et ${sg(t.gain_q3_pct)} %), ${t.cartos} cartos`;
         liste.append(d);
       });
     } catch (e) {}
