@@ -814,6 +814,8 @@ def _etat(e, lignes):
         return "editeur"
     if re.search(r"Souhaitez.vous enregistrer|enregistrer ce fichier", t, re.I):
         return "msg_enregistrer"             # « enregistrer ce fichier d'origine dans la Banque de Données ? » : Non
+    if re.search(r"attempting to open a file|tentez d.ouvrir un fichier", t, re.I):
+        return "mauvais_fichier"             # mauvaise icône du bureau ouverte : on annule
     if re.search(r"Informations? du driver", t, re.I):
         return "info_driver"                 # fenêtre d'information après le choix du driver : OK
     if re.search(r"effac[ée]es|continuez", t):
@@ -1548,6 +1550,11 @@ def _analyser(e, nom, log, prog, ind=None):
                     continue
             else:
                 vide_depuis = None
+        elif etat == "mauvais_fichier":
+            an = e.cherche(r"^\W*(Cancel|Annuler)\W*$", lignes)
+            e.clic_texte(an, dx=5) if an else e.touche("{ESC}")
+            time.sleep(1.5)
+            continue
         elif etat == "explorateur":              # dossier ouvert par erreur : on le referme (Alt+F4 sur ce dossier)
             ad = e.cherche(r"^\W*(Address|Adresse)\W*$", lignes) or e.cherche(r"Other Places|Autres emplacements", lignes)
             if ad:
@@ -1580,9 +1587,14 @@ def _analyser(e, nom, log, prog, ind=None):
             essais_lancement += 1
             log("ECM : lancement d'ECM Titanium dans la VM…")
             dy = 25 if re.search(r"ortcut", icone["t"], re.I) else 35
-            e.clic(icone["x"] + 20, icone["y"] - dy)          # un clic pour sélectionner l'icône, puis Entrée
-            time.sleep(0.6)                                    # (un double-clic trop lent devient « renommer »)
-            e.touche("{ENTER}")
+            if getattr(e, "vnc", False):
+                # VNC : vrai double-clic rapide. (clic + Entrée ouvrait l'icône sélectionnée AVANT si le premier
+                # clic ne faisait que donner la main au bureau : « Caution… Bfx File »)
+                e.clic(icone["x"] + 20, icone["y"] - dy, double=True)
+            else:
+                e.clic(icone["x"] + 20, icone["y"] - dy)      # un clic pour sélectionner l'icône, puis Entrée
+                time.sleep(0.6)                                # (un double-clic trop lent devient « renommer »)
+                e.touche("{ENTER}")
             e.attendre(r"Alientech|Parcourez", 90)
         time.sleep(1.5)
     raise EtapeRatee("ECM ne répond pas comme prévu (9 min dépassées)")
