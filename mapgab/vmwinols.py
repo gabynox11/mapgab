@@ -206,20 +206,8 @@ def _regler_vmx(log=print):
     try:
         f = Path(vmx())
         txt = f.read_text(encoding="utf-8", errors="ignore")
-        # disque « non persistant » : tout ce qui est installé ou réglé dans la VM était perdu à l'arrêt.
-        # On le rend persistant, seulement VM éteinte (pas en veille : la veille dépend de l'ancien disque).
-        en_veille = any(f.parent.glob("*.vmss"))
-        if re.search(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', txt) and not sauvegarde_faite():
-            log("VM WinOLS : disque laissé non persistant tant que sa sauvegarde n'est pas terminée")
-        elif re.search(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', txt) and not en_veille:
-            __import__("shutil").copy2(f, f.with_suffix(".vmx.avant_persistant.bak"))
-            txt = re.sub(r'scsi0:0\.mode\s*=\s*"independent-nonpersistent"', 'scsi0:0.mode = "persistent"', txt)
-            txt = re.sub(r'^scsi0:0\.redo\s*=.*\n', "", txt, flags=re.M)
-            f.write_text(txt, encoding="utf-8")
-            log("VM WinOLS : disque rendu persistant (les réglages et logiciels installés sont désormais gardés)")
-        elif en_veille and "nonpersistent" in txt:
-            log("VM WinOLS : disque encore non persistant ; arrête Windows dans la VM (Démarrer > Arrêter) "
-                "pour que MapGab le rende persistant au prochain démarrage")
+        # disque « non persistant » laissé tel quel (choix de l'utilisateur) : à chaque arrêt complet, la VM revient
+        # d'elle-même à son état propre ; la mise en veille, elle, garde la session en cours.
         # Windows 7 de la VM est en clavier anglais (EN) : la table VNC doit être « us » (une table « fr »
         # transforme a->q, w->z, m->;)
         # sans réglage, VMware prend la disposition du PC (AZERTY) : a→q, w→z, m→; dans la VM. On l'écrit donc.
@@ -491,12 +479,31 @@ class Ecran:
         self.img = self.v.capture()
         apercu.publier(self.img, "WinOLS (VM)")
         self.lignes = ocr.lire_image(self.img)
-        if self._checksum_en_ligne():           # assistant « Search checksum online » : jamais utilisé, annulé
+        if self._checksum_en_ligne() or self._refuser_internet():   # checksum en ligne, mises à jour : refusés
             time.sleep(1)
             self.img = self.v.capture()
             apercu.publier(self.img, "WinOLS (VM)")
             self.lignes = ocr.lire_image(self.img)
         return self.lignes
+
+    def _refuser_internet(self):
+        """Toute demande de mise à jour, de recherche ou d'enregistrement par Internet est refusée (la VM n'a pas
+        Internet et doit rester telle quelle) : Non / Annuler / Plus tard, jamais Oui."""
+        cles = [l for l in self.lignes
+                if re.search(r"update|aktualisier|mise.{0,3}jour|internet|online|en ligne|download|t[ée]l[ée]charg|"
+                             r"search now|register now|enregistrer maintenant|web.?shop|evc\.de", l["t"], re.I)
+                and not re.search(r"perhaps due to an update|hasn.t been updated|not registered|Register now\.{3}",
+                                  l["t"], re.I)]          # bandeau permanent de WinOLS : pas une question
+        if not cles:
+            return False
+        boutons = [l for l in self.lignes if re.match(r"^\W*(No|Non|Nein|Cancel|Annuler|Abbrechen|Later|Plus tard|"
+                                                      r"Sp[äa]ter|Close|Fermer|Schlie[ßs]en|Restart Later)\W*$", l["t"], re.I)]
+        # le bouton doit appartenir à la même boîte : juste en dessous du texte qui parle d'Internet / mise à jour
+        b = next((x for x in boutons for c in cles if 0 < x["y"] - c["y"] < 260 and abs(x["x"] - c["x"]) < 600), None)
+        if not b:
+            return False
+        self.v.clic(b["x"] + 10, b["y"])
+        return True
 
     def _checksum_en_ligne(self):
         """L'utilisateur vérifie lui-même son checksum : l'assistant WinOLS de recherche de checksum en ligne
