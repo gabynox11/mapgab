@@ -761,6 +761,24 @@ def _ecrire_champ(e, lab, val, decal=None):
     return _saisir(e, val, lab["y"], re.escape(val[:4]))
 
 
+def _champ_au_dessus(e, typ):
+    """Champ blanc du nom de fichier, juste au-dessus de la liste des types : cherché dans l'image (l'écart varie
+    selon la VM : 29 px sur la VM d'origine, 43 sur l'ancienne)."""
+    x = int(typ["x"]) + 150
+    if e.img is not None:
+        img = e.img.convert("L")
+        blanc = [y for y in range(int(typ["y"]) - 12, max(0, int(typ["y"]) - 60), -1) if img.getpixel((x, y)) > 235]
+        if blanc:
+            bloc = [blanc[0]]
+            for y in blanc[1:]:
+                if bloc[-1] - y > 1:
+                    break
+                bloc.append(y)
+            if len(bloc) >= 8:
+                return (bloc[0] + bloc[-1]) // 2
+    return int(typ["y"]) - 29
+
+
 def _remplir_fiche(e, ind, log):
     """Page « Project properties » de l'assistant : fiche véhicule, fiche ECU (avec le n° ECU s'il est connu) et
     moteur. Ce que WinOLS a lui-même lu dans le fichier (constructeur, build, n° de logiciel…) n'est jamais remplacé :
@@ -932,7 +950,7 @@ def _importer_projet(e, fichier_invite, log, ind=None):
     typ = e.cherche(r"Tuning files|Files of type|All files|Tous les fichiers|Alle Dateien")
     lab = e.cherche(r"File ?name|Dateiname|Nom du fichier|Filename")
     if typ:
-        y = int(typ["y"]) - 43
+        y = _champ_au_dessus(e, typ)
         e.v.clic(int(typ["x"]) + 150, y)
     elif lab:
         y = int(lab["y"])
