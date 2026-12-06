@@ -829,6 +829,13 @@ def _importer_projet(e, fichier_invite, log, ind=None):
     """Nouveau projet (Ctrl+N) puis assistant d'import (Ctrl+I) avec le fichier de MapGab : le projet est ouvert et
     l'assistant passe par la page « Project properties », remplie par MapGab. Renvoie True si l'import est fait."""
     log("VM WinOLS : nouveau projet + assistant d'import")
+    for _ in range(4):                                  # messages au démarrage de WinOLS (« Not all projects… ») : OK
+        e.lire()
+        b = e.cherche(r"^\W*OK\W*$", dernier=True) if e.cherche(r"MSG\d{3,5}|Not all projects|not registered") else None
+        if not b:
+            break
+        e.clic_texte(b, dx=5)
+        time.sleep(1.5)
     for essai in range(2):
         _fermer_aide(e)
         e.v.touche("ctrl+n")
