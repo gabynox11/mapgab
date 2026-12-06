@@ -1321,6 +1321,7 @@ def _analyser(e, nom, log, prog, ind=None):
     essais_coller, sans_icone, boucles_dialogue, essais_taper = 0, 0, 0, 0
     manuelle, voisin = False, None             # recherche manuelle par marque / modèle, driver voisin choisi
     vide_depuis, relances = None, 0          # fenêtre principale revenue sans fichier chargé : on relance, pas d'attente sans fin
+    relance_ecm = False                      # ECM resté ouvert dans la VM mise en veille : on le relance une fois
     debut = time.time()
     while time.time() - debut < 540:
         lignes = e.lire()
@@ -1456,6 +1457,22 @@ def _analyser(e, nom, log, prog, ind=None):
                 return cartes
             if choisi and charge and e.cherche(r"Aucun driver", lignes):
                 return []
+            if not choisi and not essais_lancement and not relance_ecm and not charge:
+                # ECM était déjà ouvert à la reprise de la VM : sa boîte « Parcourez » reste alors bloquée (lecteur
+                # réseau de l'ancienne session). On le ferme et on le relance depuis le bureau, une seule fois.
+                relance_ecm = True
+                titre = e.cherche(r"Alientech|ECM Titanium 1\.", lignes)
+                if titre:
+                    e.clic_texte(titre, dx=40)
+                    time.sleep(0.5)
+                log("ECM : ECM était resté ouvert dans la VM, relancé pour repartir proprement")
+                e.touche("%{F4}")
+                time.sleep(3)
+                oui = e.cherche(OUI, e.lire())
+                if oui:
+                    e.clic_texte(oui, dx=5)
+                e.attendre(r"Alientech|ECM Titanium 1\.", 30, absent=True)
+                continue
             if not choisi:
                 if demande_parcourez >= 8:
                     raise EtapeRatee("la boîte d'ouverture de fichier d'ECM ne s'ouvre pas")
