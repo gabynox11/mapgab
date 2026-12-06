@@ -764,7 +764,13 @@ def _parcourir_dossier(e, y_champ, log):
     """Choisit le dossier d'import avec le bouton « … » et la souris : Ordinateur → dossiers partagés de VMware →
     MapGab → import_winols. Rien à taper : le clavier de la VM (anglais) et celui de VMware ne se contredisent plus."""
     btn = next((l for l in e.lignes if abs(l["y"] - y_champ) < 18 and re.fullmatch(r"\W*\.{2,3}\W*", l["t"].strip())), None)
-    e.v.clic(btn["x"] + 6, btn["y"]) if btn else e.v.clic(int(e.v.w * 0.69), int(y_champ))
+    lab = e.cherche(r"Source folder|Dossier source|Quellordner")
+    if btn:
+        e.v.clic(btn["x"] + 6, btn["y"])
+    elif lab:                                           # bouton « … » : 1118 px à droite de l'étiquette (fenêtre fixe)
+        e.v.clic(int(min(lab["x"] + 1118, e.v.w - 10)), int(lab["y"] + 33))
+    else:
+        return False
     if not e.attendre(r"Browse for (Files or )?Folders?|Please choose a directory|Rechercher un dossier|Ordner suchen|"
                       r"Select (a )?folder", 10):
         log("VM WinOLS : la fenêtre de choix du dossier ne s'ouvre pas")
@@ -821,6 +827,7 @@ def _importer(e, dossier_invite, log, ind=None):
     lab = e.cherche(r"Source folder|Dossier source|Quellordner")
     y = lab["y"] + 33 if lab else 95                     # le champ est juste sous l'étiquette
     haut = lab["y"] if lab else 60
+    y = int(haut + 31) if lab else y
     deja = any(haut - 5 < l["y"] < haut + 70 and re.search(r"Shared\W*Folders\W*MapGab\W{0,2}import.?winols", l["t"], re.I)
                for l in e.lignes)
     if deja:
