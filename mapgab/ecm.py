@@ -1312,6 +1312,51 @@ def _recherche_manuelle(e, ind, log):
     return nom
 
 
+def _croix_fenetre(e, titre):
+    """Bouton rouge « fermer » (X) au bout de la barre de titre, cherché dans l'image (XP Luna)."""
+    img = getattr(e, "img", None)
+    if img is None or not titre:
+        return None
+    rgb = img.convert("RGB")
+    y = titre["y"]
+    rouge = [x for x in range(titre["x"], img.width) if (lambda p: p[0] > 170 and p[1] < 110 and p[2] < 110)(rgb.getpixel((x, y)))]
+    if not rouge:
+        return None
+    # premier bloc rouge continu après le titre (le X de cette fenêtre, pas celui d'une autre)
+    fin = rouge[0]
+    for x in rouge[1:]:
+        if x - fin > 3:
+            break
+        fin = x
+    return (rouge[0] + fin) // 2, y
+
+
+def _fermer_ecm(e, titre):
+    """Ferme ECM même figé : Alt+F4, sinon la croix de la fenêtre puis « Terminer maintenant » de Windows XP."""
+    e.touche("%{F4}")
+    time.sleep(3)
+    lignes = e.lire()
+    oui = e.cherche(OUI, lignes)
+    if oui:
+        e.clic_texte(oui, dx=5)
+    if e.attendre(r"Alientech|ECM Titanium 1\.", 8, absent=True):
+        return True
+    x = _croix_fenetre(e, e.cherche(r"Alientech|ECM Titanium 1\.", e.lire()) or titre)
+    if x:
+        e.clic(*x)
+    fin = time.time() + 40
+    while time.time() < fin:                 # programme qui ne répond pas : « Terminer maintenant » / « End Now »
+        lignes = e.lire()
+        tm = e.cherche(r"Terminer maintenant|End Now", lignes)
+        if tm:
+            e.clic_texte(tm, dx=10)
+            time.sleep(3)
+        if not e.cherche(r"Alientech|ECM Titanium 1\.", e.lire()):
+            return True
+        time.sleep(2)
+    return False
+
+
 def _analyser(e, nom, log, prog, ind=None):
     """Automate : lit l'écran, reconnaît l'état d'ECM et fait l'action suivante, jusqu'à la liste des cartes.
     Quel que soit l'état de départ (bureau, erreur XP, boîte de dialogue restée ouverte, carte ouverte…)."""
@@ -1466,12 +1511,7 @@ def _analyser(e, nom, log, prog, ind=None):
                     e.clic_texte(titre, dx=40)
                     time.sleep(0.5)
                 log("ECM : ECM était resté ouvert dans la VM, relancé pour repartir proprement")
-                e.touche("%{F4}")
-                time.sleep(3)
-                oui = e.cherche(OUI, e.lire())
-                if oui:
-                    e.clic_texte(oui, dx=5)
-                e.attendre(r"Alientech|ECM Titanium 1\.", 30, absent=True)
+                _fermer_ecm(e, titre)
                 continue
             if not choisi:
                 if demande_parcourez >= 8:
