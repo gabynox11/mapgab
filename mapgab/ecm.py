@@ -1425,10 +1425,17 @@ def _quitter_ecm(e):
         fin = time.time() + 20
         while time.time() < fin:
             lignes = e.lire()
-            non = e.cherche(r"^\W*(No|Non)\W*$", lignes)
-            if non:
-                e.clic_texte(non, dx=5)
+            texte = " ".join(x["t"] for x in lignes)
+            oui = e.cherche(OUI, lignes)        # un bouton Oui n'existe que dans une question
+            non = oui and next((x for x in lignes if re.match(r"^\W*(No|Non)\W*$", x["t"], re.I)
+                                and abs(x["y"] - oui["y"]) < 12), None)
+            if non and re.search(r"enregistr\w*\s+(ce|le|les|la)|sauv|save", texte, re.I):
+                e.clic_texte(non, dx=5)         # enregistrer ? NON : rien n'est jamais écrit
                 time.sleep(1)
+                continue
+            if oui:
+                e.clic_texte(oui, dx=5)         # « quitter ECM ? » : oui
+                time.sleep(1.5)
                 continue
             if _etat(e, lignes) in ("bureau",):
                 return
