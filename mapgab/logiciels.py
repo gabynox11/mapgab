@@ -166,17 +166,17 @@ def machines_virtuelles(vmx_trouves=(), vbox_trouves=()):
         connues = []
     vms, vus = [], set()
     for v in connues:
-        k = os.path.normcase(v.get("fichier") or v.get("id") or "")
+        k = _cle_vm(v)
         if k and k not in vus:
             vus.add(k)
             vms.append(v)
     for f in vmx_trouves:
-        k = os.path.normcase(f)
+        k = _cle_vm({"fichier": f})
         if k not in vus and Path(f).exists():
             vus.add(k)
             vms.append({"type": "vmware", "id": f, "fichier": f, **_infos_vmx(f)})
     for f in vbox_trouves:
-        k = os.path.normcase(f)
+        k = _cle_vm({"fichier": f})
         if k not in vus and Path(f).exists():
             vus.add(k)
             i = _infos_vbox(f)
