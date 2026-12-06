@@ -1044,6 +1044,10 @@ def _etape_winols(p, nom):
                     tw.avance(etape="Comparaison avec les cartes MapGab")
             if S.nom != nom:
                 return
+            if not liste:
+                S.log("WinOLS : aucune carte relevée pour ce fichier (WinOLS n'a proposé aucune carte potentielle)",
+                      "attention")
+                return
             nc = winols.corriger_adresses(liste, [c.data_offset for c in S.cartes if hasattr(c, "data_offset")])
             if nc:
                 S.log(f"WinOLS : {nc} adresses mal lues à l'écran corrigées d'après les cartes MapGab", "biblio")
