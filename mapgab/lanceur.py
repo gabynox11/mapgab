@@ -46,14 +46,11 @@ def _relancer_seul():
     """Relance MapGab sans dépendre de la fenêtre noire de lancer.bat (si elle a été fermée, le code de sortie 3
     ne relançait plus rien et MapGab restait arrêté). Le nouveau MapGab démarre 4 s après, port libéré."""
     import subprocess
-    import sys
     racine = Path(__file__).resolve().parent.parent
-    exe = Path(sys.executable)
-    if exe.name.lower() == "python.exe" and (exe.parent / "pythonw.exe").exists():
-        exe = exe.parent / "pythonw.exe"
     try:
-        subprocess.Popen(f'cmd /c ping -n 5 127.0.0.1 >nul & "{exe}" -m mapgab.lanceur', cwd=str(racine),
-                         creationflags=0x00000008 | 0x00000200 | 0x08000000, env=os.environ.copy())
+        # même chemin qu'un lancement à la main : lancer.bat (droits admin, Ollama, dépendances, puis MapGab)
+        subprocess.Popen(["cmd", "/c", "start", "", "/min", str(racine / "lancer.bat")], cwd=str(racine),
+                         creationflags=0x08000000, env=os.environ.copy())
     except Exception as e:  # noqa
         print("relance :", e)
 
