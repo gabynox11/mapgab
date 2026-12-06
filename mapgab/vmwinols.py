@@ -955,6 +955,13 @@ def _importer_projet(e, fichier_invite, log, ind=None):
             ok = e.cherche(r"^\W*OK\W*$", dernier=True)
             e.clic_texte(ok, dx=5) if ok else e.v.touche("enter")
             time.sleep(2)
+            e.lire()
+            if e.cherche(r"Project properties|Projekteigenschaften|Propri[ée]t[ée]s du projet"):
+                # OK grisé (WinOLS non enregistré) : la fiche reste ouverte et cachait la liste des cartes
+                an = e.cherche(r"^\W*(Cancel|Annuler|Abbrechen)\W*$", dernier=True)
+                e.clic_texte(an, dx=8) if an else e.v.touche("esc")
+                time.sleep(1.5)
+                log("VM WinOLS : fiche remplie mais non validable (WinOLS non enregistré) : refermée pour lire la liste")
             for _ in range(3):
                 e.lire()
                 b = e.cherche(MSG_OK)
