@@ -43,14 +43,16 @@ def sauver(sw, liste):
 
 
 def charger(sw):
-    """Relevé ECM déjà fait pour ce logiciel. Un relevé vide ne compte pas : il peut venir d'un fichier qui n'était
-    pas le bon (ancien dossier partagé) ou d'une lecture ratée ; ECM sera relancé."""
+    """Relevé ECM déjà fait pour ce fichier exact (logiciel + empreinte). Un ancien relevé vide, sans empreinte, ne
+    compte pas : il peut venir d'un fichier qui n'était pas le bon (ancien dossier partagé) ; ECM sera relancé."""
     f = DOSSIER / f"{sw or 'inconnu'}.json"
     try:
         r = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
     except (OSError, ValueError):
         return None
-    return r or None
+    if r == [] and not re.search(r"_[0-9a-f]{12}$", str(sw)):
+        return None
+    return r
 
 
 # ---------------------------------------------------------------- VM
