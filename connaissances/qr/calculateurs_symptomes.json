@@ -1,0 +1,355 @@
+{
+ "theme": "calculateurs_symptomes",
+ "entrees": [
+  {
+   "q": [
+    "quels calculateurs chez Fiat Alfa Lancia",
+    "calculateur diesel fiat"
+   ],
+   "r": "Diesels Fiat/Alfa/Lancia : Bosch EDC16 (EDC16C39 sur les 1.9 et 2.4 JTD) puis EDC17 ; Magneti Marelli MJD sur le 1.3 Multijet (MJD 6F3, 6JF, 8DF, 8F3, puis 9DF) ; Delphi DCM3.5 sur certains 2.0 JTDm. Essence : surtout Magneti Marelli IAW, et Bosch ME/MED sur les turbos récents.",
+   "niveau": "verifiee",
+   "sources": [
+    "listes diagnostic Fiat et Autotuner"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un Marelli MJD",
+    "calculateur MJD 1.3 multijet",
+    "MJD 6F3"
+   ],
+   "r": "Le Marelli MJD est le calculateur diesel Magneti Marelli du 1.3 Multijet (Fiat, Alfa, Lancia, Opel 1.3 CDTI, Suzuki…). Générations : MJD 6F3 et 6JF, puis 8DF/8F3, puis 9DF (1.3 et 2.3 récents).",
+   "niveau": "verifiee",
+   "sources": [
+    "listes diagnostic Fiat"
+   ],
+   "cles": [
+    "mjd"
+   ]
+  },
+  {
+   "q": [
+    "quels calculateurs chez PSA",
+    "calculateur HDi",
+    "calculateur peugeot citroen diesel"
+   ],
+   "r": "Diesels PSA : Bosch EDC16C34 (1.6 HDi 90/110) puis EDC17C10 (1.6 HDi 90 récent) ; Siemens/Continental SID807 (1.6 HDi DV6C) et SID803/803A (2.0 HDi DW10C) ; Delphi DCM3.4 (2.0 HDi 136) et DCM3.5 (2.0 HDi 163/165). Le calculateur dépend de l'année et de la version : vérifie toujours l'étiquette ou l'identification.",
+   "niveau": "verifiee",
+   "sources": [
+    "listes calculateurs PSA"
+   ]
+  },
+  {
+   "q": [
+    "quels calculateurs chez Renault",
+    "calculateur dci",
+    "calculateur 1.5 dci"
+   ],
+   "r": "Diesels Renault/Dacia/Nissan : le 1.5 dCi a surtout des Delphi (DCM1.2, DCM3.4) et des Siemens/Continental SID (301, 305, 310) selon les années ; le 2.0 dCi des Bosch EDC16/EDC17. Essence TCe : Continental EMS3150 et Bosch.",
+   "niveau": "probable",
+   "sources": [
+    "listes calculateurs Renault"
+   ]
+  },
+  {
+   "q": [
+    "quels calculateurs chez VAG",
+    "calculateur VW Audi Seat Skoda"
+   ],
+   "r": "VAG diesel : Bosch EDC15 (VP et PD), EDC16 (PD et premiers CR), EDC17 (CR), puis MD1 ; Siemens/Continental PCR2.1 et SID sur certains 1.6/1.2 TDI. VAG essence : Bosch ME7 (1.8T, anciens), MED17 puis MG1 ; Continental Simos (TSI 1.2/1.4, 2.0 TFSI).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "quels calculateurs chez BMW",
+    "calculateur bmw diesel essence"
+   ],
+   "r": "BMW diesel : Bosch EDC16 puis EDC17 (N47, N57), puis MD1. BMW essence : Siemens MS4x (anciens 6 cylindres), Bosch MEV9/MEVD17 puis MG1.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "quels calculateurs chez Opel",
+    "calculateur cdti"
+   ],
+   "r": "Opel : Bosch EDC16C9 sur les 1.9 CDTI (base Fiat), EDC17 sur les 2.0 CDTI ; Marelli MJD sur le 1.3 CDTI ; Denso sur certains 1.7 CDTI (moteur Isuzu).",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "quels calculateurs chez Ford",
+    "calculateur tdci"
+   ],
+   "r": "Ford : Siemens/Continental SID (1.6 TDCi, moteur PSA), Delphi DCM (1.8 TDCi), Bosch EDC16/EDC17 (2.0 TDCi) ; essence EcoBoost : Bosch MED17 puis MG1.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un calculateur Delphi DCM",
+    "Delphi DCM3.4 DCM3.5"
+   ],
+   "r": "Les Delphi DCM sont des calculateurs diesel common rail : DCM3.4 (1.5 dCi, 2.0 HDi 136), DCM3.5 (2.0 HDi 163/165, 2.0 JTDm), DCM6/7 plus récents. Ils se lisent en OBD avec des outils récents.",
+   "niveau": "verifiee",
+   "sources": [
+    "Autotuner"
+   ],
+   "cles": [
+    "dcm"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un calculateur Siemens SID",
+    "SID803 SID807"
+   ],
+   "r": "Les Siemens/Continental SID sont des calculateurs diesel common rail : SID803/803A (2.0 HDi), SID807 (1.6 HDi DV6C), SID301 à 310 (1.5 dCi)… Ils utilisent en général des injecteurs piézo.",
+   "niveau": "verifiee",
+   "sources": [
+    "listes calculateurs PSA"
+   ],
+   "cles": [
+    "sid"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi MD1 MG1",
+    "calculateur MD1",
+    "calculateur MG1"
+   ],
+   "r": "MD1 (diesel) et MG1 (essence) sont les successeurs Bosch des EDC17 et MED17 (environ 2016 et après), sur processeurs Infineon Aurix. Ils sont beaucoup plus protégés (module de sécurité, démarrage sécurisé) : sur beaucoup de versions récentes, la lecture n'est possible qu'en bench, parfois après un déverrouillage fait par le fournisseur de l'outil.",
+   "niveau": "verifiee",
+   "sources": [
+    "Abrites, Autotuner"
+   ],
+   "cles": [
+    "md1"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi ME7",
+    "calculateur ME7"
+   ],
+   "r": "Le Bosch ME7 est un calculateur essence très répandu (années 1998–2006 : VAG 1.8T, Fiat, Alfa, Opel…). Bien documenté, il se reprogramme facilement.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "me7"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi MED17",
+    "calculateur MED17"
+   ],
+   "r": "Le Bosch MED17 est le calculateur essence à injection directe (TSI/TFSI, EcoBoost, THP…) sur processeur Infineon TriCore, contemporain de l'EDC17 diesel. Il est protégé contre la modification : la lecture demande souvent un outil récent (OBD, bench ou boot).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "med17"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi Simos",
+    "calculateur Simos"
+   ],
+   "r": "Simos est la famille de calculateurs essence Siemens/Continental utilisée par VAG (TSI 1.2/1.4, 2.0 TFSI…) : Simos 8 à 18 selon les générations.",
+   "niveau": "probable",
+   "sources": [
+    "Autotuner"
+   ],
+   "cles": [
+    "simos"
+   ]
+  },
+  {
+   "q": [
+    "comment connaître le calculateur d'une voiture",
+    "identifier un calculateur"
+   ],
+   "r": "Pour identifier un calculateur : lire l'étiquette (marque, référence Bosch 0281…, numéro constructeur), lire l'identification en diagnostic (numéro de pièce, logiciel), ou ouvrir le fichier : MapGab y cherche la famille (EDC16, MJD, SID…) et le numéro de logiciel.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le numéro 0281",
+    "référence bosch 0281"
+   ],
+   "r": "Chez Bosch, les références de calculateurs diesel commencent par 0281 (par exemple 0281015228) ; les calculateurs essence par 0261. Le numéro de logiciel (souvent 1037…) identifie la version de la carto.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "à-coups à l'accélération diesel",
+    "la voiture broute à l'accélération",
+    "ma voiture a des à-coups",
+    "à-coups en accélérant",
+    "des à-coups"
+   ],
+   "r": "Des à-coups en charge sur un diesel viennent souvent : d'un débitmètre ou d'un capteur de pression défaillant, d'une régulation turbo instable (N75, actionneur, géométrie variable encrassée), d'un injecteur qui fuit ou d'un filtre à gazole colmaté. Un log réel/consigne (turbo et rail) montre en général le coupable.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "trou à l'accélération",
+    "manque de reprise à bas régime",
+    "la voiture n'avance pas en bas"
+   ],
+   "r": "Un trou en bas régime sur un turbo diesel : géométrie variable grippée, fuite d'air sur le circuit de suralimentation, vanne EGR qui reste ouverte, débitmètre fatigué, ou carto qui limite la quantité en bas (limiteur de fumée).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "perte de puissance soudaine",
+    "la voiture passe en mode dégradé"
+   ],
+   "r": "Une perte de puissance soudaine avec voyant est souvent un mode dégradé : overboost ou underboost (P0234, P0299), pression rail anormale (P0087, P0088), FAP colmaté, capteur hors service. Lis les codes défaut et logue avant de changer des pièces.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "démarrage difficile à chaud diesel",
+    "démarre mal à chaud"
+   ],
+   "r": "Un diesel qui démarre mal à chaud : souvent des injecteurs qui fuient au retour (pression rail qui ne monte pas assez vite), un capteur de régime fatigué, ou une pompe haute pression usée.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "démarrage difficile à froid diesel",
+    "démarre mal à froid"
+   ],
+   "r": "Un diesel qui démarre mal à froid : bougies ou boîtier de préchauffage, capteur de température de liquide faux, injecteurs, prise d'air dans le circuit de gazole ou compression faible.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "sifflement turbo",
+    "le turbo siffle fort",
+    "le turbo siffle",
+    "mon turbo siffle"
+   ],
+   "r": "Un sifflement plus fort que d'habitude vient souvent d'une fuite d'air sur le circuit de suralimentation (durite, collier, échangeur) ; un hurlement métallique ou de la fumée bleue oriente vers un turbo abîmé (jeu d'axe).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "consommation d'huile turbo",
+    "fumée bleue turbo"
+   ],
+   "r": "Fumée bleue et consommation d'huile : joints de turbo usés, reniflard bouché (trop de pression dans le carter), ou retour d'huile du turbo obstrué. On vérifie le jeu de l'axe du turbo et le circuit de reniflard.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "ralenti instable diesel",
+    "le moteur tremble au ralenti"
+   ],
+   "r": "Un ralenti instable sur un diesel : injecteur qui débite mal (corrections de débit par cylindre élevées dans les données), prise d'air, vanne EGR qui ne ferme pas, ou bi-masse fatigué (vibrations).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "la voiture fume noir après reprog",
+    "fumée noire après stage 1"
+   ],
+   "r": "Fumée noire après une reprog : limiteur de fumée trop généreux, quantité augmentée sans assez d'air (turbo qui ne suit pas, fuite), ou débitmètre fatigué qui mesure moins d'air. Un log débit d'air et quantité injectée le montre ; on réduit le limiteur de fumée là où il fume.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "régénération FAP fréquente",
+    "le FAP se régénère tout le temps"
+   ],
+   "r": "Des régénérations trop fréquentes : trajets courts, capteur de pression différentielle faux, injecteur qui fuit, EGR qui encrasse, ou carto trop riche (fumée). Un FAP qui se charge vite indique souvent un problème moteur, pas un problème de FAP.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "voyant moteur après reprog",
+    "défaut après reprogrammation"
+   ],
+   "r": "Un défaut juste après une reprog vient souvent d'un dépassement de limite (overboost, écart de pression rail, limite de couple de la boîte), d'un checksum mal corrigé ou d'une valeur incohérente. Lis le code : il indique quelle limite a été franchie.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "embrayage qui patine en 4e 5e",
+    "patinage embrayage haut rapport"
+   ],
+   "r": "Un patinage qui apparaît en 4e ou 5e en pleine charge, surtout au pic de couple, montre que l'embrayage ne tient plus le couple. Solution : baisser le pic de couple (souvent vers 1800–2500 tr/min sur un diesel) ou passer à un embrayage renforcé.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "cliquetis après reprog essence",
+    "le moteur cogne après reprog"
+   ],
+   "r": "Du cliquetis après une reprog essence : avance trop forte, carburant de mauvaise qualité, air d'admission trop chaud ou bougies trop chaudes. Logue les corrections de cliquetis par cylindre ; il faut réduire l'avance là où elles apparaissent.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  }
+ ]
+}
