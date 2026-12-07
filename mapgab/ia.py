@@ -543,7 +543,7 @@ def resumer_echanges(log=print, historique=None):
 def _kb_pertinent(question, maxi=3200):
     """Sur le téléphone, chaque mot envoyé se paie en secondes : seules les 2 fiches de connaissances les plus
     proches de la question sont jointes (le lexique d'abord si la question contient de l'argot du métier)."""
-    mots = {m for m in re.findall(r"[a-zà-ÿ0-9]{4,}", question.lower())}
+    mots = {m for m in re.findall(r"[a-zà-ÿ0-9]{3,}", question.lower()) if len(m) > 3 or re.search(r"\d", m)}
     fiches = []
     for f in sorted(CONNAISSANCES.glob("*.md")):
         t = f.read_text(encoding="utf-8")
@@ -565,7 +565,7 @@ def _kb_pertinent(question, maxi=3200):
 def discuter_flux(historique, question, modele, contexte=""):
     """Réponse écrite au fur et à mesure (sans outils) : les premiers mots arrivent en quelques secondes.
     Puis, si la réponse affirme un calculateur ou un chiffre constructeur, elle est vérifiée sur Internet."""
-    niveau = "savoir" if MOTS_METIER.search(question) else "leger"
+    niveau = "savoir" if _metier(question) else "leger"
     # partie fixe d'abord (consignes + mémoire) : Ollama la garde prête d'une question à l'autre ; ce qui change
     # (connaissances choisies, fichier ouvert) vient après
     systeme = (_avec_memoire(LEGER) + ("\nConnaissances :\n" + _kb_pertinent(question) if niveau == "savoir" else "")
@@ -781,6 +781,11 @@ def regler_ollama(log=print):
         log(f"Assistant IA : réglage d'Ollama non appliqué ({e})")
 
 
+def _metier(question):
+    """Question du métier : mots de la cartographie, ou code de composant VAG (N75, G31, J519, V157…)."""
+    return bool(MOTS_METIER.search(question) or re.search(r"\b[JGNV]\d{2,3}\b", question))
+
+
 def _niveau(question, fichier):
     """Combien de contexte envoyer : sur le téléphone, la consigne complète et la quarantaine d'outils pèsent
     ~8 000 mots-jetons, soit plusieurs minutes de lecture avant la 1re réponse. On n'envoie que le nécessaire."""
@@ -788,7 +793,7 @@ def _niveau(question, fichier):
         return "complet"           # état ou écran des VM : outils de MapGab, même sans fichier ouvert
     if fichier and (MOTS_FICHIER.search(question) or MOTS_METIER.search(question)):
         return "complet"           # un fichier est ouvert et la question en parle : outils de MapGab
-    return "savoir" if MOTS_METIER.search(question) else "leger"
+    return "savoir" if _metier(question) else "leger"
 
 
 def prechauffer():

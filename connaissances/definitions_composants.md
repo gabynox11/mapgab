@@ -1,0 +1,20 @@
+# Définitions exactes des composants et termes (à utiliser telles quelles, ne pas réinventer)
+- N75 (VAG) : ÉLECTROVANNE de régulation de pression de suralimentation (pas un capteur). Pilotée par le calculateur en rapport cyclique (%), elle dose la dépression envoyée à l'actionneur de wastegate ou de géométrie variable (VNT). Cartes liées : consigne turbo, rapport cyclique N75 (PID / pilotage turbo).
+- Électrovanne de régulation turbo (Fiat/Alfa/Lancia JTD) : même rôle que la N75.
+- Wastegate : clapet qui dérive les gaz d'échappement autour de la turbine pour limiter la pression turbo.
+- VNT / VGT / géométrie variable : turbo à ailettes orientables ; le calculateur règle leur position pour régler la pression.
+- Capteur MAP (G31 chez VAG) : capteur de pression absolue dans le collecteur d'admission, APRÈS le turbo et l'échangeur ; il mesure la pression de suralimentation réelle.
+- Capteur de pression atmosphérique : souvent intégré au calculateur ; sert aux corrections d'altitude.
+- Débitmètre / MAF (G70 chez VAG) : mesure la masse d'air aspirée (mg/coup ou kg/h).
+- SVBL (EDC15/16 VAG) : Single Value Boost Limit, pression turbo maximale de sécurité ; au-delà, mode dégradé.
+- Overboost : dépassement de la consigne de pression (défaut si trop long) ; parfois overboost temporaire voulu par le constructeur.
+- IQ : quantité injectée (mg/coup). SOI : début d'injection (avance). Durée d'injection : temps d'ouverture de l'injecteur selon IQ et pression rail.
+- Limiteur de fumée : IQ maxi autorisé selon l'air mesuré (et lambda mini).
+- Limiteur de couple : couple maxi selon régime (et pression atmosphérique) ; demande conducteur : couple voulu selon pédale et régime.
+- Rail / common rail : pression du gazole. Capteur de pression rail (G247 VAG). Régulateur de pression : DRV (sur le rail ou la pompe) ; MPROP / IMV : doseur d'entrée de la pompe haute pression.
+- EGR (vanne EGR, N18 chez VAG) : recirculation des gaz d'échappement. Volets de turbulence / swirl (N239 VAG). FAP/DPF : filtre à particules.
+- EGT : température des gaz d'échappement (sonde avant turbo ou avant FAP).
+- Rapport cyclique (duty cycle, %) : manière de piloter une électrovanne (N75, EGR, swirl).
+- Codes VAG en J : calculateurs. J248 / J623 = calculateur moteur ; J519 = boîtier de bord (carrosserie, éclairage), PAS un calculateur moteur.
+- Codes VAG en G : capteurs ; en N : électrovannes ; en V : moteurs électriques (ex. V157 volets d'admission).
+- Si un terme n'est pas dans ces fiches et que tu n'es pas sûr : dis-le au lieu d'inventer.
