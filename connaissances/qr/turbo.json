@@ -1,0 +1,218 @@
+{
+ "theme": "turbo",
+ "entrees": [
+  {
+   "q": [
+    "c'est quoi la pression MAP",
+    "pression MAP c'est quoi",
+    "que mesure le capteur MAP"
+   ],
+   "r": "La pression MAP est la pression ABSOLUE mesurée dans l'admission, après le turbo et l'échangeur. C'est la pression de suralimentation réelle que le calculateur compare à la consigne. Elle part du vide : moteur arrêté, elle vaut la pression atmosphérique (environ 1000 mbar).",
+   "niveau": "verifiee",
+   "sources": [
+    "guides EDC15/EDC16 et HP Academy"
+   ]
+  },
+  {
+   "q": [
+    "les cartes turbo sont en absolu ou en relatif",
+    "consigne turbo absolue ou relative",
+    "mbar absolu turbo carte"
+   ],
+   "r": "Sur les Bosch EDC, la consigne et les limiteurs de turbo sont en mbar ABSOLUS. Exemple : une consigne de 2300 mbar correspond à environ 1,3 bar de boost relatif au niveau de la mer. Un manomètre de tableau de bord, lui, affiche du relatif.",
+   "niveau": "verifiee",
+   "sources": [
+    "guides EDC15/EDC16 et HP Academy"
+   ]
+  },
+  {
+   "q": [
+    "convertir pression absolue en relative",
+    "comment passer de l'absolu au relatif"
+   ],
+   "r": "Pression relative = pression absolue − pression atmosphérique. Au niveau de la mer (≈1013 mbar) : 2300 mbar abs ≈ 1,29 bar relatif. À 1000 m d'altitude (≈900 mbar) : 2300 mbar abs ≈ 1,4 bar relatif, donc le turbo doit travailler plus pour la même pression absolue.",
+   "niveau": "verifiee",
+   "sources": [
+    "physique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la carte consigne turbo",
+    "carte boost map",
+    "à quoi sert la carte de consigne turbo"
+   ],
+   "r": "La carte de consigne turbo donne la pression voulue (en mbar absolus) selon le régime et la quantité injectée (EDC15) ou le couple/la quantité (EDC16/EDC17). Le calculateur pilote ensuite la géométrie variable ou la wastegate pour l'atteindre.",
+   "niveau": "verifiee",
+   "sources": [
+    "guides EDC15/EDC16 et HP Academy"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le limiteur de pression turbo",
+    "boost limiter map",
+    "limiteur de consigne turbo"
+   ],
+   "r": "Le limiteur de pression turbo plafonne la consigne selon le régime et la pression atmosphérique. Il protège le turbo en altitude, où il doit tourner plus vite pour donner la même pression absolue. Si on relève la consigne sans relever ce limiteur, la nouvelle consigne est rabotée.",
+   "niveau": "verifiee",
+   "sources": [
+    "guides EDC15/EDC16 et HP Academy"
+   ]
+  },
+  {
+   "q": [
+    "SVBL réglage",
+    "où mettre le SVBL",
+    "comment régler le SVBL"
+   ],
+   "r": "Le SVBL doit rester au-dessus de la plus haute consigne possible, avec une marge pour le petit dépassement à la montée (souvent +150 à +200 mbar). S'il est trop bas, le moindre pic déclenche un mode dégradé ; trop haut, il ne protège plus le turbo.",
+   "niveau": "probable",
+   "sources": [
+    "guides EDC15/EDC16 et HP Academy"
+   ]
+  },
+  {
+   "q": [
+    "comment le calculateur régule le turbo",
+    "régulation turbo PID",
+    "comment marche la régulation de pression turbo"
+   ],
+   "r": "Le calculateur part d'une position de base (rapport cyclique de la N75 ou position des ailettes, selon régime et quantité), mesure la pression réelle, puis un régulateur PID corrige l'écart avec la consigne. Une position fixe avec plus de gazole donne plus de pression : la quantité injectée et la régulation turbo vont ensemble.",
+   "niveau": "verifiee",
+   "sources": [
+    "HP Academy"
+   ]
+  },
+  {
+   "q": [
+    "comment augmenter la consigne turbo",
+    "modifier la consigne turbo stage 1",
+    "comment régler la consigne du turbo",
+    "comment augmenter la consigne turbo pour un stage 1",
+    "comment monter la pression turbo"
+   ],
+   "r": "Méthode stage 1 diesel : 1) logue l'origine (réel, consigne, quantité, débit d'air) ; 2) augmente surtout la zone de couple, environ 1800–3000 tr/min, souvent de +100 à +250 mbar ; peu ou rien sous 1500 tr/min ; redescends en haut régime ; 3) relève le limiteur de consigne d'autant ; 4) place le SVBL au-dessus avec une marge ; 5) adapte la quantité et le limiteur de fumée ; 6) logue pour vérifier que le réel suit sans dépasser.",
+   "niveau": "probable",
+   "sources": [
+    "guides EDC15/EDC16 et HP Academy"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi baisser la pression turbo en haut régime",
+    "consigne turbo haut régime"
+   ],
+   "r": "En haut régime, le turbo arrive en bout de débit : pousser la pression fait surtout monter sa vitesse de rotation, la contre-pression et l'EGT, pour peu de gain. Les cartos d'origine font d'ailleurs redescendre la consigne avant le rupteur ; on garde cette forme.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi ne pas mettre de boost en bas régime",
+    "consigne turbo bas régime"
+   ],
+   "r": "Sous 1500 tr/min, il y a peu d'énergie à l'échappement : une consigne plus haute n'est pas atteinte, la régulation ferme les ailettes à fond, l'EGT et la fumée montent, et le turbo peut pomper. On relève peu ou pas cette zone.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "faut-il augmenter la quantité avec le boost",
+    "boost sans gazole"
+   ],
+   "r": "Oui : plus de pression = plus d'air, mais sans plus de gazole il n'y a presque pas de gain (le mélange est juste plus pauvre). Inversement, plus de gazole sans plus d'air = fumée noire et EGT élevée. Consigne turbo, limiteur de fumée et quantité se règlent ensemble.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "turbo pression réelle sous la consigne",
+    "underboost après reprog",
+    "ma pression turbo est sous la consigne",
+    "le turbo n'atteint pas la consigne",
+    "pression turbo trop basse"
+   ],
+   "r": "Si la pression réelle reste sous la consigne en charge : cherche une fuite (durites, échangeur), un actionneur ou une N75 défaillante, des ailettes grippées, ou une consigne trop haute pour le turbo. Défaut typique : P0299. Ne compense pas en forçant le pilotage sans avoir vérifié le matériel.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "turbo pression réelle au-dessus de la consigne",
+    "overboost après reprog",
+    "pic de pression turbo",
+    "ma pression turbo dépasse la consigne",
+    "pression turbo trop haute"
+   ],
+   "r": "Si la pression réelle dépasse la consigne : pilotage de base trop fermé pour la nouvelle quantité, ailettes collées fermées, ou régulation trop lente. Défaut typique : P0234 et mode dégradé. Réduire le pilotage de base dans la zone concernée ou adoucir la montée de consigne.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pression turbo qui oscille",
+    "boost qui fait des vagues"
+   ],
+   "r": "Une pression qui oscille autour de la consigne vient souvent d'un pilotage de base mal adapté à la nouvelle quantité, ou d'un régulateur PID trop vif. On corrige d'abord le pilotage de base pour que la position soit proche de la bonne ; on ne touche au PID qu'en dernier.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la pression atmosphérique dans le calculateur",
+    "capteur pression atmosphérique rôle"
+   ],
+   "r": "La pression atmosphérique (souvent mesurée dans le calculateur) corrige les limiteurs de couple et de turbo : en altitude, l'air est moins dense et le turbo doit tourner plus vite. Un capteur atmosphérique faux fausse la consigne et les limites.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "comment vérifier la consigne turbo en log",
+    "log turbo quoi regarder"
+   ],
+   "r": "En log pleine charge (3e ou 4e, de 1500 tr/min au rupteur) : la pression réelle doit suivre la consigne avec un petit retard à la montée, sans dépassement durable ni oscillation, sans défaut P0234 ou P0299. Regarde aussi le rapport cyclique N75 ou la position des ailettes : s'il est en butée, le turbo est à sa limite.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le rapport cyclique N75 dans le log",
+    "duty cycle turbo log"
+   ],
+   "r": "Le rapport cyclique (%) envoyé à la N75 ou à l'actionneur montre l'effort de la régulation. S'il reste en butée en pleine charge alors que la consigne n'est pas atteinte, le turbo (ou le circuit d'air) est à sa limite : inutile d'augmenter la consigne.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "combien de boost max sur un turbo d'origine diesel",
+    "pression turbo maxi conseillée"
+   ],
+   "r": "Il n'y a pas de chiffre universel : la limite dépend du turbo (taille, géométrie variable) et de l'altitude. Sur beaucoup de petits diesels de série, on reste en général entre environ 2300 et 2600 mbar absolus en pointe ; au-delà, le turbo sort de sa zone de rendement. Le log (rapport cyclique, EGT) dit si on est à la limite.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  }
+ ]
+}

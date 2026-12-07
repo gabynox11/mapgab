@@ -540,18 +540,22 @@ def resumer_echanges(log=print, historique=None):
         log(f"Mémoire de l'IA : {n} point(s) retenu(s) de vos derniers échanges")
 
 
-def _kb_pertinent(question, maxi=3200):
+def _kb_pertinent(question, maxi=4200):
     """Sur le téléphone, chaque mot envoyé se paie en secondes : seules les 2 fiches de connaissances les plus
     proches de la question sont jointes (le lexique d'abord si la question contient de l'argot du métier)."""
     mots = {m for m in re.findall(r"[a-zà-ÿ0-9]{3,}", question.lower()) if len(m) > 3 or re.search(r"\d", m)}
     fiches = []
+    ql = question.lower()
     for f in sorted(CONNAISSANCES.glob("*.md")):
         t = f.read_text(encoding="utf-8")
-        score = sum(1 for m in mots if m in t.lower())
-        fiches.append((score, f.stem, t))
-    fiches.sort(key=lambda x: -x[0])
+        tl = t.lower()
+        score = sum(1 for m in mots if m in tl)
+        score += 3 * sum(1 for p in re.split(r"[_\W]+", f.stem.lower()) if len(p) > 3 and p in ql)   # fiche du sujet
+        frequence = sum(tl.count(m) for m in mots)                    # départage : la fiche qui en parle le plus
+        fiches.append((score, frequence, f.stem, t))
+    fiches.sort(key=lambda x: (-x[0], -x[1]))
     out, reste = "", maxi
-    for score, nom, t in fiches[:2]:
+    for score, _, nom, t in fiches[:2]:
         if score == 0 and out:
             break
         bout = t[:min(len(t), reste)]
