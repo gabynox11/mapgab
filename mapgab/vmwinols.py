@@ -792,7 +792,7 @@ def _nettoyer_demarrage(e, log, delai=40):
             log("VM WinOLS : « Restart Later » (redémarrage de Windows refusé)")
             calme = 0
             continue
-        if e.cherche(r"not registered|hasn.t been updated|re-registered"):
+        if e.cherche(r"not registered|been updated|re.?registered|Search now for updates"):
             _fermer_bandeau(e, log)
             calme = 0
             continue
@@ -804,7 +804,7 @@ def _fermer_bandeau(e, log):
     droite du bandeau, visible seulement au survol). Jamais « Search now for updates » (pas d'Internet dans la VM)."""
     for _ in range(2):
         e.lire()
-        l = e.cherche(r"not registered|hasn.t been updated|re-registered")
+        l = e.cherche(r"not registered|been updated|re.?registered") or e.cherche(r"Search now for updates")
         if not l or e.img is None:
             return False
         img = e.img.convert("L")
@@ -816,7 +816,7 @@ def _fermer_bandeau(e, log):
                 haut = y + 1
                 break
         # bande bleue foncée juste au-dessus du bandeau : sa croix est tout à droite (vu sur la VM de l'utilisateur)
-        bande = next((y for y in range(int(l["y"]) - 4, max(0, int(l["y"]) - 70), -1)
+        bande = next((y for y in range(int(l["y"]) - 4, max(0, int(l["y"]) - 110), -1)
                       if img.getpixel((img.width - 30, y)) < 90), None)
         if bande is not None:
             e.v.bouger(img.width - 9, bande)
@@ -824,7 +824,7 @@ def _fermer_bandeau(e, log):
             e.v.clic(img.width - 9, bande)
             time.sleep(1)
             e.lire()
-            if not e.cherche(r"not registered|hasn.t been updated|re-registered"):
+            if not e.cherche(r"not registered|been updated|re.?registered|Search now for updates"):
                 log("VM WinOLS : bandeau de mise à jour refermé (aucune recherche lancée)")
                 return True
         e.v.bouger(x - 6, haut + 9)                      # survol : la croix apparaît
@@ -840,7 +840,7 @@ def _fermer_bandeau(e, log):
         e.v.clic(cx, cy)
         time.sleep(1)
         e.lire()
-        if not e.cherche(r"not registered|hasn.t been updated|re-registered"):
+        if not e.cherche(r"not registered|been updated|re.?registered|Search now for updates"):
             log("VM WinOLS : bandeau de mise à jour refermé (aucune recherche lancée)")
             return True
     return False
