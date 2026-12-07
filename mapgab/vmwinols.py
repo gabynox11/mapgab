@@ -778,6 +778,27 @@ def _saisir(e, texte, y_champ, motif):
     return score_max >= 0.6
 
 
+def _nettoyer_demarrage(e, log, delai=40):
+    """Juste après l'ouverture de WinOLS, avant tout : la fenêtre Windows « You must restart your computer » arrive
+    quelques secondes plus tard (→ « Restart Later ») et le bandeau de mise à jour s'affiche (→ sa croix).
+    On attend que les deux soient réglés et que l'écran reste calme deux lectures de suite."""
+    fin, calme = time.time() + delai, 0
+    while time.time() < fin and calme < 2:
+        time.sleep(2.5)
+        e.lire()
+        b = e.cherche(r"^\W*(Restart Later|Red[ée]marrer plus tard|Sp[äa]ter neu starten)\W*$")
+        if b:
+            e.clic_texte(b, dx=10)
+            log("VM WinOLS : « Restart Later » (redémarrage de Windows refusé)")
+            calme = 0
+            continue
+        if e.cherche(r"not registered|hasn.t been updated|re-registered"):
+            _fermer_bandeau(e, log)
+            calme = 0
+            continue
+        calme += 1
+
+
 def _fermer_bandeau(e, log):
     """Bandeau « WinOLS hasn't been updated… / Search now for updates » au démarrage : fermé par sa croix (en haut à
     droite du bandeau, visible seulement au survol). Jamais « Search now for updates » (pas d'Internet dans la VM)."""
@@ -1353,7 +1374,7 @@ def piloter(chemin, log=print, ind=None):
         _fermer_messages(e)
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
-        _fermer_bandeau(e, log)
+        _nettoyer_demarrage(e, log)
         if not _importer_projet(e, invite + r"\import_winols\carto.bin", log, ind, chemin_vm):
             _importer(e, invite + r"\import_winols", log, ind)      # ancienne méthode, en secours
         _fermer_bandeau(e, log)
