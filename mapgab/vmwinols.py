@@ -1043,10 +1043,52 @@ def _parcourir_dossier(e, y_champ, log):
 ASSISTANT = r"Import.?Wizard|Import assistant|Assistant d.import|Importassistent"
 
 
+def _signe_moins(e, l):
+    """Centre du petit carré [–] de l'arbre, à gauche de l'icône de la ligne l (cherché aux pixels)."""
+    if e.img is None:
+        return None
+    im = e.img.convert("RGB")
+    y0, xt = int(l["y"]), int(l["x"])
+    gris = lambda px: 270 <= sum(px) <= 600 and max(px) - min(px) < 40
+    pix = lambda x, y: 0 <= x < im.width and 0 <= y < im.height and gris(im.getpixel((x, y)))
+    cols = [x for x in range(max(0, xt - 90), xt + 20)
+            if sum(1 for y in range(y0 - 7, y0 + 8) if pix(x, y)) >= 7]
+    for a in cols:                                      # deux bords verticaux espacés de 7 à 14 px…
+        for b in (c for c in cols if 7 <= c - a <= 14):
+            ys = [y for y in range(y0 - 8, y0 + 9) if sum(1 for x in range(a, b + 1) if pix(x, y)) >= b - a - 1]
+            if len(ys) >= 2 and 7 <= ys[-1] - ys[0] <= 14:  # …et deux bords horizontaux : le carré [–]
+                return (a + b) // 2, (ys[0] + ys[-1]) // 2
+    return None
+
+
+def _replier_disque_c(e, log):
+    """Replie « Local Disk (C:) » (clic sur son [–]) pour que « Shared Folders » remonte sous « Computer »."""
+    e.lire()
+    ld = e.cherche(r"Local Disk|Disque local|Lokaler Datentr")
+    if not ld:
+        return False
+    pos = _signe_moins(e, ld)
+    if pos:
+        e.v.clic(*pos)
+        how = "[–] cliqué"
+    else:                                               # secours : sélection puis flèche gauche (replie le nœud)
+        e.clic_texte(ld, dx=10)
+        time.sleep(0.4)
+        e.v.touche("left")
+        how = "sélection + flèche gauche"
+    time.sleep(1.2)
+    e.lire()
+    log(f"VM WinOLS : « Local Disk (C:) » replié ({how})")
+    return True
+
+
 def _choisir_par_clics(e, dossiers, log):
     """Page « Select file(s) » : comme à la main — arbre « Shared Folders (\\\\vmware-host) (Z:) », puis double-clic
     sur chaque dossier dans la liste de droite, puis clic sur carto.bin. Aucune frappe au clavier."""
     sf = e.cherche(r"Shared Folders")
+    if not sf:
+        _replier_disque_c(e, log)                       # comme à la main : [–] de « Local Disk (C:) »
+        sf = e.cherche(r"Shared Folders")
     arbre = e.cherche(r"^\W*(Desktop|Computer|Users|Libraries)\W*$")
     for _ in range(6):                                  # « Shared Folders » plus bas dans l'arbre : on fait défiler
         if sf or not arbre:
@@ -1119,14 +1161,23 @@ def _importer_projet(e, fichier_invite, log, ind=None, dossiers_vm=None):
         return False
     # « Auto-confirm » coché : l'assistant saute ses pages (dont « Properties », la fiche) → on le décoche
     ac = e.cherche(r"Auto.?confirm|Auto.?best[äa]tig|Confirmation auto")
-    if ac and ind and e.img is not None:
+    if ac and e.img is not None:
         x, y0 = int(ac["x"]) - 17, int(ac["y"])
-        im = e.img.convert("RGB").crop((x - 6, y0 - 6, x + 6, y0 + 6))
-        if sum(1 for px in im.getdata() if sum(px) < 200) >= 6:       # coche noire dans la case
+        coche = lambda: sum(1 for px in e.img.convert("RGB").crop((x - 6, y0 - 6, x + 6, y0 + 6)).getdata()
+                            if sum(px) < 200) >= 6     # coche noire dans la case
+        for _ in range(3):
+            if not coche():
+                break
             e.v.clic(x, y0)
-            time.sleep(0.5)
-            log("VM WinOLS : « Auto-confirm » décoché pour passer par la fiche du projet")
-        e.lire()
+            time.sleep(0.8)
+            e.lire()
+            ac2 = e.cherche(r"Auto.?confirm|Auto.?best[äa]tig|Confirmation auto")
+            if ac2:
+                x, y0 = int(ac2["x"]) - 17, int(ac2["y"])
+        if coche():
+            log("VM WinOLS : « Auto-confirm » toujours coché (vérifié sur l'image)")
+        else:
+            log("VM WinOLS : « Auto-confirm » décoché (vérifié sur l'image)")
     # page « Select file(s) » : d'abord comme à la main, par clics (aucune frappe)
     par_clics = bool(dossiers_vm) and _choisir_par_clics(e, dossiers_vm, log)
     typ = e.cherche(r"Tuning files|Files of type|All files|Tous les fichiers|Alle Dateien")
@@ -1144,7 +1195,7 @@ def _importer_projet(e, fichier_invite, log, ind=None, dossiers_vm=None):
         e.v.touche("esc")
         return False
     time.sleep(0.3)
-    if not par_clics and not _saisir(e, fichier_invite, y, r"import.?winols\W{0,2}carto|carto\.bin"):
+    if not par_clics and not _saisir(e, fichier_invite, y, r"import.?winols\W{0,2}carto|cartos\W{0,2}carto|carto\.bin"):
         log("VM WinOLS : chemin du fichier non accepté dans l'assistant d'import")
         e.v.touche("esc")
         return False
@@ -1405,8 +1456,12 @@ def piloter(chemin, log=print, ind=None):
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
         _nettoyer_demarrage(e, log)
-        if not _importer_projet(e, invite + r"\import_winols\carto.bin", log, ind, chemin_vm):
-            _importer(e, invite + r"\import_winols", log, ind)      # ancienne méthode, en secours
+        if not vb and chemin_vm[0] != "MapGab":
+            fic = r"\\vmware-host\Shared Folders" + "\\" + "\\".join(chemin_vm) + r"\carto.bin"
+        else:
+            fic = invite + r"\import_winols\carto.bin"
+        if not _importer_projet(e, fic, log, ind, chemin_vm):
+            _importer(e, fic.rsplit("\\", 1)[0], log, ind)          # ancienne méthode, en secours
         _fermer_bandeau(e, log)
         liste, attendu = _lire_liste(e, log)
         if not liste:
