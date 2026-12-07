@@ -1,0 +1,279 @@
+{
+ "theme": "cartes_logs",
+ "entrees": [
+  {
+   "q": [
+    "différence EDC15 et EDC16 stratégie",
+    "EDC15 quantité EDC16 couple",
+    "EDC16 basé sur le couple",
+    "différence entre EDC15 et EDC16",
+    "EDC15 ou EDC16 différence"
+   ],
+   "r": "Différence clé : l'EDC15 (et avant) pilote directement en quantité injectée (mg/coup), alors que l'EDC16 et l'EDC17 raisonnent en couple (Nm) : la pédale demande un couple, les limiteurs plafonnent le couple, puis une carte convertit le couple en quantité. En stage 1 sur EDC16/17, il faut donc toucher à la fois les cartes de couple et la conversion couple → quantité.",
+   "niveau": "verifiee",
+   "sources": [
+    "HP Academy (identification des cartes Bosch EDC)"
+   ]
+  },
+  {
+   "q": [
+    "cartes principales EDC15",
+    "quelles cartes modifier sur EDC15",
+    "maps EDC15"
+   ],
+   "r": "Sur une EDC15 (ex. TDI PD), les cartes principales sont : côté carburant, demande conducteur, limiteur de couple (en quantité), limiteur de fumée, durée d'injection, EGR ; côté turbo, consigne turbo, carte N75 (rapport cyclique), limiteur de pression turbo et SVBL.",
+   "niveau": "verifiee",
+   "sources": [
+    "guides EDC15"
+   ],
+   "cles": [
+    "edc15"
+   ]
+  },
+  {
+   "q": [
+    "cartes principales EDC16",
+    "quelles cartes modifier sur EDC16",
+    "maps EDC16"
+   ],
+   "r": "Sur une EDC16, les cartes principales sont : demande conducteur (en couple), limiteur de couple (selon régime et pression atmosphérique), conversion couple → quantité, limiteur de fumée, durée d'injection, début d'injection (SOI), consigne et limiteur de pression turbo, SVBL, pression rail (common rail), EGR. Il y a souvent plusieurs cartes en parallèle (selon la température, le rapport engagé, le mode).",
+   "niveau": "verifiee",
+   "sources": [
+    "HP Academy (identification des cartes Bosch EDC)",
+    "guides EDC16"
+   ],
+   "cles": [
+    "edc16"
+   ]
+  },
+  {
+   "q": [
+    "cartes principales EDC17",
+    "quelles cartes modifier sur EDC17",
+    "maps EDC17"
+   ],
+   "r": "Sur une EDC17, on retrouve la même logique que l'EDC16 (demande conducteur, limiteur de couple, couple → quantité, fumée, durée, SOI, turbo, rail), avec plus de cartes de protection et de limitation, des cartes de masse d'air pour l'EGR et des cartes liées au FAP.",
+   "niveau": "verifiee",
+   "sources": [
+    "HP Academy (identification des cartes Bosch EDC)",
+    "guides EDC17"
+   ],
+   "cles": [
+    "edc17"
+   ]
+  },
+  {
+   "q": [
+    "nom du limiteur de couple EDC16",
+    "CoEng_trqLimAP",
+    "EngPrt_trqLim"
+   ],
+   "r": "Dans les noms Bosch, le limiteur de couple s'appelle CoEng_trqLimAP_MAP sur l'EDC16 et EngPrt_trqLim sur l'EDC17. Ce sont des tableaux de 4 × 24 : régime en X, pression atmosphérique en Y, couple en sortie.",
+   "niveau": "verifiee",
+   "sources": [
+    "HP Academy (identification des cartes Bosch EDC)"
+   ]
+  },
+  {
+   "q": [
+    "nom de la demande conducteur Bosch",
+    "AccPed_trqEng"
+   ],
+   "r": "Dans les noms Bosch EDC16/EDC17, la demande conducteur s'appelle AccPed_trqEng… (couple voulu selon la pédale et le régime). Il y en a souvent plusieurs, regroupées les unes à la suite des autres.",
+   "niveau": "probable",
+   "sources": [
+    "guides EDC16/EDC17"
+   ]
+  },
+  {
+   "q": [
+    "comment reconnaître un axe de régime",
+    "repérer une carte dans le fichier",
+    "comment trouver une carte en hexa",
+    "comment trouver une carte en hexadécimal",
+    "comment repérer une carte"
+   ],
+   "r": "Pour repérer une carte : chercher un axe de régime (valeurs croissantes, par exemple 750, 1000, 1250… 4500 tr/min, parfois avec un facteur), précédé du nombre de points de l'axe ; puis le second axe et le bloc de valeurs. Dans WinOLS, la vue 2D fait apparaître les cartes comme des « vagues » régulières. Une carte connue (même taille, mêmes axes) dans un fichier voisin aide beaucoup.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi plusieurs cartes identiques",
+    "cartes en parallèle",
+    "cartes jumelles"
+   ],
+   "r": "Les calculateurs ont souvent plusieurs copies d'une même carte : une par rapport engagé, par mode (normal, sport, régénération du FAP), par température, ou une copie de secours. Il faut les modifier de façon cohérente, sinon le gain n'apparaît que dans certains cas.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un limiteur par rapport",
+    "limiteur de couple par vitesse"
+   ],
+   "r": "Certains calculateurs limitent le couple selon le rapport engagé (1re, 2e, marche arrière…) pour protéger la boîte et la motricité. Sur l'EDC16C9 (Opel), ce sont de petites courbes à la suite l'une de l'autre, une par rapport.",
+   "niveau": "probable",
+   "sources": [
+    "guide EDC16C9"
+   ]
+  },
+  {
+   "q": [
+    "quelles cartes sur un Marelli MJD",
+    "cartes 1.3 multijet"
+   ],
+   "r": "Sur un Marelli MJD (1.3 Multijet), on retrouve les mêmes fonctions qu'un Bosch : demande conducteur, limiteurs de couple et de fumée, pression rail, consigne turbo, avance. Les noms et la disposition diffèrent : les définitions (driver ECM, map pack) sont précieuses.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "mjd"
+   ]
+  },
+  {
+   "q": [
+    "quelles cartes sur un Siemens SID",
+    "cartes SID807 SID803"
+   ],
+   "r": "Sur les Siemens/Continental SID, la logique est aussi en couple : limiteurs de couple, conversion couple → quantité, pression rail, consigne turbo, avance. Les fichiers sont différents des Bosch (autre processeur, autre organisation), d'où l'intérêt d'un fichier de définition.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "sid"
+   ]
+  },
+  {
+   "q": [
+    "carte EGR comment elle marche",
+    "carte EGR edc16 edc17"
+   ],
+   "r": "La carte EGR donne une masse d'air visée selon le régime et la quantité injectée : le calculateur ouvre la vanne EGR tant que le débitmètre mesure plus d'air que cette consigne. Sur l'EDC17, la sortie est souvent exprimée en pourcentage de masse d'air.",
+   "niveau": "probable",
+   "sources": [
+    "guides EDC16/EDC17"
+   ]
+  },
+  {
+   "q": [
+    "valeurs normales au ralenti diesel",
+    "log ralenti diesel valeurs"
+   ],
+   "r": "Ordres de grandeur au ralenti, moteur chaud, sur un diesel common rail : régime 750–900 tr/min, pression turbo proche de la pression atmosphérique (environ 1000 mbar absolus), pression rail souvent 250–350 bar, liquide de refroidissement 85–95 °C, tension 13,8–14,5 V. Les valeurs exactes dépendent du moteur : compare surtout le réel avec la consigne.",
+   "niveau": "probable",
+   "sources": [
+    "Snap-on (EDC16) et données atelier"
+   ]
+  },
+  {
+   "q": [
+    "corrections injecteurs normales",
+    "correction débit injecteur",
+    "injecteur correction mm3"
+   ],
+   "r": "Les corrections de débit par injecteur (équilibrage au ralenti) restent en général dans quelques mm³/coup autour de zéro (par exemple entre −2 et +2). Une valeur qui sort nettement du lot, ou qui atteint la limite, désigne un injecteur fatigué ou une compression faible sur ce cylindre.",
+   "niveau": "probable",
+   "sources": [
+    "Snap-on (EDC16)"
+   ]
+  },
+  {
+   "q": [
+    "écart pression rail réel consigne normal",
+    "pression rail réelle et consigne"
+   ],
+   "r": "En fonctionnement normal, la pression rail réelle suit la consigne de près (quelques dizaines de bar d'écart au plus en régime stable). Un écart qui se creuse en pleine charge (réel sous la consigne) indique une pompe, un filtre ou un régulateur à bout, ou une consigne trop haute.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "écart pression turbo réel consigne",
+    "boost réel consigne log"
+   ],
+   "r": "En pleine charge, la pression turbo réelle doit suivre la consigne avec un petit retard à la montée, sans dépassement durable. Réel nettement sous la consigne = fuite ou turbo/actionneur ; réel au-dessus = régulation qui ne suit pas (overboost, risque de mode dégradé).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "débit d'air normal",
+    "valeur débitmètre normale",
+    "débitmètre log valeur"
+   ],
+   "r": "Le débit d'air dépend du moteur, du régime et de l'EGR. Au ralenti, il est faible ; en pleine charge, il doit monter franchement avec le régime. Le mieux : comparer le débit mesuré avec la consigne de débit d'air (ou avec un moteur identique). Un débit nettement inférieur à la consigne en pleine charge oriente vers un débitmètre fatigué ou une fuite.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "température d'admission normale",
+    "IAT normale"
+   ],
+   "r": "La température d'air d'admission après l'échangeur doit rester proche de la température extérieure à faible charge, et ne monter que de quelques dizaines de degrés en pleine charge prolongée. Une valeur très haute indique un échangeur peu efficace ou encrassé.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "température liquide de refroidissement normale",
+    "température moteur normale"
+   ],
+   "r": "Moteur chaud, la température du liquide de refroidissement se stabilise en général entre 85 et 95 °C (jusqu'à environ 105 °C sur certains moteurs à régulation pilotée). Une valeur qui reste basse en roulant oriente vers un thermostat bloqué ouvert ou un capteur faux.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "tension batterie normale",
+    "tension de charge normale"
+   ],
+   "r": "Moteur arrêté, une batterie en bon état affiche environ 12,4 à 12,7 V ; moteur tournant, la charge se situe en général entre 13,8 et 14,5 V (plus variable sur les alternateurs pilotés). Une tension faible peut fausser les capteurs et provoquer des défauts.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "comment faire un bon log pleine charge",
+    "faire un log correct",
+    "comment faire un bon log",
+    "comment bien loguer"
+   ],
+   "r": "Pour un log exploitable : moteur chaud, route sûre et légale (ou banc), 3e ou 4e rapport, pied à fond de bas régime (vers 1500 tr/min) jusqu'au rupteur, en une seule traite. Enregistrer au moins : régime, pédale, pression turbo réelle/consigne, pression rail réelle/consigne, quantité injectée, débit d'air, et si possible l'EGT.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi logger en 3e ou 4e",
+    "quel rapport pour un log"
+   ],
+   "r": "En 3e ou 4e, la montée en régime est assez lente pour que le turbo et la pression rail se stabilisent et que l'enregistreur capte assez de points. En 1re ou 2e, c'est trop rapide (et l'antipatinage ou les limiteurs par rapport faussent le résultat).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  }
+ ]
+}
