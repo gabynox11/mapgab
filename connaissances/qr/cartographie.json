@@ -1,0 +1,379 @@
+{
+ "theme": "cartographie",
+ "entrees": [
+  {
+   "q": [
+    "c'est quoi un stage 1",
+    "stage 1 c'est quoi"
+   ],
+   "r": "Un stage 1 est une reprogrammation sans changer de pièces : on ajuste les cartes (couple, gazole, turbo, limiteurs) dans les marges du moteur d'origine. Gain typique sur un diesel turbo : +15 à +30 % de puissance, selon le moteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un stage 2",
+    "stage 2 c'est quoi"
+   ],
+   "r": "Un stage 2 est une reprogrammation accompagnée de pièces qui améliorent le passage de l'air et des gaz (échappement, intercooler, admission…). La carto est adaptée à ces pièces.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un stage 3",
+    "stage 3 c'est quoi"
+   ],
+   "r": "Un stage 3 implique des pièces plus lourdes : turbo plus gros, injecteurs, pompe, voire embrayage renforcé. La carto est refaite autour de ce nouveau matériel.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un stage 1+",
+    "stage 1++",
+    "stage 1 plus"
+   ],
+   "r": "« Stage 1+ » ou « 1++ » désigne un stage 1 plus poussé, souvent avec quelques petites pièces (filtre, intercooler, durites) ou en allant plus près des limites du matériel d'origine. Ce n'est pas une norme : chaque préparateur l'utilise à sa façon.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la demande conducteur",
+    "driver's wish",
+    "carte demande conducteur"
+   ],
+   "r": "La demande conducteur (driver's wish) traduit la position de la pédale et le régime en couple (ou en quantité) demandé. Elle règle la réactivité de la pédale, pas la puissance maxi : celle-ci est plafonnée par les limiteurs.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le limiteur de couple",
+    "torque limiter"
+   ],
+   "r": "Le limiteur de couple plafonne le couple selon le régime (et souvent la pression atmosphérique). C'est une des cartes principales à relever en stage 1, en restant sous la limite de l'embrayage et de la boîte.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le limiteur de fumée",
+    "smoke limiter",
+    "smoke map"
+   ],
+   "r": "Le limiteur de fumée plafonne le gazole injecté selon la masse d'air (ou la pression) mesurée, pour ne pas fumer noir. On l'augmente avec prudence en stage 1, en surveillant la fumée et l'EGT.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la conversion couple en quantité",
+    "torque to IQ",
+    "couple vers IQ"
+   ],
+   "r": "La carte « couple → quantité » convertit le couple demandé (Nm) en gazole à injecter (mg/coup) selon le régime. Si on relève le couple sans adapter cette carte, le surplus de couple ne donne pas plus de gazole.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la durée d'injection",
+    "injection duration",
+    "durée injection"
+   ],
+   "r": "La carte de durée d'injection donne le temps d'ouverture de l'injecteur (en degrés ou en µs) selon la quantité voulue et la pression du rail. Elle doit couvrir les nouvelles quantités du stage, sinon le gazole demandé n'est pas injecté.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi l'avance à l'injection",
+    "c'est quoi le SOI",
+    "start of injection"
+   ],
+   "r": "Le SOI (début d'injection) est l'avance : le moment de l'injection principale avant le point mort haut. Plus d'avance donne plus de rendement mais plus de bruit et de pression dans le cylindre ; trop de retard fait monter l'EGT.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la consigne turbo",
+    "boost target",
+    "carte consigne de pression"
+   ],
+   "r": "La consigne turbo est la pression de suralimentation visée selon le régime et la quantité injectée. Le calculateur règle la wastegate ou la géométrie variable pour l'atteindre.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le SVBL",
+    "single value boost limit"
+   ],
+   "r": "Le SVBL (EDC15/16, surtout VAG) est une valeur unique de pression turbo maximale : au-delà, le calculateur passe en mode dégradé. On ne l'augmente qu'en restant dans ce que le turbo supporte.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la pression rail",
+    "carte pression rail"
+   ],
+   "r": "La carte de pression rail donne la pression de gazole visée selon le régime et la quantité. Plus de pression améliore la pulvérisation et permet d'injecter plus vite, mais fatigue la pompe et les injecteurs : on reste sous les limites du système.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un checksum",
+    "c'est quoi le CS",
+    "pourquoi corriger le checksum"
+   ],
+   "r": "Le checksum est une somme de contrôle calculée sur des zones du fichier. Le calculateur la vérifie au démarrage : si elle ne correspond pas après une modification, il peut refuser de démarrer. Il faut donc la corriger après chaque modification (avec l'outil adapté).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un fichier ori",
+    "c'est quoi l'ori"
+   ],
+   "r": "L'« ori » est le fichier d'origine lu dans le calculateur, avant toute modification. Il faut toujours le garder intact : c'est la référence pour comparer et pour revenir en arrière.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un damos",
+    "c'est quoi un A2L",
+    "c'est quoi un fichier de définition"
+   ],
+   "r": "Un DAMOS ou A2L est la description du logiciel du calculateur : noms, adresses, axes et unités de chaque carte. Un XDF ou un map pack (KP) jouent le même rôle dans d'autres logiciels.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un mappack",
+    "c'est quoi un KP WinOLS"
+   ],
+   "r": "Un map pack (fichier .kp de WinOLS) contient les définitions des cartes d'un fichier (adresse, taille, axes, facteur, nom) pour l'ouvrir directement avec ses cartes repérées.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un axe dans une carte",
+    "axes d'une carte"
+   ],
+   "r": "Une carte 3D a deux axes (souvent régime en X et quantité, pédale ou pression en Y) ; chaque case donne la valeur pour ce couple d'axes. Une carte 2D (courbe) n'a qu'un axe. Les axes sont stockés à côté des valeurs, en général juste avant.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un facteur de conversion",
+    "facteur d'une carte"
+   ],
+   "r": "Le facteur convertit les valeurs brutes du fichier (souvent des nombres entiers sur 16 bits) en unités réelles : par exemple brut × 0,01 = mg/coup. Il vient du DAMOS ou de la définition de la carte.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "little endian big endian",
+    "c'est quoi le format hi-lo lo-hi"
+   ],
+   "r": "Les valeurs sur 16 bits peuvent être stockées octet de poids fort en premier (« Hi-Lo », big endian) ou l'inverse (« Lo-Hi », little endian). En général : EDC15/EDC16 (processeurs Motorola/Freescale) en Hi-Lo, EDC17 (Infineon TriCore) en Lo-Hi. Un mauvais choix donne des valeurs incohérentes, d'où l'intérêt de vérifier sur une carte connue.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi EDC15",
+    "EDC15"
+   ],
+   "r": "EDC15 est une génération de calculateurs diesel Bosch (fin des années 1990 – début 2000), pour pompes rotatives (VP), injecteurs-pompes (PD) et les premiers common rail. Lecture souvent en OBD ou en boot, fichier de 512 Ko en général.",
+   "niveau": "probable",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ],
+   "cles": [
+    "edc15"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi EDC16",
+    "EDC16"
+   ],
+   "r": "EDC16 est une génération de calculateurs diesel Bosch (environ 2003–2009), sur processeur Motorola/Freescale MPC5xx, très répandue (VAG, Fiat/Alfa/Lancia, PSA, BMW…). Fichier courant : 1 ou 2 Mo. Exemple : EDC16C39 sur les 1.9 JTD 16V de Fiat/Alfa.",
+   "niveau": "probable",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ],
+   "cles": [
+    "edc16"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi EDC17",
+    "EDC17"
+   ],
+   "r": "EDC17 est la génération suivante de calculateurs diesel Bosch (depuis 2008 environ), sur processeur Infineon TriCore. Fichiers plus gros (2 à 4 Mo et plus), protections plus fortes : la lecture demande souvent un outil récent (OBD, bench ou boot).",
+   "niveau": "probable",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ],
+   "cles": [
+    "edc17"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le PCR2.1",
+    "Siemens PCR2.1"
+   ],
+   "r": "Le PCR2.1 est un calculateur diesel Siemens/Continental, utilisé par exemple sur les 1.6 TDI common rail de VAG (Golf 6, Polo 5…).",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "pcr"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un mode dégradé",
+    "mode limp",
+    "mode sécurité"
+   ],
+   "r": "Le mode dégradé (limp mode) est une protection : le calculateur limite fortement la puissance après un défaut (overboost, pression rail anormale, capteur HS, surchauffe). Il faut lire les codes défaut pour savoir quelle limite a été dépassée.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi l'overboost",
+    "overboost défaut"
+   ],
+   "r": "L'overboost est un dépassement de la consigne de pression turbo. Un overboost trop long ou trop fort déclenche un défaut (P0234) et un mode dégradé. Certaines cartos d'origine prévoient aussi un overboost temporaire voulu.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi l'underboost",
+    "manque de pression turbo"
+   ],
+   "r": "L'underboost est une pression turbo inférieure à la consigne. Causes courantes : fuite de durite, N75 ou actionneur défaillant, géométrie variable grippée, consigne trop haute pour le turbo. Défaut typique : P0299.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "comment savoir si une carto est sûre",
+    "comment vérifier une reprog"
+   ],
+   "r": "On vérifie une reprog avec des logs pleine charge : pression turbo réelle par rapport à la consigne, pression rail réelle par rapport à la consigne, EGT, fumée, couple calculé et absence de défauts. La carto doit aussi rester dans les limites mécaniques (embrayage, bi-masse, boîte).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "quels logs faire après un stage 1",
+    "quoi logger après une reprog"
+   ],
+   "r": "Après un stage 1 diesel, on logue en pleine charge, en 3e ou 4e, de 1500 tr/min jusqu'au rupteur : régime, pression turbo réelle et consigne, pression rail réelle et consigne, quantité injectée, débit d'air (MAF), avance, et si possible l'EGT. On vérifie l'écart réel/consigne et l'absence de défauts.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi ça fume noir",
+    "fumée noire diesel"
+   ],
+   "r": "La fumée noire vient d'un excès de gazole par rapport à l'air : limiteur de fumée trop haut, turbo qui ne suit pas (fuite, N75), débitmètre fatigué, EGR qui reste ouverte, ou injecteurs abîmés.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi ça fume blanc",
+    "fumée blanche diesel"
+   ],
+   "r": "La fumée blanche vient de gazole mal brûlé (à froid, préchauffage défaillant, injecteur qui fuit) ou de liquide de refroidissement qui brûle (joint de culasse). Une odeur sucrée oriente vers le liquide de refroidissement.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi ça fume bleu",
+    "fumée bleue"
+   ],
+   "r": "La fumée bleue vient d'huile brûlée : turbo qui laisse passer de l'huile, segments ou guides de soupapes usés, ou trop d'huile dans le moteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  }
+ ]
+}

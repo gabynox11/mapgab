@@ -1,0 +1,422 @@
+{
+ "theme": "composants",
+ "entrees": [
+  {
+   "q": [
+    "c'est quoi la N75",
+    "à quoi sert la N75",
+    "N75 rôle",
+    "électrovanne N75"
+   ],
+   "r": "La N75 (VAG) est l'électrovanne de régulation de pression de suralimentation. Ce n'est pas un capteur : le calculateur la pilote en rapport cyclique (%) et elle dose la dépression envoyée à l'actionneur de wastegate ou de géométrie variable (VNT). Côté carto, elle est liée à la consigne turbo et aux cartes de pilotage turbo (rapport cyclique, PID).",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "n75"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G31",
+    "capteur G31",
+    "G31 VAG"
+   ],
+   "r": "Le G31 (VAG) est le capteur de pression de suralimentation : il mesure la pression réelle dans le circuit d'air après le turbo et l'échangeur. Il est souvent combiné avec le capteur de température d'air G42. S'il tombe en panne, la pression turbo est régulée de façon dégradée et le moteur perd de la puissance.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g31"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G71",
+    "capteur G71"
+   ],
+   "r": "Le G71 (VAG) est le capteur de pression du collecteur d'admission (MAP), surtout sur les moteurs essence, après le papillon. Il est souvent combiné avec le capteur de température d'air G42.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g71"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G42",
+    "capteur G42"
+   ],
+   "r": "Le G42 (VAG) est le capteur de température de l'air d'admission. Il est souvent intégré au capteur de pression (G31 ou G71).",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g42"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G70",
+    "capteur G70",
+    "débitmètre VAG"
+   ],
+   "r": "Le G70 (VAG) est le débitmètre d'air massique (MAF) : il mesure la masse d'air aspirée par le moteur. Un débitmètre fatigué sous-évalue l'air, ce qui fait baisser le limiteur de fumée et donc la puissance.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g70"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G28",
+    "capteur G28"
+   ],
+   "r": "Le G28 (VAG) est le capteur de régime moteur (sur le volant moteur ou la cible du vilebrequin). Sans lui, le moteur ne démarre pas ou cale.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g28"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G40",
+    "capteur G40"
+   ],
+   "r": "Le G40 (VAG) est le capteur à effet Hall de position d'arbre à cames (phase). Il permet au calculateur de savoir quel cylindre est en compression.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g40"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G62",
+    "capteur G62"
+   ],
+   "r": "Le G62 (VAG) est le capteur de température du liquide de refroidissement.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g62"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G79",
+    "capteur G79"
+   ],
+   "r": "Le G79 (VAG) est le capteur de position de la pédale d'accélérateur (doublé du G185 pour la sécurité).",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g79"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le G247",
+    "capteur G247"
+   ],
+   "r": "Le G247 (VAG) est le capteur de pression de carburant dans le rail (common rail).",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "g247"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la N18",
+    "vanne N18"
+   ],
+   "r": "La N18 (VAG) est la vanne de recirculation des gaz d'échappement (EGR).",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "n18"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la N239",
+    "électrovanne N239"
+   ],
+   "r": "La N239 (VAG, surtout TDI pompe-injecteur) est l'électrovanne qui commande le volet du collecteur d'admission. Ce volet se ferme environ 3 secondes à l'arrêt du moteur pour éviter les secousses.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "n239"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le V157",
+    "moteur V157",
+    "P2015 V157"
+   ],
+   "r": "Le V157 (VAG) est le moteur du volet de collecteur d'admission. Sur les 2.0 TDI common rail, il pilote les volets de turbulence (swirl) ; une panne donne souvent le code P2015.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "v157"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le J623",
+    "J623",
+    "J248"
+   ],
+   "r": "Chez VAG, les codes en J désignent des calculateurs. J623 est le calculateur moteur (modèles récents), J248 le calculateur d'injection directe diesel (anciens TDI).",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le J519",
+    "J519 VAG"
+   ],
+   "r": "Le J519 (VAG) est le boîtier électronique de bord (réseau de bord : éclairage, confort, consommateurs). Ce n'est PAS un calculateur moteur et il n'a rien à voir avec la cartographie moteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ],
+   "cles": [
+    "j519"
+   ]
+  },
+  {
+   "q": [
+    "que veulent dire les lettres G N J V chez VAG",
+    "codes composants VAG",
+    "nomenclature VAG"
+   ],
+   "r": "Dans les schémas VAG : G = capteur (sender), N = électrovanne, J = calculateur ou relais, V = moteur électrique (actionneur), F = contacteur, Q = bougie de préchauffage.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi une wastegate",
+    "à quoi sert la wastegate"
+   ],
+   "r": "La wastegate est un clapet qui laisse une partie des gaz d'échappement contourner la turbine du turbo. En l'ouvrant, on limite la vitesse du turbo et donc la pression de suralimentation.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un turbo à géométrie variable",
+    "c'est quoi un VNT",
+    "c'est quoi un VGT"
+   ],
+   "r": "Un turbo à géométrie variable (VNT/VGT) a des ailettes orientables autour de la turbine. Fermées, elles accélèrent les gaz et donnent du boost tôt ; ouvertes, elles limitent la pression à haut régime. Le calculateur règle leur position (souvent via une électrovanne ou un actionneur électrique).",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un débitmètre",
+    "à quoi sert le débitmètre",
+    "c'est quoi un MAF"
+   ],
+   "r": "Le débitmètre (MAF) mesure la masse d'air aspirée. Le calculateur s'en sert pour doser l'EGR et pour limiter le gazole injecté (limiteur de fumée).",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un capteur MAP",
+    "capteur de pression d'admission"
+   ],
+   "r": "Le capteur MAP mesure la pression absolue dans l'admission (après le turbo et l'échangeur sur un turbo). Sur un diesel, c'est lui qui donne la pression de suralimentation réelle comparée à la consigne.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi l'EGR",
+    "à quoi sert la vanne EGR"
+   ],
+   "r": "L'EGR (recirculation des gaz d'échappement) renvoie une partie des gaz d'échappement vers l'admission pour baisser la température de combustion et les NOx. Une vanne EGR encrassée ou bloquée ouverte fait fumer et perdre de la puissance.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le FAP",
+    "c'est quoi un DPF",
+    "filtre à particules"
+   ],
+   "r": "Le FAP (DPF) est le filtre à particules dans l'échappement. Il retient les suies, puis les brûle lors de régénérations. Un FAP colmaté fait monter la contre-pression et provoque un mode dégradé.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi l'AdBlue",
+    "c'est quoi le SCR"
+   ],
+   "r": "L'AdBlue est une solution d'urée injectée dans l'échappement en amont d'un catalyseur SCR pour réduire les NOx.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un intercooler",
+    "à quoi sert l'échangeur"
+   ],
+   "r": "L'intercooler (échangeur air/air) refroidit l'air comprimé par le turbo. Un air plus froid est plus dense : plus d'oxygène, moins de risque de cliquetis (essence) et des EGT plus basses.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le common rail",
+    "injection common rail"
+   ],
+   "r": "Le common rail est une injection diesel où une pompe haute pression remplit une rampe commune (le rail) à pression élevée et réglable. Le calculateur commande chaque injecteur électriquement : quantité, avance et injections multiples (pilote, principale, post).",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un injecteur pompe",
+    "c'est quoi le PD",
+    "pompe injecteur TDI"
+   ],
+   "r": "L'injecteur-pompe (PD, Pumpe-Düse chez VAG) produit sa propre haute pression grâce à un came de l'arbre à cames. Chaque cylindre a son injecteur-pompe commandé par une électrovanne.",
+   "niveau": "verifiee",
+   "sources": [
+    "manuels d'atelier VAG"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le DRV",
+    "c'est quoi le MPROP",
+    "régulateur pression rail"
+   ],
+   "r": "Sur un common rail Bosch, le DRV est la vanne de régulation de pression (sur le rail ou la pompe) qui relâche du carburant pour baisser la pression. Le MPROP (doseur, IMV) règle la quantité de gazole admise dans la pompe haute pression. Beaucoup de systèmes utilisent l'un, l'autre ou les deux.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi une bougie de préchauffage",
+    "à quoi servent les bougies de préchauffage"
+   ],
+   "r": "Les bougies de préchauffage chauffent la chambre de combustion d'un diesel pour faciliter le démarrage à froid et réduire la fumée blanche juste après le démarrage.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi une sonde lambda",
+    "à quoi sert la sonde lambda"
+   ],
+   "r": "La sonde lambda mesure l'oxygène dans les gaz d'échappement pour connaître la richesse du mélange. Sur un diesel récent, une sonde large bande sert aussi à affiner l'EGR et l'injection.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi une sonde EGT",
+    "c'est quoi l'EGT"
+   ],
+   "r": "L'EGT est la température des gaz d'échappement, mesurée par une sonde avant le turbo ou avant le FAP. Trop d'EGT abîme la turbine, les soupapes et les pistons : c'est une limite majeure en reprogrammation.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un volant bi-masse",
+    "volant moteur bimasse"
+   ],
+   "r": "Le volant bi-masse est un volant moteur en deux parties reliées par des ressorts : il filtre les à-coups du moteur. Il a un couple maximal admissible ; trop de couple en reprogrammation l'use ou le casse.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le swirl",
+    "volets de turbulence"
+   ],
+   "r": "Les volets de turbulence (swirl) modifient l'entrée d'air dans le cylindre pour faire tourbillonner l'air à bas régime (meilleure combustion, moins de polluants). Ils s'ouvrent à haut régime.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un papillon diesel",
+    "à quoi sert le papillon sur un diesel"
+   ],
+   "r": "Sur un diesel, le papillon sert surtout à couper l'air à l'arrêt (anti-secousse), à aider l'EGR (créer une dépression) et pendant les régénérations du FAP. Il ne règle pas la charge comme sur un moteur essence.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Bosch (systèmes diesel)"
+   ]
+  }
+ ]
+}

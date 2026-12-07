@@ -2913,6 +2913,13 @@ def chat_flux(c: Chat):
         ia.retenir(c.message[r.end():])
         S.log("Mémoire de l'IA : noté", "ia")
         return StreamingResponse(iter(["C'est noté, je m'en souviendrai."]), media_type="text/plain; charset=utf-8")
+    from . import qr
+    e = qr.reponse_directe(c.message)
+    if e:                                                       # question déjà connue : réponse vérifiée immédiate
+        S.log("IA : réponse immédiate (base de réponses vérifiées)", "ia")
+        rep = e["r"] + "\n\n" + qr.badge(e)
+        ia.noter_echange(c.message, rep)
+        return StreamingResponse(iter([rep]), media_type="text/plain; charset=utf-8")
     m = ia.modele_adapte(c.message, niveau) if ia.sur_telephone() else ia.MODELE
     S.log(f"IA : {m} pour cette question (réponse en direct" + ("" if ia.sur_telephone() else ", PC") + ")", "ia")
 

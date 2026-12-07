@@ -1,0 +1,403 @@
+{
+ "theme": "diagnostic",
+ "entrees": [
+  {
+   "q": [
+    "c'est quoi le code P0234",
+    "code défaut P0234",
+    "que veut dire P0234"
+   ],
+   "r": "P0234 : surpression de suralimentation (overboost). Causes fréquentes : consigne turbo trop haute pour le matériel, N75 ou actionneur collé, géométrie variable bloquée fermée. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0234"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0299",
+    "code défaut P0299",
+    "que veut dire P0299"
+   ],
+   "r": "P0299 : pression de suralimentation insuffisante (underboost). Causes fréquentes : fuite de durite ou d'échangeur, N75, actionneur ou géométrie variable grippée, turbo fatigué, consigne trop haute. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0299"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0087",
+    "code défaut P0087",
+    "que veut dire P0087"
+   ],
+   "r": "P0087 : pression de carburant dans le rail trop basse. Causes fréquentes : filtre à gazole colmaté, pompe de gavage, pompe haute pression fatiguée, régulateur (DRV/MPROP), demande de quantité trop forte. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0087"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0088",
+    "code défaut P0088",
+    "que veut dire P0088"
+   ],
+   "r": "P0088 : pression de carburant dans le rail trop haute. Causes fréquentes : régulateur de pression (DRV/MPROP) défaillant ou consigne de pression rail trop haute. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0088"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0101",
+    "code défaut P0101",
+    "que veut dire P0101"
+   ],
+   "r": "P0101 : débitmètre d'air hors plage / plausibilité. Causes fréquentes : débitmètre encrassé ou fatigué, prise d'air après le débitmètre, EGR qui fuit. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0101"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0100",
+    "code défaut P0100",
+    "que veut dire P0100"
+   ],
+   "r": "P0100 : circuit du débitmètre d'air. Causes fréquentes : câblage ou débitmètre défaillant. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0100"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0401",
+    "code défaut P0401",
+    "que veut dire P0401"
+   ],
+   "r": "P0401 : débit EGR insuffisant. Causes fréquentes : vanne EGR encrassée ou bloquée fermée, conduits EGR bouchés. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0401"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0400",
+    "code défaut P0400",
+    "que veut dire P0400"
+   ],
+   "r": "P0400 : débit de recirculation des gaz (EGR) anormal. Causes fréquentes : vanne EGR, son pilotage ou ses conduits. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0400"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P2002",
+    "code défaut P2002",
+    "que veut dire P2002"
+   ],
+   "r": "P2002 : efficacité du filtre à particules sous le seuil. Causes fréquentes : FAP endommagé ou capteur de pression différentielle défaillant. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p2002"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P2463",
+    "code défaut P2463",
+    "que veut dire P2463"
+   ],
+   "r": "P2463 : accumulation de suies dans le filtre à particules. Causes fréquentes : FAP colmaté : trajets trop courts, régénérations interrompues, capteur de pression différentielle. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p2463"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0380",
+    "code défaut P0380",
+    "que veut dire P0380"
+   ],
+   "r": "P0380 : circuit des bougies de préchauffage. Causes fréquentes : bougie, relais ou boîtier de préchauffage défaillant. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0380"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0670",
+    "code défaut P0670",
+    "que veut dire P0670"
+   ],
+   "r": "P0670 : circuit du module de préchauffage. Causes fréquentes : boîtier ou relais de préchauffage, câblage. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0670"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0335",
+    "code défaut P0335",
+    "que veut dire P0335"
+   ],
+   "r": "P0335 : capteur de position de vilebrequin (régime). Causes fréquentes : capteur de régime, cible ou câblage. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0335"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0340",
+    "code défaut P0340",
+    "que veut dire P0340"
+   ],
+   "r": "P0340 : capteur de position d'arbre à cames. Causes fréquentes : capteur de phase, calage de distribution ou câblage. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0340"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0016",
+    "code défaut P0016",
+    "que veut dire P0016"
+   ],
+   "r": "P0016 : corrélation vilebrequin / arbre à cames. Causes fréquentes : distribution décalée ou chaîne/courroie détendue, capteurs. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0016"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0300",
+    "code défaut P0300",
+    "que veut dire P0300"
+   ],
+   "r": "P0300 : ratés d'allumage aléatoires. Causes fréquentes : allumage, injection, compression ; sur diesel, souvent injecteur ou compression. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0300"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0420",
+    "code défaut P0420",
+    "que veut dire P0420"
+   ],
+   "r": "P0420 : efficacité du catalyseur sous le seuil. Causes fréquentes : catalyseur usé, sonde lambda aval. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0420"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P2015",
+    "code défaut P2015",
+    "que veut dire P2015"
+   ],
+   "r": "P2015 : position du volet du collecteur d'admission (rangée 1). Causes fréquentes : volets de turbulence ou leur moteur (V157 chez VAG) grippés ou cassés. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p2015"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0045",
+    "code défaut P0045",
+    "que veut dire P0045"
+   ],
+   "r": "P0045 : circuit de commande du régulateur de pression de suralimentation. Causes fréquentes : électrovanne de régulation turbo (N75) ou actionneur électrique, câblage. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0045"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0113",
+    "code défaut P0113",
+    "que veut dire P0113"
+   ],
+   "r": "P0113 : température d'air d'admission : signal haut. Causes fréquentes : capteur de température d'air ou câblage coupé. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0113"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0117",
+    "code défaut P0117",
+    "que veut dire P0117"
+   ],
+   "r": "P0117 : température moteur : signal bas. Causes fréquentes : capteur de température de liquide ou câblage. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0117"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0118",
+    "code défaut P0118",
+    "que veut dire P0118"
+   ],
+   "r": "P0118 : température moteur : signal haut. Causes fréquentes : capteur de température de liquide ou câblage coupé. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0118"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0500",
+    "code défaut P0500",
+    "que veut dire P0500"
+   ],
+   "r": "P0500 : capteur de vitesse du véhicule. Causes fréquentes : capteur ABS ou de vitesse, câblage. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0500"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0606",
+    "code défaut P0606",
+    "que veut dire P0606"
+   ],
+   "r": "P0606 : processeur du calculateur défaillant. Causes fréquentes : calculateur défectueux ou mal reprogrammé, alimentation. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0606"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0560",
+    "code défaut P0560",
+    "que veut dire P0560"
+   ],
+   "r": "P0560 : tension d'alimentation du système. Causes fréquentes : batterie, alternateur ou masses. Lis aussi les données en direct (réel par rapport à la consigne) avant de remplacer une pièce.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0560"
+   ]
+  },
+  {
+   "q": [
+    "comment lire un code défaut OBD",
+    "structure des codes OBD",
+    "que veut dire P0 P1 P2"
+   ],
+   "r": "Un code OBD a 5 caractères : la lettre (P moteur et boîte, B carrosserie, C châssis, U réseau), puis 0 ou 2 pour un code normalisé, 1 ou 3 pour un code propre au constructeur, puis le système et le numéro du défaut. Exemple : P0299 = moteur, code normalisé, pression de suralimentation trop basse.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ]
+  },
+  {
+   "q": [
+    "différence défaut présent et mémorisé",
+    "défaut intermittent"
+   ],
+   "r": "Un défaut présent (actif) existe en ce moment ; un défaut mémorisé (intermittent) est apparu puis disparu. Un défaut qui revient après effacement indique une cause réelle à chercher.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  }
+ ]
+}

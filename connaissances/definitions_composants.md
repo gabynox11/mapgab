@@ -12,7 +12,8 @@
 - Limiteur de fumée : IQ maxi autorisé selon l'air mesuré (et lambda mini).
 - Limiteur de couple : couple maxi selon régime (et pression atmosphérique) ; demande conducteur : couple voulu selon pédale et régime.
 - Rail / common rail : pression du gazole. Capteur de pression rail (G247 VAG). Régulateur de pression : DRV (sur le rail ou la pompe) ; MPROP / IMV : doseur d'entrée de la pompe haute pression.
-- EGR (vanne EGR, N18 chez VAG) : recirculation des gaz d'échappement. Volets de turbulence / swirl (N239 VAG). FAP/DPF : filtre à particules.
+- EGR (vanne EGR, N18 chez VAG) : recirculation des gaz d'échappement. FAP/DPF : filtre à particules.
+- N239 (VAG, TDI PD/pompe) : électrovanne qui commande le volet du collecteur d'admission (fermé ~3 s à l'arrêt du moteur pour éviter les secousses). V157 : moteur du volet de collecteur d'admission (sur 2.0 TDI common rail : volets de turbulence / swirl, défaut typique P2015).
 - EGT : température des gaz d'échappement (sonde avant turbo ou avant FAP).
 - Rapport cyclique (duty cycle, %) : manière de piloter une électrovanne (N75, EGR, swirl).
 - Codes VAG en J : calculateurs. J248 / J623 = calculateur moteur ; J519 = boîtier de bord (carrosserie, éclairage), PAS un calculateur moteur.

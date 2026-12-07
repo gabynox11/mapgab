@@ -1,0 +1,228 @@
+{
+ "theme": "mecanique",
+ "entrees": [
+  {
+   "q": [
+    "comment calculer la puissance avec le couple",
+    "formule puissance couple",
+    "relation couple puissance"
+   ],
+   "r": "Puissance (kW) = couple (Nm) × régime (tr/min) ÷ 9549. Pour avoir des chevaux, multiplie les kW par 1,36. Exemple : 300 Nm à 4000 tr/min = 125,7 kW, soit environ 171 ch.",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)"
+   ]
+  },
+  {
+   "q": [
+    "combien de chevaux dans un kW",
+    "conversion kW en ch",
+    "kw en chevaux"
+   ],
+   "r": "1 kW = 1,36 ch (cheval-vapeur DIN) ; 1 ch = 0,7355 kW.",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)"
+   ]
+  },
+  {
+   "q": [
+    "conversion bar en psi",
+    "combien de psi dans un bar"
+   ],
+   "r": "1 bar = 14,5 psi = 100 kPa = 1000 mbar.",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)"
+   ]
+  },
+  {
+   "q": [
+    "différence pression absolue et relative",
+    "boost absolu ou relatif"
+   ],
+   "r": "La pression absolue part du vide ; la pression relative part de la pression atmosphérique (environ 1013 mbar au niveau de la mer). Un boost de 1,2 bar relatif correspond à environ 2,2 bar absolus. Les calculateurs travaillent souvent en absolu (mbar), les manomètres en relatif.",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le couple moteur",
+    "différence couple et puissance"
+   ],
+   "r": "Le couple est la force de rotation du moteur (Nm) : c'est ce qui pousse dans les reprises. La puissance est le couple multiplié par le régime : c'est ce qui donne la vitesse et les accélérations à haut régime.",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le stoechiométrique",
+    "rapport air carburant idéal",
+    "AFR essence"
+   ],
+   "r": "Le rapport stœchiométrique est le mélange où tout le carburant brûle avec tout l'oxygène : environ 14,7 kg d'air pour 1 kg d'essence (lambda = 1) et environ 14,5 pour le gazole. Un diesel fonctionne toujours en excès d'air (lambda > 1).",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi lambda",
+    "lambda 1 veut dire quoi"
+   ],
+   "r": "Lambda est le rapport entre l'air réellement présent et l'air nécessaire pour brûler tout le carburant. Lambda = 1 : mélange idéal ; < 1 : riche ; > 1 : pauvre. En pleine charge, un diesel reste en général au-dessus d'environ 1,1–1,2 pour ne pas fumer noir.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le cliquetis",
+    "pourquoi un moteur cliquette"
+   ],
+   "r": "Le cliquetis (détonation) est une combustion anormale et brutale du mélange sur un moteur essence, souvent à forte charge : avance trop forte, carburant d'indice trop faible, air trop chaud. Il peut percer un piston ; le capteur de cliquetis fait reculer l'avance.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi l'indice d'octane",
+    "SP95 ou SP98"
+   ],
+   "r": "L'indice d'octane mesure la résistance de l'essence au cliquetis. Le SP98 résiste mieux que le SP95 : un moteur essence poussé (turbo, avance) en profite. Il n'apporte rien à un moteur prévu et réglé pour du 95.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi l'indice de cétane",
+    "gazole cétane"
+   ],
+   "r": "L'indice de cétane mesure la facilité d'auto-inflammation du gazole. Plus il est élevé, plus le démarrage et la combustion sont francs (moins de bruit et de fumée à froid).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la cylindrée",
+    "comment calculer la cylindrée"
+   ],
+   "r": "Cylindrée = surface du piston × course × nombre de cylindres. Exemple : alésage 82 mm, course 90,4 mm, 4 cylindres ≈ 1910 cm³ (le 1.9 JTD).",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le taux de compression"
+   ],
+   "r": "Le taux de compression est le rapport entre le volume du cylindre piston en bas et piston en haut. Un diesel tourne autour de 16 à 18:1, un essence atmosphérique autour de 10 à 12:1, un essence turbo un peu moins.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi l'embrayage patine après une reprog",
+    "embrayage qui patine"
+   ],
+   "r": "L'embrayage patine quand le couple dépasse ce qu'il peut transmettre (embrayage d'origine prévu avec peu de marge, ou usé). Solutions : baisser le couple dans les bas régimes (pic de couple), lisser la montée en couple, ou passer à un embrayage renforcé.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "chevaux roue chevaux moteur",
+    "pertes de transmission banc"
+   ],
+   "r": "Un banc à rouleaux mesure la puissance aux roues ; la puissance moteur est recalculée en ajoutant les pertes de transmission (souvent 10 à 20 %, selon le banc et la transmission). Les chiffres ne se comparent que sur le même banc, dans les mêmes conditions.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le régime de couple maxi",
+    "pourquoi le couple baisse à haut régime"
+   ],
+   "r": "Le couple maxi d'un diesel turbo arrive tôt (souvent 1750–2500 tr/min), puis baisse à haut régime car le remplissage, le temps d'injection et les limites du turbo diminuent. La puissance maxi arrive plus haut, là où couple × régime est le plus élevé.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "que faire avant une reprogrammation",
+    "vérifications avant reprog"
+   ],
+   "r": "Avant une reprog : lire et sauvegarder l'ori, lire les codes défaut, faire un log de référence (turbo, rail, débitmètre), vérifier l'état du véhicule (embrayage, fuites d'air, injecteurs, entretien). On ne reprogramme pas un moteur malade.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi lire en OBD",
+    "c'est quoi lire en boot",
+    "différence OBD bench boot"
+   ],
+   "r": "OBD : lecture et écriture par la prise diagnostic, sans démonter. Bench : calculateur démonté, branché sur ses connecteurs. Boot : calculateur ouvert, accès direct au processeur. Plus on va du premier au dernier, plus c'est complet, mais plus c'est délicat.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi WinOLS",
+    "à quoi sert WinOLS"
+   ],
+   "r": "WinOLS (EVC) est un logiciel d'édition de fichiers calculateur : il affiche le fichier en hexadécimal, 2D et 3D, trouve les cartes potentielles, gère les map packs et les checksums (avec les modules adaptés).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi ECM Titanium",
+    "à quoi sert ECM Titanium"
+   ],
+   "r": "ECM Titanium (Alientech) est un logiciel d'édition de cartos qui s'appuie sur des « drivers » : pour un calculateur et un logiciel donnés, il nomme directement les cartes principales et corrige le checksum.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un log",
+    "c'est quoi un datalog"
+   ],
+   "r": "Un log est un enregistrement des mesures du moteur pendant que tu roules : régime, pressions, quantités, températures… C'est le seul moyen de vérifier qu'une carto fait réellement ce qui est prévu.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  }
+ ]
+}

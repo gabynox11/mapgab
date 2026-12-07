@@ -569,7 +569,7 @@ def discuter_flux(historique, question, modele, contexte=""):
     # partie fixe d'abord (consignes + mémoire) : Ollama la garde prête d'une question à l'autre ; ce qui change
     # (connaissances choisies, fichier ouvert) vient après
     systeme = (_avec_memoire(LEGER) + ("\nConnaissances :\n" + _kb_pertinent(question) if niveau == "savoir" else "")
-               + (f"\n{contexte}" if contexte else ""))
+               + (f"\n{contexte}" if contexte else "") + _exemples_qr(question))
     rep = ""
     msgs = [{"role": "system", "content": systeme}]
     msgs += [{"role": m.get("role"), "content": str(m.get("content", ""))} for m in historique[-8:]]
@@ -781,6 +781,15 @@ def regler_ollama(log=print):
         log(f"Assistant IA : réglage d'Ollama non appliqué ({e})")
 
 
+def _exemples_qr(question):
+    """Réponses vérifiées de la base MapGab les plus proches de la question (exemples sûrs pour l'IA)."""
+    try:
+        from . import qr
+        return qr.exemples(question)
+    except Exception:  # noqa
+        return ""
+
+
 def _metier(question):
     """Question du métier : mots de la cartographie, ou code de composant VAG (N75, G31, J519, V157…)."""
     return bool(MOTS_METIER.search(question) or re.search(r"\b[JGNV]\d{2,3}\b", question))
@@ -830,7 +839,7 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
         systeme = SYSTEME.format(kb=_kb())
     fixe = _avec_memoire(systeme)
     msgs = [{"role": "system", "content": fixe + ("\nConnaissances :\n" + _kb_pertinent(question)
-                                                  if niveau == "savoir" else "")}]
+                                                  if niveau == "savoir" else "") + _exemples_qr(question)}]
     msgs += [{"role": m.get("role"), "content": str(m.get("content", ""))} for m in historique[-12:]]
     msgs.append({"role": "user", "content": question})
     for _ in range(14):
