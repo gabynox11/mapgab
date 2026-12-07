@@ -137,10 +137,7 @@ def reponse_directe(question, seuil=0.62):
 
 
 def badge(e):
-    src = ", ".join(e.get("sources", [])[:2])
-    if e.get("niveau") == "verifiee":
-        return "✅ Réponse vérifiée (base MapGab" + (f" — {src}" if src else "") + ")"
-    return "🟡 Réponse probable (base MapGab, une seule source" + (f" : {src}" if src else "") + ")"
+    return "✅ Vérifié" if e.get("niveau") == "verifiee" else "🟡 Probable (à approfondir)"
 
 
 def exemples(question, n=3, seuil=0.25):
