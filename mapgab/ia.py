@@ -91,6 +91,7 @@ def preparer(log=print, tache=None):
     if serveur_ia(forcer=True) != LOCAL:
         log(f"Assistant IA : IA du téléphone trouvée ({OLLAMA}), modèle {modele_telephone()} — chargement en mémoire…")
         __import__("threading").Thread(target=prechauffer, daemon=True).start()
+    regler_ollama(log)
     reg = _reglage()
     mat = materiel()
     cible = next((m for m in CATALOGUE if m["nom"] == reg.get("force")), None) or choisir_modele(mat)
@@ -132,6 +133,7 @@ def preparer(log=print, tache=None):
                 log(f"Ancien modèle {m['nom']} supprimé ({m['taille_go']} Go libérés)")
             except requests.RequestException:
                 pass
+    __import__("threading").Thread(target=prechauffer, daemon=True).start()   # 1re question sans attente de chargement
     log(f"Assistant IA : modèle {MODELE} actif" if not sur_telephone() else
         f"Assistant IA : téléphone utilisé ({modele_telephone()}) ; {MODELE} reste en secours sur le PC")
 
@@ -519,7 +521,7 @@ def resumer_echanges(log=print, historique=None):
         m = modele_telephone() if sur_telephone() else MODELE
         r = requests.post(f"{OLLAMA}/api/chat", json={"model": m, "messages": [{"role": "user", "content": consigne}],
                                                        "stream": False, "keep_alive": "60m",
-                                                       "options": {"num_ctx": 4096, "temperature": 0.1},
+                                                       "options": {**_cpu(), "num_ctx": 4096, "temperature": 0.1},
                                                        **({"think": False} if m.startswith("qwen3") else {})},
                           timeout=600)
         out = r.json()["message"]["content"]
@@ -564,8 +566,10 @@ def discuter_flux(historique, question, modele, contexte=""):
     """Réponse écrite au fur et à mesure (sans outils) : les premiers mots arrivent en quelques secondes.
     Puis, si la réponse affirme un calculateur ou un chiffre constructeur, elle est vérifiée sur Internet."""
     niveau = "savoir" if MOTS_METIER.search(question) else "leger"
-    systeme = _avec_memoire(LEGER + ("\nConnaissances :\n" + _kb_pertinent(question) if niveau == "savoir" else "")
-                            + (f"\n{contexte}" if contexte else ""))
+    # partie fixe d'abord (consignes + mémoire) : Ollama la garde prête d'une question à l'autre ; ce qui change
+    # (connaissances choisies, fichier ouvert) vient après
+    systeme = (_avec_memoire(LEGER) + ("\nConnaissances :\n" + _kb_pertinent(question) if niveau == "savoir" else "")
+               + (f"\n{contexte}" if contexte else ""))
     rep = ""
     msgs = [{"role": "system", "content": systeme}]
     msgs += [{"role": m.get("role"), "content": str(m.get("content", ""))} for m in historique[-8:]]
@@ -608,7 +612,7 @@ def discuter_flux(historique, question, modele, contexte=""):
 def _flux_ollama(modele, msgs):
     with requests.post(f"{OLLAMA}/api/chat", json={"model": modele, "messages": msgs, "stream": True,
                                                    "keep_alive": "60m",
-                                                   "options": {"num_ctx": 4096, "temperature": 0.2},
+                                                   "options": {**_cpu(), "num_ctx": 4096, "temperature": 0.2},
                                                    **({"think": modele.startswith("qwen3:14b")}
                                                       if modele.startswith("qwen3") else {})},
                        stream=True, timeout=(5, 150)) as r:
@@ -638,7 +642,7 @@ def choisir_corrections(expertise_txt, corrections, consignes=""):
     try:
         r = requests.post(f"{OLLAMA}/api/chat", json={
             "model": modele, "stream": False, "keep_alive": "60m", "format": "json",
-            "options": {"num_ctx": 4096, "temperature": 0},
+            "options": {**_cpu(), "num_ctx": 4096, "temperature": 0},
             **({"think": False} if modele.startswith("qwen3") else {}),
             "messages": [{"role": "system", "content": _avec_memoire(LEGER)}, {"role": "user", "content": q}]},
             timeout=(5, 240))
@@ -682,7 +686,7 @@ def verifier(historique, question, reponse, modele):
     try:
         r = requests.post(f"{OLLAMA}/api/chat", json={
             "model": modele, "stream": False, "keep_alive": "60m",
-            "options": {"num_ctx": 4096, "temperature": 0},
+            "options": {**_cpu(), "num_ctx": 4096, "temperature": 0},
             **({"think": False} if modele.startswith("qwen3") else {}),
             "messages": [{"role": "system", "content": VERIF},
                          {"role": "user", "content": f"Question : {sujet}\nRéponse à vérifier : {reponse[-1500:]}\n"
@@ -721,9 +725,67 @@ MOTS_FICHIER = re.compile(r"ce fichier|cette carto|la carto|le fichier|ouvert|ad
                           r"bibliot|annule|stage\s?[1-4]", re.I)
 
 
+_CPU = {}
+
+
+def _cpu():
+    """IA du PC : autant de fils de calcul que de vrais cœurs du processeur (les cœurs « logiques » en plus
+    ralentissent plutôt l'IA sur un portable)."""
+    if OLLAMA != LOCAL:
+        return {}
+    if "n" not in _CPU:
+        try:
+            import psutil
+            _CPU["n"] = psutil.cpu_count(logical=False) or 0
+        except Exception:  # noqa
+            _CPU["n"] = 0
+    return {"num_thread": _CPU["n"]} if _CPU["n"] else {}
+
+
+def regler_ollama(log=print):
+    """Une seule fois sur Windows : calcul d'attention optimisé et mémoire de contexte compressée pour Ollama
+    (variables d'environnement), puis redémarrage d'Ollama pour qu'il les prenne. Rien n'est changé dans les modèles."""
+    import os
+    import subprocess
+    import time
+    if os.name != "nt":
+        return
+    reg = _reglage()
+    voulu = {"OLLAMA_FLASH_ATTENTION": "1", "OLLAMA_KV_CACHE_TYPE": "q8_0"}
+    if reg.get("ollama_regle") == voulu:
+        return
+    sans = dict(creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), capture_output=True, timeout=30)
+    try:
+        for k, v in voulu.items():
+            subprocess.run(["setx", k, v], **sans)
+            os.environ[k] = v
+        app = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama app.exe"
+        subprocess.run(["taskkill", "/F", "/IM", "ollama app.exe"], **sans)
+        subprocess.run(["taskkill", "/F", "/IM", "ollama.exe"], **sans)
+        time.sleep(2)
+        if app.exists():
+            subprocess.Popen([str(app)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        else:
+            subprocess.Popen(["ollama", "serve"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        fin = time.time() + 40
+        while time.time() < fin:
+            try:
+                requests.get(f"{LOCAL}/api/tags", timeout=2).raise_for_status()
+                break
+            except requests.RequestException:
+                time.sleep(2)
+        reg["ollama_regle"] = voulu
+        REGLAGE.write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+        log("Assistant IA : Ollama réglé pour aller plus vite (attention optimisée, contexte compressé)")
+    except Exception as e:  # noqa
+        log(f"Assistant IA : réglage d'Ollama non appliqué ({e})")
+
+
 def _niveau(question, fichier):
     """Combien de contexte envoyer : sur le téléphone, la consigne complète et la quarantaine d'outils pèsent
     ~8 000 mots-jetons, soit plusieurs minutes de lecture avant la 1re réponse. On n'envoie que le nécessaire."""
+    if re.search(r"\bVMs?\b|machines? virtuelles?", question, re.I):
+        return "complet"           # état ou écran des VM : outils de MapGab, même sans fichier ouvert
     if fichier and (MOTS_FICHIER.search(question) or MOTS_METIER.search(question)):
         return "complet"           # un fichier est ouvert et la question en parle : outils de MapGab
     return "savoir" if MOTS_METIER.search(question) else "leger"
@@ -732,8 +794,17 @@ def _niveau(question, fichier):
 def prechauffer():
     """Charge le modèle du téléphone en mémoire tout de suite (sinon la 1re question attend ce chargement)."""
     try:
-        requests.post(f"{OLLAMA}/api/generate", json={"model": modele_telephone() if sur_telephone() else MODELE,
-                                                       "prompt": "", "keep_alive": "60m"}, timeout=180)
+        if sur_telephone():
+            requests.post(f"{OLLAMA}/api/generate", json={"model": modele_telephone(), "prompt": "",
+                                                           "keep_alive": "60m"}, timeout=180)
+            return
+        # PC : modèle chargé ET consignes fixes déjà lues (mêmes réglages que les vraies questions), pour que la
+        # 1re question ne paie ni le chargement ni la lecture des consignes
+        requests.post(f"{OLLAMA}/api/chat", json={
+            "model": MODELE, "stream": False, "keep_alive": "60m",
+            "messages": [{"role": "system", "content": _avec_memoire(LEGER)}, {"role": "user", "content": "Bonjour"}],
+            "options": {**_cpu(), "num_ctx": 4096, "temperature": 0.2, "num_predict": 1},
+            **({"think": False} if MODELE.startswith("qwen3") else {})}, timeout=300)
     except requests.RequestException:
         pass
 
@@ -749,10 +820,12 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
         systeme = LEGER
     elif niveau == "savoir":
         outils = {}
-        systeme = LEGER + "\nConnaissances :\n" + _kb_pertinent(question)
+        systeme = LEGER
     else:
         systeme = SYSTEME.format(kb=_kb())
-    msgs = [{"role": "system", "content": _avec_memoire(systeme)}]
+    fixe = _avec_memoire(systeme)
+    msgs = [{"role": "system", "content": fixe + ("\nConnaissances :\n" + _kb_pertinent(question)
+                                                  if niveau == "savoir" else "")}]
     msgs += [{"role": m.get("role"), "content": str(m.get("content", ""))} for m in historique[-12:]]
     msgs.append({"role": "user", "content": question})
     for _ in range(14):
@@ -760,7 +833,7 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
             r = requests.post(f"{OLLAMA}/api/chat", json={"model": modele, "messages": msgs,
                                                           **({"tools": _schema(outils)} if outils else {}),
                                                           "stream": False, "keep_alive": "60m",
-                                                          "options": {"num_ctx": 8192 if outils else 4096,
+                                                          "options": {**_cpu(), "num_ctx": 8192 if outils else 4096,
                                                                       "temperature": 0.2},
                                                           **({"think": modele.startswith("qwen3:14b")} if modele.startswith("qwen3") else {})},
                               timeout=600)

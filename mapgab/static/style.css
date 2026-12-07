@@ -289,3 +289,20 @@ select.langue { width: auto; padding: 4px 6px; font-weight: 600; }
 @media (max-width: 900px) { .grille2 { grid-template-columns: 1fr; } }
 .stat { font-size: 18px; font-weight: 600; margin: 6px 0; }
 #avantApresListe .carte-panneau { margin-top: 10px; }
+
+/* voyants des machines virtuelles */
+.leds-vm{display:flex;gap:6px;align-items:center}
+.led-vm{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;background:var(--panneau2);
+  border:1px solid var(--bord);font-size:12px;cursor:pointer;white-space:nowrap;color:var(--texte)}
+.led-vm:hover{border-color:var(--doux)}
+.led-vm i{width:10px;height:10px;border-radius:50%;display:inline-block;font-style:normal}
+.led-vm.active i{background:#22c55e;box-shadow:0 0 6px 2px rgba(34,197,94,.75)}
+.led-vm.veille i{background:#f59e0b;box-shadow:0 0 6px 2px rgba(245,158,11,.7)}
+.led-vm.eteinte i{background:#ef4444;box-shadow:0 0 5px 1px rgba(239,68,68,.6)}
+.led-vm.absente i{background:#555}
+.led-vm.travail i{animation:clignote 1s infinite}
+@keyframes clignote{50%{opacity:.25}}
+.menu-vm{position:fixed;z-index:9000;background:var(--panneau);border:1px solid var(--bord);border-radius:10px;
+  padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 24px rgba(0,0,0,.45);min-width:190px}
+.menu-vm b{font-size:12px;padding:2px 4px}
+.menu-vm .petit{font-size:11px;color:var(--doux);padding:0 4px}

@@ -291,6 +291,43 @@ def api_vm_winols_restaurer():
     return {"lance": True}
 
 
+# ---------------------------------------------------------------- voyants des VM (vert / orange / rouge)
+@app.post("/api/ia/prechauffer")
+def api_ia_prechauffer():
+    """Onglet Assistant ouvert : l'IA est chargée en mémoire tout de suite (sauf pendant le pilotage d'une VM)."""
+    if not _verrou_ecran.locked():
+        threading.Thread(target=ia.prechauffer, daemon=True).start()
+    return {"ok": True}
+
+
+@app.get("/api/vms")
+def api_vms():
+    from . import vms
+    r = vms.etat()
+    return {"vms": r, "pilotage": _verrou_ecran.locked()}
+
+
+@app.post("/api/vms/{vm_id}/{action}")
+def api_vms_action(vm_id: str, action: str):
+    """Mise en veille ou arrêt d'une VM à la demande (ex. pour laisser toute la mémoire à l'IA)."""
+    from . import vms
+    if action not in ("veille", "eteindre") or vm_id not in ("winols", "ecm"):
+        return JSONResponse({"erreur": "action inconnue"}, status_code=400)
+    if not _verrou_ecran.acquire(blocking=False):
+        return JSONResponse({"erreur": "MapGab pilote une VM en ce moment : attends la fin du relevé"}, status_code=409)
+
+    def travail():
+        try:
+            f = vms.veille if action == "veille" else vms.eteindre
+            f(vm_id, log=lambda t: S.log(t, "ok"))
+        except Exception as e:  # noqa
+            S.log(f"VM : {action} impossible ({e})", "attention")
+        finally:
+            _verrou_ecran.release()
+    threading.Thread(target=travail, daemon=True).start()
+    return {"lance": True}
+
+
 # ---------------------------------------------------------------- mode guidé de la VM WinOLS
 @app.post("/api/guide_vm/demarrer")
 def api_guide_vm_demarrer(p: dict = None):
@@ -2588,7 +2625,18 @@ def _outils():
     def bv():
         r = banc_virtuel()
         return {"avant": r["resume_ref"], "apres": r["resume"], "verdict": r["verdict"], "alertes": r["alertes"]}
+    def ecran_vm(vm: str):
+        from . import vms
+        if _verrou_ecran.locked():
+            return {"erreur": "MapGab pilote une VM en ce moment : lecture de l'écran impossible tant que ce n'est pas fini"}
+        return vms.lire_ecran(vm.lower().replace("vm", "").strip(" _-") or "winols")
     return {
+        "etat_vms": (lambda: __import__("mapgab.vms", fromlist=["etat"]).etat(force=True),
+                     "État des machines virtuelles WinOLS et ECM Titanium : active, veille ou éteinte", {}),
+        "ecran_vm": (ecran_vm,
+                     "Lit les textes affichés à l'écran d'une VM allumée (vm = « winols » ou « ecm »), en lecture "
+                     "seule, sans cliquer. Utile quand l'utilisateur demande ce qu'il y a dans la VM",
+                     {"vm": "string"}),
         "corriger_expertise": (lambda: __import__("mapgab.expertise", fromlist=["texte"]).texte(
                                    expertise_corriger(Corriger())),
                                "Applique les corrections proposées par la dernière expertise (seulement si l'utilisateur "

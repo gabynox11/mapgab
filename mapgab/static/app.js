@@ -42,7 +42,7 @@ function vue(v) {
   if (v === "profil" && etat.ouvert) chargerProfil();
   if (v === "stage") chargerStages();
   if (v === "ident") chargerIdent();
-  if (v === "ia") chargerVoix();
+  if (v === "ia") { chargerVoix(); fetch("/api/ia/prechauffer", {method: "POST"}).catch(() => {}); }
   setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
 }
 
@@ -1427,3 +1427,51 @@ $("#btnFormesPartager").onclick = async () => {
   } catch (e) {}
 };
 majFormes();
+
+
+// ---------- voyants des machines virtuelles (vert = active, orange = veille, rouge = éteinte) ----------
+const vmEtat = {liste: [], pilotage: false, enCours: {}};
+const VM_TXT = {active: "active", veille: "en veille", eteinte: "éteinte", absente: "introuvable"};
+async function majLedsVM() {
+  try {
+    const r = await (await fetch("/api/vms")).json();
+    vmEtat.liste = r.vms || []; vmEtat.pilotage = r.pilotage;
+  } catch (e) { return; }
+  const court = {winols: "WinOLS", ecm: "ECM"};
+  $("#ledsVM").innerHTML = vmEtat.liste.filter(v => v.etat !== "absente").map(v =>
+    `<span class="led-vm ${v.etat}${vmEtat.enCours[v.id] || (vmEtat.pilotage && v.etat === "active") ? " travail" : ""}"
+       data-vm="${v.id}" title="${v.nom} : ${VM_TXT[v.etat]}${vmEtat.pilotage ? " — pilotée par MapGab en ce moment" : ""}">
+       <i></i>${court[v.id] || v.nom}</span>`).join("");
+  $$("#ledsVM .led-vm").forEach(l => l.onclick = ev => menuVM(l.dataset.vm, ev));
+}
+function menuVM(id, ev) {
+  const v = vmEtat.liste.find(x => x.id === id); if (!v) return;
+  const m = $("#menuVM");
+  const actif = v.etat === "active";
+  m.innerHTML = `<b>${v.nom} : ${VM_TXT[v.etat]}</b>` +
+    (vmEtat.pilotage ? `<span class="petit">MapGab la pilote en ce moment : attends la fin du relevé.</span>` :
+     (actif ? `<button class="btn discret" data-a="veille">🟠 Mettre en veille</button>` : "") +
+     (v.etat !== "eteinte" ? `<button class="btn discret" data-a="eteindre">🔴 Éteindre</button>` : "") +
+     (v.etat === "eteinte" ? `<span class="petit">Éteinte : MapGab la rallume seul quand il en a besoin.</span>` : "") +
+     `<span class="petit">Astuce : VM en veille ou éteintes = toute la mémoire pour l'IA.</span>`);
+  const b = ev.currentTarget.getBoundingClientRect();
+  m.style.top = (b.bottom + 6) + "px"; m.style.left = Math.max(8, b.left - 60) + "px"; m.hidden = false;
+  $$("#menuVM button").forEach(x => x.onclick = async () => {
+    m.hidden = true;
+    const r = await fetch(`/api/vms/${id}/${x.dataset.a}`, {method: "POST"});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); return toast(j.erreur || "Action impossible", true); }
+    vmEtat.enCours[id] = true;
+    toast(`${v.nom} : ${x.dataset.a === "veille" ? "mise en veille" : "arrêt"} en cours…`);
+    const fin = Date.now() + 240000;
+    const suivre = async () => {
+      await majLedsVM();
+      const e = (vmEtat.liste.find(z => z.id === id) || {}).etat;
+      if (e && e !== "active" && !vmEtat.pilotage || Date.now() > fin) { delete vmEtat.enCours[id]; majLedsVM(); return; }
+      setTimeout(suivre, 4000);
+    };
+    majLedsVM(); setTimeout(suivre, 4000);
+  });
+  ev.stopPropagation();
+}
+document.addEventListener("click", e => { const m = $("#menuVM"); if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
+majLedsVM(); setInterval(majLedsVM, 10000);

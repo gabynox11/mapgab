@@ -19,6 +19,7 @@
   <div class="droite">
     <select id="selLangue" class="langue" data-no-i18n title="Langue / Language"><option value="fr">FR</option><option value="en">EN</option></select>
     <button class="btn discret" id="btnOptVoix" title="Options : choisir et écouter la voix des annonces">🔊 Voix</button>
+    <span id="ledsVM" class="leds-vm" title="Machines virtuelles : vert = active, orange = en veille, rouge = éteinte. Clique pour mettre en veille ou éteindre."></span>
     <span id="puceIA" class="puce vide" title="Assistant IA local">IA</span>
     <button class="btn discret" id="btnAnnuler">Annuler tout</button>
     <button class="btn principal" id="btnEnregistrer">Enregistrer</button>
@@ -490,5 +491,6 @@
 <script src="/static/ralenti.js?v=20261206a"></script>
 <script src="/static/avantapres.js?v=20261206b"></script>
 <script src="/static/modifications.js?v=20261206a"></script>
+<div id="menuVM" class="menu-vm" hidden></div>
 </body>
 </html>
