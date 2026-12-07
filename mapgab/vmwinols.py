@@ -724,7 +724,9 @@ def _saisir(e, texte, y_champ, motif):
     modes = {"coller": coller, "normal": e.v.taper, "us_via_fr": e.v.taper_us_via_fr, "azerty": e.v.taper_azerty}
     connu = reglages().get("mode_clavier")
     # Windows de la VM en QWERTY (anglais) et VNC réglé « us » : frappe QWERTY normale juste après le collage
-    ordre = ["coller", "normal"] + [m for m in ("us_via_fr", "azerty") if m]
+    # Windows de la VM en QWERTY (anglais) et VNC réglé « us » : frappe QWERTY normale d'abord (constaté : en
+    # « us_via_fr », a donne q -> la table VNC est bien US) ; le collage ne passe pas par le VNC de VMware.
+    ordre = ["normal", "us_via_fr", "azerty"]
     cible = re.sub(r"\W", "", texte.lower())
     meilleur, score_max = ordre[0], -1.0
     for mode in ordre:
@@ -733,9 +735,12 @@ def _saisir(e, texte, y_champ, motif):
         e.v.touche("shift+home")
         e.v.touche("delete")
         taper(texte)
-        time.sleep(0.6)
+        time.sleep(2.5 if texte.startswith("\\\\") else 0.6)   # chemin réseau : Windows le résout avant d'afficher
         e.lire()
         proches = [l for l in e.lignes if abs(l["y"] - y_champ) < 18]
+        if mode == "normal" and not proches and texte.startswith("\\\\"):
+            # champ illisible pendant que Windows résout le chemin réseau : frappe QWERTY gardée (clavier de la VM)
+            return True
         score = max((SequenceMatcher(None, cible, re.sub(r"\W", "", l["t"].lower())).ratio() for l in proches), default=0)
         try:
             (DEBUG / "saisie_modes.txt").open("a", encoding="utf-8").write(
