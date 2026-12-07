@@ -57,7 +57,11 @@ def construire(db, vehicules=None, log=print):
     from .reconnaissance import role_depuis_nom, famille_courte, famille
     vehicules = vehicules or {}
     try:
-        confirmees = {(sw, a) for sw, a in db.execute("SELECT logiciel, adresse FROM winols_vu WHERE etat='commune'")}
+        confirmees = set()
+        for sw_, a, k in db.execute("SELECT logiciel, adresse, carte FROM winols_vu WHERE etat='commune'"):
+            confirmees.add((sw_, a))
+            if k is not None:
+                confirmees.add((sw_, k))     # carte MapGab correspondante (l'adresse WinOLS peut différer)
     except Exception:  # noqa
         confirmees = set()
     fiches = {}
