@@ -291,6 +291,87 @@ def api_vm_winols_restaurer():
     return {"lance": True}
 
 
+# ---------------------------------------------------------------- mode guidé de la VM WinOLS
+@app.post("/api/guide_vm/demarrer")
+def api_guide_vm_demarrer(p: dict = None):
+    """Démarre la VM WinOLS en mode guidé : MapGab n'agit plus seul, il attend les actions une par une."""
+    from . import guide_vm as G
+    if G.ETAT["actif"]:
+        return {"deja": True, "message": G.ETAT["message"]}
+    if not _verrou_ecran.acquire(blocking=False):
+        return JSONResponse({"erreur": "WinOLS ou ECM est déjà en cours de pilotage"}, status_code=409)
+    chemin = (p or {}).get("chemin")
+
+    def travail():
+        try:
+            G.demarrer(chemin, log=lambda t: S.log("Mode guidé : " + t, "biblio"))
+        except Exception as e:  # noqa
+            G.ETAT["message"] = f"erreur : {e}"
+            S.log(f"Mode guidé VM WinOLS impossible : {e}", "attention")
+            G.ETAT["actif"] = False
+            _verrou_ecran.release()
+    threading.Thread(target=travail, daemon=True).start()
+    return {"lance": True}
+
+
+@app.get("/api/guide_vm/etat")
+def api_guide_vm_etat():
+    from . import guide_vm as G
+    return {"actif": G.ETAT["actif"], "pret": G.ETAT["e"] is not None, "message": G.ETAT["message"],
+            "journal": G.ETAT["journal"][-30:], "etapes": G.ETAT["etapes"]}
+
+
+@app.get("/api/guide_vm/ecran")
+def api_guide_vm_ecran():
+    from . import guide_vm as G
+    return G.ecran()
+
+
+@app.get("/api/guide_vm/ecran.jpg")
+def api_guide_vm_ecran_jpg(x0: int = 0, y0: int = 0, x1: int = 0, y1: int = 0, z: float = 1.0):
+    """Dernière capture du mode guidé (pleine taille), ou une zone agrandie (x0,y0,x1,y1, zoom z)."""
+    from . import guide_vm as G
+    from PIL import Image
+    import io
+    from fastapi.responses import Response
+    im = Image.open(G.CAPTURE)
+    if x1 > x0 and y1 > y0:
+        im = im.crop((x0, y0, x1, y1))
+    if z != 1.0:
+        im = im.resize((int(im.width * z), int(im.height * z)), Image.NEAREST)
+    b = io.BytesIO()
+    im.convert("RGB").save(b, "JPEG", quality=92)
+    return Response(b.getvalue(), media_type="image/jpeg")
+
+
+@app.post("/api/guide_vm/action")
+def api_guide_vm_action(a: dict):
+    from . import guide_vm as G
+    return G.action(a)
+
+
+@app.post("/api/guide_vm/annuler_derniere")
+def api_guide_vm_annuler():
+    from . import guide_vm as G
+    return G.annuler_derniere()
+
+
+@app.post("/api/guide_vm/enregistrer")
+def api_guide_vm_enregistrer(p: dict = None):
+    from . import guide_vm as G
+    return G.enregistrer((p or {}).get("nom", "import_winols"))
+
+
+@app.post("/api/guide_vm/arreter")
+def api_guide_vm_arreter():
+    from . import guide_vm as G
+    try:
+        return G.arreter(log=lambda t: S.log("Mode guidé : " + t, "biblio"))
+    finally:
+        if _verrou_ecran.locked():
+            _verrou_ecran.release()
+
+
 def _detecter_vms():
     from . import vmwinols
     try:
