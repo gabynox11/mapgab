@@ -509,6 +509,20 @@ $("#btnAppProps").onclick = async () => {
 };
 
 // ---------- assistant ----------
+// Mise en forme des réponses de l'IA (gras, italique, listes, titres) : le texte est d'abord échappé, aucun HTML
+// venant de l'IA n'est jamais interprété.
+function mdIA(t) {
+  const e = String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return e.split("\n").map(l => {
+    l = l.replace(/^\s*#{1,6}\s+(.*)$/, "<b>$1</b>")
+         .replace(/^\s*[-*•]\s+/, "• ")
+         .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+         .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<i>$2</i>")
+         .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+         .replace(/\*\*/g, "");                      // ** restés seuls (réponse en cours d'écriture)
+    return l;
+  }).join("<br>");
+}
 function bulle(t, cls) { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = t; $("#fil").append(d); $("#fil").scrollTop = 1e9; return d; }
 // Une seule question à la fois : pendant la réponse, « Envoyer » devient « Arrêter » (la génération est coupée
 // aussi sur le téléphone). L'historique de la page repart à zéro à chaque lancement ; la mémoire durable de
@@ -533,14 +547,14 @@ async function envoyer(t) {
       const {value, done} = await lect.read(); if (done) break;
       rep += dec.decode(value, {stream: true});
       rep = rep.replace(/🔎 Vérification sur Internet…\r/, "");   // le résultat remplace « vérification… »
-      if (rep.trim()) { att.className = "msg ia"; att.textContent = rep; $("#fil").scrollTop = 1e9; }
+      if (rep.trim()) { att.className = "msg ia"; att.innerHTML = mdIA(rep); $("#fil").scrollTop = 1e9; }
     }
     if (!rep.trim()) att.textContent = "(pas de réponse)";
     etat.chat.push({role:"user", content:t}, {role:"assistant", content:rep});
     etat.chat = etat.chat.slice(-12);
     majApresModif();
   } catch (e) {
-    if (e.name === "AbortError") { att.className = "msg ia"; att.textContent = (rep ? rep + "\n" : "") + "(réponse arrêtée)"; }
+    if (e.name === "AbortError") { att.className = "msg ia"; att.innerHTML = mdIA((rep ? rep + "\n" : "") + "(réponse arrêtée)"); }
     else att.textContent = "Erreur de l'assistant";
   } finally {
     conv.ctrl = null; $("#btnChat").textContent = "Envoyer";
@@ -1479,3 +1493,5 @@ function menuVM(id, ev) {
 document.addEventListener("click", e => { const m = $("#menuVM"); if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#menuVM").hidden = true; });
 majLedsVM(); setInterval(majLedsVM, 10000);
+
+fetch("/api/ia/modele").then(r => r.json()).then(m => { const e = $("#modeleIA"); if (e) e.textContent = (m.actif || "?") + (m.telephone ? "" : " (sur le PC)"); }).catch(() => {});
