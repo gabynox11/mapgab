@@ -1447,6 +1447,9 @@ async function majLedsVM() {
 function menuVM(id, ev) {
   const v = vmEtat.liste.find(x => x.id === id); if (!v) return;
   const m = $("#menuVM");
+  ev.stopPropagation();
+  if (!m.hidden && m.dataset.vm === id) { m.hidden = true; return; }    // re-clic sur le même voyant : fermé
+  m.dataset.vm = id;
   const actif = v.etat === "active";
   m.innerHTML = `<b>${v.nom} : ${VM_TXT[v.etat]}</b>` +
     (vmEtat.pilotage ? `<span class="petit">MapGab la pilote en ce moment : attends la fin du relevé.</span>` :
@@ -1474,4 +1477,5 @@ function menuVM(id, ev) {
   ev.stopPropagation();
 }
 document.addEventListener("click", e => { const m = $("#menuVM"); if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#menuVM").hidden = true; });
 majLedsVM(); setInterval(majLedsVM, 10000);
