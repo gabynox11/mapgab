@@ -36,7 +36,7 @@ INCLURE = ["mapgab/**/*.py", "mapgab/static/*.js", "mapgab/static/*.html", "mapg
            "mapgab/outils/*.ps1", "mapgab/diag/donnees/*.json", "mapgab/static/i18n/*.json",
            "savoir/*.py", "savoir/*.md", "savoir/tests/*.py",
            "savoir/donnees/glossaire_symboles.json", "savoir/donnees/signatures_ecu_openremap.json",
-           "connaissances/*.md", "communaute/**/*.json", "communaute/**/*.md",
+           "connaissances/*.md", "connaissances/qr/*.json", "mapgab/recettes_vm/*.json", "communaute/**/*.json", "communaute/**/*.md",
            "donnees/vehicules/*", "poste_externe/*", "*.bat", "*.ps1", "requirements.txt", "MapGab.ico"]
 EXCLURE = {"test_ocr.bat"}
 TEXTE = {".py", ".js", ".html", ".css", ".md", ".txt", ".json", ".bat", ".ps1", ".csv", ""}
