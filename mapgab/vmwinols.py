@@ -754,9 +754,6 @@ def _saisir(e, texte, y_champ, motif):
         time.sleep(2.5 if texte.startswith("\\\\") else 0.6)   # chemin réseau : Windows le résout avant d'afficher
         e.lire()
         proches = [l for l in e.lignes if abs(l["y"] - y_champ) < 18]
-        if mode == "normal" and not proches and texte.startswith("\\\\"):
-            # champ illisible pendant que Windows résout le chemin réseau : frappe QWERTY gardée (clavier de la VM)
-            return True
         score = max((SequenceMatcher(None, cible, re.sub(r"\W", "", l["t"].lower())).ratio() for l in proches), default=0)
         try:
             (DEBUG / "saisie_modes.txt").open("a", encoding="utf-8").write(
@@ -999,7 +996,19 @@ def _choisir_par_clics(e, dossiers, log):
     """Page « Select file(s) » : comme à la main — arbre « Shared Folders (\\\\vmware-host) (Z:) », puis double-clic
     sur chaque dossier dans la liste de droite, puis clic sur carto.bin. Aucune frappe au clavier."""
     sf = e.cherche(r"Shared Folders")
+    arbre = e.cherche(r"^\W*(Desktop|Computer|Users|Libraries)\W*$")
+    for _ in range(6):                                  # « Shared Folders » plus bas dans l'arbre : on fait défiler
+        if sf or not arbre:
+            break
+        if hasattr(e.v, "molette"):
+            e.v.molette(int(arbre["x"]) + 40, int(arbre["y"]) + 120, crans=-5)
+        else:
+            e.v.bouger(int(arbre["x"]) + 40, int(arbre["y"]) + 120, 16)
+        time.sleep(0.8)
+        e.lire()
+        sf = e.cherche(r"Shared Folders")
     if not sf:
+        log("VM WinOLS : « Shared Folders » introuvable dans l'arbre de l'assistant")
         return False
     e.clic_texte(sf, dx=25)
     time.sleep(2)
