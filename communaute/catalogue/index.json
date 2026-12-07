@@ -1,0 +1,20 @@
+{
+ "format": "mapgab-catalogue-index/1",
+ "date": "2026-12-08",
+ "marques": {
+  "ALFA ROMEO": {
+   "GT": {
+    "1.9 JTDM": [
+     {
+      "logiciel": "1037395299",
+      "calculateur": "EDC16",
+      "puissance": null,
+      "cartes": 129,
+      "roles": [],
+      "fichier": "EDC16/1037395299.json"
+     }
+    ]
+   }
+  }
+ }
+}
