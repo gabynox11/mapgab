@@ -1366,8 +1366,52 @@ def _lignes_carte(lignes):
     return out
 
 
+def _elargir_liste(e, log):
+    """Élargit le panneau « Map selection » (trop étroit : noms coupés, petite police mal lue) en tirant la barre de
+    séparation vers la droite, bas de l'écran (loin de la petite flèche « < » qui replierait le panneau)."""
+    try:
+        e.lire()
+        nom = e.cherche(r"^\W*Name\W*$")
+        if nom and nom["x"] > 600:
+            return                                       # déjà large
+        im = e.img.convert("RGB")
+        y = int(im.height * 0.85)
+        # barre de séparation : bande grise claire à droite du panneau (entre x 200 et 400)
+        xs = [x for x in range(200, 400) if all(190 <= v <= 225 for v in im.getpixel((x, y)))
+              and all(190 <= v <= 225 for v in im.getpixel((x, y - 40)))]
+        runs, cur = [], []
+        for x in xs:                                     # plus longue bande continue = la barre (pas l'ascenseur à damier)
+            if cur and x != cur[-1] + 1:
+                runs.append(cur)
+                cur = []
+            cur.append(x)
+        if cur:
+            runs.append(cur)
+        runs = [r for r in runs if len(r) >= 6]
+        if not runs:
+            return
+        r = max(runs, key=len)
+        x0 = (r[0] + r[-1]) // 2
+        x1 = min(950, e.v.w - 300)
+        e.v.bouger(x0, y, 0)
+        time.sleep(0.2)
+        e.v.bouger(x0, y, 1)
+        time.sleep(0.2)
+        for k in range(1, 11):
+            e.v.bouger(x0 + (x1 - x0) * k // 10, y, 1)
+            time.sleep(0.05)
+        e.v.bouger(x1, y, 0)
+        time.sleep(1)
+        e.lire()
+        nom = e.cherche(r"^\W*Name\W*$")
+        log("VM WinOLS : panneau de la liste élargi" + ("" if nom and nom["x"] > 300 else " (non vérifié)"))
+    except Exception:  # noqa
+        pass
+
+
 def _lire_liste(e, log, max_pages=120):
     """Liste des cartes du projet (panneau de gauche) : adresse + nom, page par page."""
+    _elargir_liste(e, log)
     e.lire()
     ent = [(l, ENTETE.search(l["t"])) for l in e.lignes if ENTETE.search(l["t"])]
     attendu = int(ent[-1][1].group(2)) if ent else 0
@@ -1380,6 +1424,8 @@ def _lire_liste(e, log, max_pages=120):
         e.v.touche("right")
         time.sleep(0.6)
         e.v.touche("down")
+    e.v.bouger(e.v.w - 200, e.v.h - 250)               # souris hors de la liste : pas d'infobulle sur les lignes
+    time.sleep(0.5)
     log(f"VM WinOLS : lecture de la liste des cartes{f' ({attendu} annoncées)' if attendu else ''}…")
     trouvees, vides, y0 = {}, 0, cible["y"]
     for page in range(max_pages):
