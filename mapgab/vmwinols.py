@@ -784,6 +784,28 @@ def _saisir(e, texte, y_champ, motif):
     return score_max >= 0.6
 
 
+def _carre_droite(img, y_texte):
+    """Les deux petits carrés clairs en haut à droite, juste au-dessus du bandeau : centre de celui de droite."""
+    W = img.width
+    for y in range(y_texte - 8, max(0, y_texte - 60), -1):
+        ligne = [img.getpixel((x, y)) > 232 for x in range(W - 70, W)]
+        runs, debut = [], None
+        for i, b in enumerate(ligne + [False]):
+            if b and debut is None:
+                debut = i
+            elif not b and debut is not None:
+                runs.append((debut, i - 1))
+                debut = None
+        petits = [r for r in runs if 5 <= r[1] - r[0] + 1 <= 14]
+        if len(petits) >= 2:
+            # hauteur du carré : lignes claires consécutives à cette abscisse
+            x0 = W - 70 + (petits[-1][0] + petits[-1][1]) // 2
+            h = [yy for yy in range(y - 12, y + 13) if img.getpixel((x0, yy)) > 232]
+            if 5 <= len(h) <= 16:
+                return x0, (min(h) + max(h)) // 2
+    return None
+
+
 def _nettoyer_demarrage(e, log, delai=40):
     """Juste après l'ouverture de WinOLS, avant tout : la fenêtre Windows « You must restart your computer » arrive
     quelques secondes plus tard (→ « Restart Later ») et le bandeau de mise à jour s'affiche (→ sa croix).
@@ -821,18 +843,20 @@ def _fermer_bandeau(e, log):
             if abs(img.getpixel((x, y)) - ref) > 18:
                 haut = y + 1
                 break
-        # bande bleue foncée juste au-dessus du bandeau : sa croix est tout à droite (vu sur la VM de l'utilisateur)
-        bande = next((y for y in range(int(l["y"]) - 4, max(0, int(l["y"]) - 110), -1)
-                      if img.getpixel((img.width - 30, y)) < 90), None)
-        if bande is not None:
-            e.v.bouger(img.width - 9, bande)
-            time.sleep(0.6)
-            e.v.clic(img.width - 9, bande)
-            time.sleep(1)
-            e.lire()
-            if not e.cherche(r"not registered|been updated|re.?registered|Search now for updates"):
-                log("VM WinOLS : bandeau de mise à jour refermé (aucune recherche lancée)")
-                return True
+        # bande foncée juste au-dessus du bandeau, avec deux petits carrés blancs à droite : le bandeau se ferme par
+        # le carré de DROITE (pas de croix visible) — d'après les photos de l'utilisateur
+        carre = _carre_droite(img, int(l["y"]))
+        if carre:
+            if True:
+                cx, ym = carre
+                e.v.bouger(cx, ym)
+                time.sleep(0.4)
+                e.v.clic(cx, ym)
+                time.sleep(1.2)
+                e.lire()
+                if not e.cherche(r"not registered|been updated|re.?registered|Search now for updates"):
+                    log("VM WinOLS : bandeau de mise à jour refermé (carré de droite)")
+                    return True
         e.v.bouger(x - 6, haut + 9)                      # survol : la croix apparaît
         time.sleep(0.7)
         im2 = e.v.capture().convert("L")
