@@ -147,6 +147,12 @@ def demarrer(log=print):
     if not x:
         raise RuntimeError("VM WinOLS introuvable")
     port = vnc_vmware()
+    try:
+        from . import memoire
+        if memoire.decharger_ia():               # IA locale (≈3 Go) retirée de la mémoire pendant le pilotage
+            log("Mémoire : IA locale retirée de la mémoire le temps du pilotage de la VM")
+    except Exception:  # noqa
+        pass
     if non_persistant() and any(Path(x).parent.glob("*.vmss")) and not allumee():
         log("VM WinOLS : session précédente abandonnée, la VM repart propre…")
         arreter_propre(log)

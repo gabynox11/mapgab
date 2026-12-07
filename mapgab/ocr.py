@@ -98,10 +98,15 @@ def lire_image(image, k=None):
 def _bilineaire(a, k):
     H, W = a.shape
     ys, xs = np.linspace(0, H - 1, H * k), np.linspace(0, W - 1, W * k)
-    x0 = np.floor(xs).astype(int); x1 = np.minimum(x0 + 1, W - 1); fx = xs - x0
-    y0 = np.floor(ys).astype(int); y1 = np.minimum(y0 + 1, H - 1); fy = (ys - y0)[:, None]
+    # tout en float32 (le float64 doublait la mémoire : « Unable to allocate » avec les VM ouvertes)
+    x0 = np.floor(xs).astype(int); x1 = np.minimum(x0 + 1, W - 1); fx = (xs - x0).astype(np.float32)
+    y0 = np.floor(ys).astype(int); y1 = np.minimum(y0 + 1, H - 1); fy = (ys - y0).astype(np.float32)[:, None]
+    a = a.astype(np.float32, copy=False)
     l = a[:, x0] * (1 - fx) + a[:, x1] * fx
-    return l[y0] * (1 - fy) + l[y1] * fy
+    out = l[y0]
+    out *= (1 - fy)
+    out += l[y1] * fy
+    return out
 
 
 def _seuil_local(a, r=24, c=10):
