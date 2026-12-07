@@ -12,6 +12,7 @@ CONNAISSANCES = Path(__file__).resolve().parent.parent / "connaissances"
 REGLAGE = Path(__file__).resolve().parent.parent / "bibliotheque" / "ia.json"
 # du plus capable au plus léger ; tous savent piloter les outils de MapGab (tool calling) et tiennent sous 10 Go
 CATALOGUE = [
+    {"nom": "qwen3:8b", "taille_go": 5.2, "ram_go": 15, "vram_go": 0, "niveau": "meilleur raisonnement et pilotage des outils (génération Qwen3)"},
     {"nom": "qwen2.5:7b", "taille_go": 4.7, "ram_go": 15, "vram_go": 6, "niveau": "bon raisonnement, pilotage fiable des outils"},
     {"nom": "qwen3:4b", "taille_go": 2.5, "ram_go": 7, "vram_go": 0, "niveau": "meilleur raisonnement à taille égale, un peu plus lent"},
     {"nom": "qwen2.5:3b", "taille_go": 1.9, "ram_go": 7, "vram_go": 0, "niveau": "raisonnement simple, rapide"},
