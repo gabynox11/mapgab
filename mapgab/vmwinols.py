@@ -246,6 +246,22 @@ def partage(log=print):
     return ok
 
 
+def dossier_cartos():
+    """Dossier dédié aux cartos glissées dans MapGab, vu par la VM WinOLS : sous-dossier « MapGab_cartos » du
+    partage « log_app_beta » s'il existe (choix de l'utilisateur), sinon « import_winols » du partage « MapGab ».
+    Renvoie (dossier sur le PC, [noms des dossiers à ouvrir dans la VM sous Shared Folders])."""
+    try:
+        txt = Path(vmx()).read_text(encoding="utf-8", errors="ignore")
+        noms = dict(re.findall(r'^(sharedFolder\d+)\.guestName\s*=\s*"([^"]+)"', txt, re.M))
+        hotes = dict(re.findall(r'^(sharedFolder\d+)\.hostPath\s*=\s*"([^"]+)"', txt, re.M))
+        for k, n in noms.items():
+            if n.lower() == "log_app_beta" and hotes.get(k) and Path(hotes[k]).exists():
+                return Path(hotes[k]) / "MapGab_cartos", [n, "MapGab_cartos"]
+    except Exception:  # noqa
+        pass
+    return ECHANGE / "import_winols", ["MapGab", "import_winols"]
+
+
 def non_persistant():
     try:
         return bool(re.search(r'\.mode\s*=\s*"independent-nonpersistent"',
@@ -781,6 +797,18 @@ def _fermer_bandeau(e, log):
             if abs(img.getpixel((x, y)) - ref) > 18:
                 haut = y + 1
                 break
+        # bande bleue foncée juste au-dessus du bandeau : sa croix est tout à droite (vu sur la VM de l'utilisateur)
+        bande = next((y for y in range(int(l["y"]) - 4, max(0, int(l["y"]) - 70), -1)
+                      if img.getpixel((img.width - 30, y)) < 90), None)
+        if bande is not None:
+            e.v.bouger(img.width - 9, bande)
+            time.sleep(0.6)
+            e.v.clic(img.width - 9, bande)
+            time.sleep(1)
+            e.lire()
+            if not e.cherche(r"not registered|hasn.t been updated|re-registered"):
+                log("VM WinOLS : bandeau de mise à jour refermé (aucune recherche lancée)")
+                return True
         e.v.bouger(x - 6, haut + 9)                      # survol : la croix apparaît
         time.sleep(0.7)
         im2 = e.v.capture().convert("L")
@@ -967,7 +995,35 @@ def _parcourir_dossier(e, y_champ, log):
 ASSISTANT = r"Import.?Wizard|Import assistant|Assistant d.import|Importassistent"
 
 
-def _importer_projet(e, fichier_invite, log, ind=None):
+def _choisir_par_clics(e, dossiers, log):
+    """Page « Select file(s) » : comme à la main — arbre « Shared Folders (\\\\vmware-host) (Z:) », puis double-clic
+    sur chaque dossier dans la liste de droite, puis clic sur carto.bin. Aucune frappe au clavier."""
+    sf = e.cherche(r"Shared Folders")
+    if not sf:
+        return False
+    e.clic_texte(sf, dx=25)
+    time.sleep(2)
+    for nom in dossiers:
+        e.lire()
+        cands = [l for l in e.lignes if re.match(r"^\W*" + re.escape(nom) + r"\b", l["t"].strip(), re.I)
+                 and l["x"] > sf["x"] + 150]            # liste de droite (pas l'arbre)
+        if not cands:
+            log(f"VM WinOLS : dossier « {nom} » introuvable dans la fenêtre d'import")
+            return False
+        e.clic_texte(min(cands, key=lambda l: l["y"]), dx=15, double=True)
+        time.sleep(2)
+    e.lire()
+    f = [l for l in e.lignes if re.match(r"^\W*carto(\.bin)?\b", l["t"].strip(), re.I) and l["x"] > sf["x"] + 150]
+    if not f:
+        log("VM WinOLS : carto.bin introuvable dans le dossier partagé")
+        return False
+    e.clic_texte(f[0], dx=15)
+    time.sleep(0.8)
+    log("VM WinOLS : carto sélectionnée dans Shared Folders\\" + "\\".join(dossiers))
+    return True
+
+
+def _importer_projet(e, fichier_invite, log, ind=None, dossiers_vm=None):
     """Nouveau projet (Ctrl+N) puis assistant d'import (Ctrl+I) avec le fichier de MapGab : le projet est ouvert et
     l'assistant passe par la page « Project properties », remplie par MapGab. Renvoie True si l'import est fait."""
     log("VM WinOLS : nouveau projet + assistant d'import")
@@ -1011,10 +1067,13 @@ def _importer_projet(e, fichier_invite, log, ind=None):
             time.sleep(0.5)
             log("VM WinOLS : « Auto-confirm » décoché pour passer par la fiche du projet")
         e.lire()
-    # page « Select file(s) » : le champ du nom est juste au-dessus de la liste des types (« Tuning files »)
+    # page « Select file(s) » : d'abord comme à la main, par clics (aucune frappe)
+    par_clics = bool(dossiers_vm) and _choisir_par_clics(e, dossiers_vm, log)
     typ = e.cherche(r"Tuning files|Files of type|All files|Tous les fichiers|Alle Dateien")
     lab = e.cherche(r"File ?name|Dateiname|Nom du fichier|Filename")
-    if typ:
+    if par_clics:
+        pass                                           # fichier choisi : on passe aux pages suivantes
+    elif typ:
         y = _champ_au_dessus(e, typ)
         e.v.clic(int(typ["x"]) + 150, y)
     elif lab:
@@ -1025,11 +1084,11 @@ def _importer_projet(e, fichier_invite, log, ind=None):
         e.v.touche("esc")
         return False
     time.sleep(0.3)
-    if not _saisir(e, fichier_invite, y, r"import.?winols\W{0,2}carto|carto\.bin"):
+    if not par_clics and not _saisir(e, fichier_invite, y, r"import.?winols\W{0,2}carto|carto\.bin"):
         log("VM WinOLS : chemin du fichier non accepté dans l'assistant d'import")
         e.v.touche("esc")
         return False
-    if not typ and not e.cherche(ASSISTANT):
+    if not par_clics and not typ and not e.cherche(ASSISTANT):
         e.v.touche("enter")                            # boîte « Ouvrir » de Windows : Entrée ouvre le fichier
         time.sleep(2)
     fiche = False
@@ -1250,6 +1309,15 @@ def piloter(chemin, log=print, ind=None):
         if f.is_file():
             f.unlink()
     shutil.copy2(chemin, dossier / "carto.bin")
+    dc, chemin_vm = dossier_cartos()
+    try:
+        dc.mkdir(parents=True, exist_ok=True)
+        for f in dc.iterdir():
+            if f.is_file():
+                f.unlink()
+        shutil.copy2(chemin, dc / "carto.bin")
+    except OSError:
+        dc, chemin_vm = dossier, ["MapGab", "import_winols"]
     machine = vm() or {}
     vb = machine.get("type") == "virtualbox"
     if vb:                                      # VM VirtualBox : démarrée et pilotée par VirtualBox lui-même
@@ -1277,7 +1345,7 @@ def piloter(chemin, log=print, ind=None):
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
         _fermer_bandeau(e, log)
-        if not _importer_projet(e, invite + r"\import_winols\carto.bin", log, ind):
+        if not _importer_projet(e, invite + r"\import_winols\carto.bin", log, ind, chemin_vm):
             _importer(e, invite + r"\import_winols", log, ind)      # ancienne méthode, en secours
         _fermer_bandeau(e, log)
         liste, attendu = _lire_liste(e, log)
