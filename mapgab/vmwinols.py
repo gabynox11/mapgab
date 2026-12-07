@@ -1330,10 +1330,30 @@ def _importer(e, dossier_invite, log, ind=None):
 ADR_SEULE = re.compile(r"^\W*([0-9A-F]{4,8})\W*$", re.I)
 
 
+_HEX_OCR = str.maketrans({"I": "1", "l": "1", "|": "1", "i": "1", "O": "0", "o": "0", "Q": "0", "&": "8", "S": "5",
+                          "s": "5", "G": "6", "Z": "2", "z": "2", "g": "9", "T": "7"})
+
+
+def _adresse_ocr(t):
+    """Adresse de la liste mal lue par l'OCR (petite police de WinOLS) : « IC13&4 » → « 1C1384 », « ICIAF( » →
+    « 1C1AF »… Seul le premier mot est corrigé, et seulement s'il devient un hexadécimal de 4 à 8 chiffres."""
+    m = re.match(r"^(\W*)(\S{4,9})(.*)$", t)
+    if not m:
+        return t
+    brut = m.group(2).translate(_HEX_OCR)
+    mot = re.sub(r"[^0-9A-Fa-f]+$", "", brut)
+    if mot != brut and len(mot) < 6:                 # caractère final illisible : adresse tronquée, on ne devine pas
+        return t
+    if re.fullmatch(r"[0-9A-Fa-f]{4,8}", mot) and not re.fullmatch(r"[0-9A-Fa-f]{4,8}", m.group(2)):
+        return m.group(1) + mot.upper() + m.group(3)
+    return t
+
+
 def _lignes_carte(lignes):
     """Lignes « adresse nom » de la liste. Les colonnes « Address » et « Name » de WinOLS sont souvent lues comme
     deux textes séparés : l'adresse seule est recollée au nom écrit à sa droite sur la même ligne."""
     out = []
+    lignes = [{**l, "t": _adresse_ocr(l["t"])} if l["x"] < 120 else l for l in lignes]
     for l in lignes:
         if ADR_SEULE.match(l["t"]):
             voisins = [x for x in lignes if x is not l and abs(x["y"] - l["y"]) < 7 and 0 < x["x"] - l["x"] < 600
@@ -1460,7 +1480,16 @@ def piloter(chemin, log=print, ind=None):
             fic = r"\\vmware-host\Shared Folders" + "\\" + "\\".join(chemin_vm) + r"\carto.bin"
         else:
             fic = invite + r"\import_winols\carto.bin"
-        if not _importer_projet(e, fic, log, ind, chemin_vm):
+        from . import guide_vm
+        ok = None
+        if not vb and chemin_vm[0] != "MapGab":
+            # recette apprise en mode guidé (comme à la main) : Project › New › File › Shared Folders › … › Finish
+            log("VM WinOLS : import selon la recette apprise en mode guidé")
+            ok = guide_vm.rejouer(e, "import_winols", log, depuis=3)
+        if ok is False:
+            e.lire()
+            _fermer_messages(e)                        # assistant resté à mi-chemin : annulé avant la méthode de secours
+        if not ok and not _importer_projet(e, fic, log, ind, chemin_vm):
             _importer(e, fic.rsplit("\\", 1)[0], log, ind)          # ancienne méthode, en secours
         _fermer_bandeau(e, log)
         liste, attendu = _lire_liste(e, log)

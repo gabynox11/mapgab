@@ -1,0 +1,125 @@
+{
+ "nom": "import_winols",
+ "date": "2026-12-07 23:21 (repères assouplis, vérifications ajoutées)",
+ "etapes": [
+  {
+   "type": "clic",
+   "ancre": "Restart Later",
+   "dx": 30,
+   "dy": 0,
+   "note": "« Restart Later » (redémarrage refusé)",
+   "facultatif": true,
+   "pause": 3
+  },
+  {
+   "type": "double",
+   "ancre": "^\\W*WinOLS\\W*$",
+   "dx": 15,
+   "dy": -32,
+   "note": "lancement de WinOLS (icône du Bureau)",
+   "pause": 30
+  },
+  {
+   "type": "clic",
+   "note": "bandeau de mise à jour fermé (carré de droite)",
+   "pause": 2,
+   "x": 1608,
+   "y": 99
+  },
+  {
+   "type": "clic",
+   "ancre": "^\\W*Project\\s+Hardware",
+   "dx": 15,
+   "note": "menu Project",
+   "pause": 1.5
+  },
+  {
+   "type": "clic",
+   "ancre": "^\\W*Open\\.\\.\\.",
+   "dx": 10,
+   "dy": -21,
+   "note": "Project › New",
+   "attendu": "choose a data source",
+   "pause": 3
+  },
+  {
+   "type": "clic",
+   "ancre": "^\\W*File\\W*$",
+   "dx": 12,
+   "note": "source de données « File »",
+   "attendu": "Select file|Import.?Wizard",
+   "pause": 4
+  },
+  {
+   "type": "clic",
+   "ancre": "Local Disk",
+   "dx": -32,
+   "dy": 1,
+   "note": "[–] de « Local Disk (C:) » : arbre replié",
+   "pause": 2
+  },
+  {
+   "type": "clic",
+   "ancre": "Sha\\w*\\s*Folders",
+   "dx": 30,
+   "note": "arbre : Shared Folders (Z:)",
+   "pause": 2.5,
+   "attendu": "log.?app.?beta"
+  },
+  {
+   "type": "double",
+   "ancre": "log.?app.?beta",
+   "dx": 20,
+   "note": "liste : log_app_beta",
+   "pause": 2.5,
+   "attendu": "_cartos"
+  },
+  {
+   "type": "double",
+   "ancre": "^\\W*Ma\\S{0,4}_cartos",
+   "dx": 25,
+   "note": "liste : MapGab_cartos",
+   "pause": 2.5,
+   "attendu": "carto\\W?bin"
+  },
+  {
+   "type": "clic",
+   "ancre": "^\\W*carto\\W?bin",
+   "dx": 20,
+   "note": "carto sélectionnée",
+   "pause": 1.5
+  },
+  {
+   "type": "clic",
+   "note": "Next (fichier)",
+   "pause": 4,
+   "x": 705,
+   "y": 645,
+   "attendu": "Similar import|Checksum|Project properties"
+  },
+  {
+   "type": "clic",
+   "note": "Next (Similar)",
+   "pause": 4,
+   "x": 705,
+   "y": 645,
+   "attendu": "Project properties"
+  },
+  {
+   "type": "clic",
+   "ancre": "Project properties",
+   "dx": 60,
+   "note": "liste déroulante ouverte d'office refermée",
+   "facultatif": true,
+   "pause": 1
+  },
+  {
+   "type": "clic",
+   "note": "Finish (fiche du projet)",
+   "pause": 6,
+   "x": 705,
+   "y": 645,
+   "attendu": "Potential maps|Cartes potentielles"
+  }
+ ]
+}

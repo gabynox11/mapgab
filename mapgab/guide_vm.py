@@ -129,21 +129,28 @@ def enregistrer(nom="import_winols"):
     return {"fichier": str(f), "etapes": len(ETAT["etapes"])}
 
 
+DEFAUT = Path(__file__).resolve().parent / "recettes_vm"     # recettes fournies avec MapGab (repli)
+
+
 def charger(nom="import_winols"):
-    f = DOSSIER / f"{nom}.json"
-    try:
-        return json.loads(f.read_text(encoding="utf-8")).get("etapes") or []
-    except (OSError, ValueError):
-        return []
+    for f in (DOSSIER / f"{nom}.json", DEFAUT / f"{nom}.json"):
+        try:
+            if f.exists():
+                return json.loads(f.read_text(encoding="utf-8")).get("etapes") or []
+        except (OSError, ValueError):
+            continue
+    return []
 
 
-def rejouer(e, nom="import_winols", log=print, delai=25):
+def rejouer(e, nom="import_winols", log=print, delai=25, depuis=0):
     """Rejoue une recette sur l'écran e (Ecran). Chaque repère est attendu ; une étape facultative absente est
     sautée ; une étape obligatoire absente arrête tout (renvoie False) avec une capture de débogage."""
     etapes = charger(nom)
     if not etapes:
         return None
     for i, s in enumerate(etapes, 1):
+        if i <= depuis:
+            continue
         x, y = s.get("x"), s.get("y")
         if s.get("ancre"):
             r = e.attendre(s["ancre"], delai=8 if s.get("facultatif") else delai)
@@ -163,6 +170,10 @@ def rejouer(e, nom="import_winols", log=print, delai=25):
         elif t == "molette":
             e.v.molette(int(x), int(y), crans=int(s.get("crans", -3)))
         time.sleep(float(s.get("pause", 1.5)))
+        if s.get("attendu") and not e.attendre(s["attendu"], delai=15):
+            log(f"VM WinOLS (recette) : étape {i} — écran attendu « {s['attendu']} » absent, arrêt")
+            e.debug(f"recette_etape{i}")
+            return False
         if s.get("note"):
             log(f"VM WinOLS (recette) : {s['note']}")
     return True
