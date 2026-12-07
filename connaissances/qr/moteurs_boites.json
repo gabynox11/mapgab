@@ -1,0 +1,435 @@
+{
+ "theme": "moteurs",
+ "entrees": [
+  {
+   "q": [
+    "1.9 JTD 16V 150 ch caractéristiques",
+    "1.9 JTDm 150",
+    "939A2000"
+   ],
+   "r": "1.9 JTD 16V Multijet 150 ch (code 939A2000, Fiat, Alfa, Lancia) : 1910 cm³, 150 ch à 4000 tr/min, 320 Nm à 2000 tr/min, calculateur Bosch EDC16C39, turbo à géométrie variable. Il existe aussi en 120 ch 8V (280 Nm) et en 136 ch.",
+   "niveau": "verifiee",
+   "sources": [
+    "fiches constructeur et EVC"
+   ],
+   "cles": [
+    "jtd"
+   ]
+  },
+  {
+   "q": [
+    "1.9 JTD 8V caractéristiques",
+    "1.9 jtd 120 8v",
+    "939A1000"
+   ],
+   "r": "1.9 JTD 8V Multijet (code 939A1000 en 120 ch) : 1910 cm³, 120 ch, 280 Nm à 2000 tr/min, turbo à géométrie variable, Bosch EDC16. Il existe aussi en 90, 100, 105 et 115 ch selon les modèles.",
+   "niveau": "verifiee",
+   "sources": [
+    "fiches constructeur"
+   ],
+   "cles": [
+    "jtd"
+   ]
+  },
+  {
+   "q": [
+    "1.6 Multijet caractéristiques",
+    "1.6 jtd multijet 105 120"
+   ],
+   "r": "Le 1.6 16V Multijet (1598 cm³) a remplacé le 1.9 8V chez Fiat : 105 ou 120 ch à l'origine. Les versions Euro 5 utilisent en général un calculateur Bosch EDC17.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "multijet"
+   ]
+  },
+  {
+   "q": [
+    "1.9 TDI PD caractéristiques",
+    "1.9 tdi pompe injecteur",
+    "ASZ ARL BKC"
+   ],
+   "r": "Le 1.9 TDI pompe-injecteur (PD) de VAG existe en de nombreuses versions : 101 à 105 ch (ATD, AXR, BKC…), 130 ch (ASZ), 150 ch (ARL). Calculateurs Bosch EDC15P puis EDC16. Gros couple, mais bi-masse et embrayage souvent limites quand on le pousse.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "tdi"
+   ]
+  },
+  {
+   "q": [
+    "2.0 TDI common rail caractéristiques",
+    "2.0 tdi cr 140 CBAB",
+    "2.0 tdi 140 320 nm"
+   ],
+   "r": "Le 2.0 TDI common rail (famille EA189, codes CBAB, CFFB…) développe souvent 140 ch et 320 Nm, avec un calculateur Bosch EDC17. Il existe aussi en 110, 136, 170 et 177 ch selon les versions.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "tdi"
+   ]
+  },
+  {
+   "q": [
+    "1.6 TDI common rail caractéristiques",
+    "1.6 tdi CAYC",
+    "golf 6 1.6 tdi"
+   ],
+   "r": "Le 1.6 TDI common rail (EA189, code CAYC en 105 ch, 250 Nm ; CAYB en 90 ch) équipe Golf 6, Polo 5, A3… Selon la version, calculateur Siemens/Continental PCR2.1 ou Bosch EDC17.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "tdi"
+   ]
+  },
+  {
+   "q": [
+    "1.6 HDi caractéristiques",
+    "1.6 hdi 110 DV6TED4",
+    "1.6 hdi 90"
+   ],
+   "r": "Le 1.6 HDi PSA/Ford (DV6) : 1560 cm³. Version 110 ch (DV6TED4) : 110 ch à 4000 tr/min, 240 Nm à 2000 tr/min (jusqu'à 260 Nm en overboost sur certaines), turbo à géométrie variable. Versions 90 ch à turbo fixe. Calculateurs Bosch EDC16C34 puis EDC17C10, ou Siemens SID selon les années.",
+   "niveau": "probable",
+   "sources": [
+    "fiches-auto"
+   ],
+   "cles": [
+    "hdi"
+   ]
+  },
+  {
+   "q": [
+    "2.0 HDi caractéristiques",
+    "2.0 hdi 136 DW10BTED4",
+    "2.0 hdi 150 163"
+   ],
+   "r": "Le 2.0 HDi PSA (famille DW10) existe en 90/110 ch (anciens), 136/140 ch (DW10BTED4) puis 150 et 163 ch (DW10C). Calculateurs Bosch EDC16C34 ou Siemens SID selon les versions.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "hdi"
+   ]
+  },
+  {
+   "q": [
+    "1.5 dCi caractéristiques",
+    "1.5 dci K9K",
+    "1.5 dci 110"
+   ],
+   "r": "Le 1.5 dCi Renault (K9K, 1461 cm³) existe de 65 à 110 ch. Selon les versions : calculateurs Delphi (DCM), Siemens/Continental SID ou Bosch. Version 110 ch : environ 240 à 260 Nm. Les injecteurs et coussinets de bielle sont ses points faibles connus.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "dci"
+   ]
+  },
+  {
+   "q": [
+    "1.9 CDTI caractéristiques",
+    "1.9 cdti 120 150 Z19DTH"
+   ],
+   "r": "Le 1.9 CDTI Opel est la version GM du 1.9 JTD Fiat : 120 ch 8V (Z19DT) ou 150 ch 16V (Z19DTH), calculateur Bosch EDC16C9, boîte M32 limitée à 320 Nm (ou F40 sur certains modèles).",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "cdti"
+   ]
+  },
+  {
+   "q": [
+    "2.0 TDI EA288",
+    "ea288"
+   ],
+   "r": "L'EA288 est le 2.0 TDI de VAG qui succède à l'EA189 (à partir de 2012 environ) : 110 à 190 ch, calculateur Bosch EDC17 puis MD1. Les MD1 sont beaucoup plus protégés à la lecture.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "ea288"
+   ]
+  },
+  {
+   "q": [
+    "BMW N47 caractéristiques",
+    "n47 2.0d"
+   ],
+   "r": "Le N47 est le 2.0 diesel de BMW (2007–2015 environ) : 116d à 123d, calculateur Bosch EDC17. Point faible connu : la chaîne de distribution, côté boîte.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "n47"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la boîte M32",
+    "boîte M32 couple maxi",
+    "limite M32"
+   ],
+   "r": "La M32 est une boîte manuelle 6 vitesses Getrag/Opel (Opel, Fiat, Alfa, Lancia). Son nom vient de son couple maxi d'entrée : 320 Nm. Point faible connu : les roulements (sifflement, jeu du levier en 5e et 6e). En reprog, mieux vaut ne pas trop dépasser 320 Nm et lisser le pic de couple.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation Opel et formation Alfa Romeo"
+   ],
+   "cles": [
+    "m32"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la boîte M20",
+    "boîte M20"
+   ],
+   "r": "La M20 est la petite sœur de la M32 (6 vitesses Getrag/Opel), montée avec les petits moteurs comme le 1.3 Multijet/CDTI (Corsa, Punto, MiTo). Mêmes faiblesses de roulements.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "m20"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi la boîte F40",
+    "boîte F40 couple"
+   ],
+   "r": "La F40 (GM, conçue avec Saab) est une boîte manuelle 6 vitesses donnée pour 400 Nm. On la trouve sur Opel Vectra/Signum, Insignia et Alfa 156/166, entre autres.",
+   "niveau": "verifiee",
+   "sources": [
+    "données GM"
+   ],
+   "cles": [
+    "f40"
+   ]
+  },
+  {
+   "q": [
+    "DQ250 couple maxi",
+    "boîte DSG 6 couple",
+    "DSG 02E limite"
+   ],
+   "r": "La DQ250 (DSG 6 rapports à double embrayage humide, code 02E ou 0D9) est donnée pour 350 Nm, puis jusqu'à 400 Nm sur les versions récentes. En reprog au-delà, il faut aussi reprogrammer la boîte (TCU) qui limite le couple de son côté.",
+   "niveau": "verifiee",
+   "sources": [
+    "données VW"
+   ],
+   "cles": [
+    "dq250"
+   ]
+  },
+  {
+   "q": [
+    "DQ200 couple maxi",
+    "DSG 7 à sec limite",
+    "0AM 0CW couple"
+   ],
+   "r": "La DQ200 (DSG 7 rapports à double embrayage à sec, codes 0AM puis 0CW) est limitée à 250 Nm. C'est la plus fragile des DSG : en reprog, rester près de 250 Nm et garder une courbe de couple très plate.",
+   "niveau": "verifiee",
+   "sources": [
+    "données VW (Ross-Tech)"
+   ],
+   "cles": [
+    "dq200"
+   ]
+  },
+  {
+   "q": [
+    "DQ500 couple maxi",
+    "DSG 7 humide couple"
+   ],
+   "r": "La DQ500 (DSG 7 rapports à double embrayage humide) supporte jusqu'à 600 Nm selon VW ; on la trouve sur les moteurs puissants et les utilitaires (Transporter).",
+   "niveau": "verifiee",
+   "sources": [
+    "données VW"
+   ],
+   "cles": [
+    "dq500"
+   ]
+  },
+  {
+   "q": [
+    "02M couple maxi",
+    "boîte 02M"
+   ],
+   "r": "La 02M est une boîte manuelle 6 vitesses VAG montée derrière des moteurs puissants (TDI 130/150, 1.8T, R32…). Elle encaisse bien plus que les boîtes 5 vitesses 02J/0A4 ; l'embrayage et le bi-masse lâchent en général avant elle.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "02m"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi reprogrammer la boîte auto",
+    "reprog boîte DSG TCU"
+   ],
+   "r": "Une boîte automatique ou à double embrayage a son propre calculateur (TCU) qui connaît le couple maxi autorisé. Si le moteur en donne plus, la boîte peut patiner, couper le couple ou passer en défaut. Au-delà de sa limite, on adapte aussi le TCU (limite de couple et pressions d'embrayage).",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "comment protéger la boîte en reprog",
+    "reprog sans casser la boîte"
+   ],
+   "r": "Pour ménager la boîte : limiter le couple sur les premiers rapports (si le calculateur le permet), lisser la montée en couple (pas de pic brutal), garder un plateau plutôt qu'un pic, et rester proche de la limite constructeur de la boîte.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "EGT maxi diesel",
+    "température échappement maxi diesel",
+    "quelle EGT ne pas dépasser"
+   ],
+   "r": "Ordre de grandeur pour un diesel turbo de série : rester sous environ 750 à 800 °C avant turbo en pleine charge prolongée. Au-delà, la turbine, les pistons et les soupapes souffrent. La limite exacte dépend du moteur et de l'emplacement de la sonde.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "quelle pression turbo maxi",
+    "combien de boost sur un turbo d'origine"
+   ],
+   "r": "Il n'y a pas de valeur universelle : chaque turbo a sa limite de débit et de vitesse. En stage 1 diesel, on ajoute souvent 0,1 à 0,3 bar à la consigne d'origine, en restant sous le SVBL et en surveillant l'EGT et le régime du turbo (surtout en altitude).",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "pression rail maxi",
+    "combien de pression rail en reprog"
+   ],
+   "r": "Chaque système a sa pression maxi : environ 1350 à 1600 bar pour beaucoup de common rail Bosch de génération EDC16, 1800 à 2000 bar et plus pour les générations récentes. On reste sous la limite de la pompe et des injecteurs, et on vérifie dans les logs que le réel suit la consigne.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "limite bi-masse en reprog",
+    "volant moteur couple maxi"
+   ],
+   "r": "Le bi-masse est dimensionné pour le couple d'origine avec une petite marge. Un stage 1 qui ajoute beaucoup de couple en bas régime l'use vite (claquements, vibrations au ralenti). Lisser la montée en couple sous 2000 tr/min le ménage.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "gain typique stage 1 diesel",
+    "combien de chevaux en stage 1 diesel"
+   ],
+   "r": "Sur un diesel turbo de série, un stage 1 sérieux apporte en général +15 à +30 % de puissance et +15 à +25 % de couple, selon les marges du turbo, de l'injection et de la boîte. Les gros chiffres annoncés sans log ni banc sont à prendre avec prudence.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "gain typique stage 1 essence turbo",
+    "combien de chevaux en stage 1 essence"
+   ],
+   "r": "Sur un essence turbo de série, un stage 1 apporte souvent +15 à +35 % selon le moteur (les petits turbos modernes ont beaucoup de marge). Les limites principales : cliquetis, débit des injecteurs et de la pompe haute pression, température d'admission.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "reprog essence turbo quoi surveiller",
+    "logs essence turbo"
+   ],
+   "r": "Sur un essence turbo, on logue : pression turbo réelle et consigne, avance à l'allumage et corrections de cliquetis par cylindre, richesse (lambda) en pleine charge, température d'air d'admission, pression de carburant haute et basse. Des corrections de cliquetis répétées = trop d'avance ou essence de mauvaise qualité.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "richesse pleine charge essence turbo",
+    "lambda pleine charge essence"
+   ],
+   "r": "En pleine charge, un essence turbo tourne en général plus riche que lambda 1 (environ 0,78 à 0,85) pour refroidir la chambre et protéger le moteur. Les moteurs récents avec protection de composants pilotent cela eux-mêmes.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un moteur TSI TFSI",
+    "tsi tfsi"
+   ],
+   "r": "TSI et TFSI désignent les moteurs essence turbo à injection directe de VAG. Ils se reprogramment bien, mais il faut surveiller le cliquetis, la pompe haute pression et, sur certains, la chaîne de distribution.",
+   "niveau": "verifiee",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "tsi"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un THP PSA",
+    "1.6 thp"
+   ],
+   "r": "Le 1.6 THP est le moteur essence turbo à injection directe de PSA, développé avec BMW (famille Prince) : de 150 à 270 ch selon les versions. Points faibles connus : la chaîne de distribution et l'encrassement des soupapes.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "thp"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi un T-Jet",
+    "1.4 tjet fiat"
+   ],
+   "r": "Le 1.4 T-Jet est le moteur essence turbo de Fiat (120 à 180 ch selon les versions : Bravo, Punto, Abarth). Turbo à wastegate, calculateur Bosch ME7.9.10 ou proche.",
+   "niveau": "probable",
+   "sources": [
+    "référence technique"
+   ],
+   "cles": [
+    "jet"
+   ]
+  }
+ ]
+}
