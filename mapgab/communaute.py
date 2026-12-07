@@ -175,6 +175,18 @@ def exporter(log=print, publier=True):
         DOSSIERS[cle].mkdir(parents=True, exist_ok=True)
         (DOSSIERS[cle] / nom).write_text(texte, encoding="utf-8")
         faits[cle] = len(texte)
+    try:                                     # 5. catalogue rangé, avec les empreintes de chaque carte
+        from . import catalogue_commun as CC
+        try:
+            veh = vehicules(db, lambda *_: None).get("logiciels", {})
+        except Exception:  # noqa
+            veh = {}
+        fiches = CC.construire(db, veh, log)
+        n = CC.ecrire(fiches, controler=lambda rel, t: maj.controler(rel, t, regles), log=log)
+        if n:
+            faits["catalogue"] = sum(len(json.dumps(f)) for f in fiches.values())
+    except Exception as e:  # noqa
+        log(f"catalogue : export impossible ({e})")
     log(f"Savoir de la communauté prêt ({date}) : " + ", ".join(f"{k} {v // 1024} Ko" for k, v in faits.items()))
     if publier and faits:
         maj.publier(lambda t, *_: log(t))

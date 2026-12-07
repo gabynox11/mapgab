@@ -258,11 +258,8 @@ def _verifier_tout():
                 pb.append(f"{nom} (VirtualBox) introuvable (disque débranché ?)")
             else:
                 ok.append(f"{nom} (VirtualBox, pilotée sans fenêtre)")
-        if winols_reglages().get("auto"):
-            if _exe_demo():
-                ok.append("WinOLS démo")
-            else:
-                pb.append("WinOLS démo introuvable")
+        if winols_reglages().get("auto") and _exe_demo():
+            ok.append("WinOLS démo")
         ECHANGE_VM = Path(__file__).resolve().parent.parent / "echange_vm"
         ECHANGE_VM.mkdir(parents=True, exist_ok=True)
     except Exception as e:  # noqa
@@ -270,8 +267,11 @@ def _verifier_tout():
     if pb:
         S.log("Vérification : à régler — " + " ; ".join(pb) + (" | prêt : " + ", ".join(ok) if ok else ""), "attention")
         annoncer("Attention, un élément n'est pas prêt : " + pb[0])
-    else:
+    elif ok:
         S.log("Vérification : tout est prêt (" + ", ".join(ok) + "). Glisse ta carto quand tu veux.", "ok")
+    else:
+        S.log("Vérification : tout est prêt. Pas de WinOLS ni d'ECM Titanium sur ce PC : MapGab identifie les cartes "
+              "seul (bibliothèque, base de la communauté, logs). Glisse ta carto quand tu veux.", "ok")
 
 
 @app.post("/api/vm/winols/restaurer")
@@ -292,6 +292,13 @@ def api_vm_winols_restaurer():
 
 
 # ---------------------------------------------------------------- voyants des VM (vert / orange / rouge)
+@app.get("/api/communaute/catalogue")
+def api_catalogue(q: str = ""):
+    """Catalogue partagé : index complet (marque › modèle › moteur › calculateur) ou recherche."""
+    from . import catalogue_commun as CC
+    return {"resultats": CC.chercher(q)} if q else CC.index()
+
+
 @app.post("/api/ia/prechauffer")
 def api_ia_prechauffer():
     """Onglet Assistant ouvert : l'IA est chargée en mémoire tout de suite (sauf pendant le pilotage d'une VM)."""
@@ -632,6 +639,7 @@ def _ouvrir(o, t, auto=True):
     if not P.manquants(S.profil):
         biblio.apprendre_profil(S.base, S.profil, "profil")      # le profil connu enrichit la reconnaissance
     S.reco = biblio.reconnaitre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)])
+    _completer_communaute()
     for c in S.defs:   # les cartes décrites donnent leur rôle directement
         r = __import__("mapgab.reconnaissance", fromlist=["x"]).role_depuis_nom(c.nom)
         if r:
@@ -1021,6 +1029,46 @@ def _formes_ouverture():
         S.log(f"Reconnaissance par la forme : {e}", "attention")
 
 
+def _completer_communaute():
+    """Cartes que la bibliothèque locale ne connaît pas encore : catalogue partagé de la communauté (même logiciel
+    et même adresse, ou même empreinte dans la même famille). Marche sans WinOLS ni ECM."""
+    try:
+        from . import catalogue_commun as CC
+        brutes = [c for c in S.cartes if not isinstance(c, DF.CarteDef)]
+        r = CC.reconnaitre(S.base, brutes, S.sw or "", (S.ident or {}).get("verdict", ""))
+        n = 0
+        for off, v in r.items():
+            ex = S.reco.get(off)
+            if not ex or ex.get("confiance", 0) < v["confiance"] or (v["role"] and not ex.get("role")):
+                S.reco[off] = v
+                n += 1
+        if n:
+            S.log(f"Communauté : {n} carte(s) identifiée(s) grâce au catalogue partagé (empreintes)", "biblio")
+    except Exception as e:  # noqa
+        S.log(f"Catalogue de la communauté illisible : {e}", "attention")
+
+
+def _outils_dispo():
+    """Quels logiciels externes existent vraiment sur ce PC (rien n'est lancé pour le savoir)."""
+    from . import vmwinols, ecm
+    d = {"demo": False, "vm_winols": False, "ecm": False}
+    try:
+        d["demo"] = bool(_exe_demo())
+    except Exception:  # noqa
+        pass
+    try:
+        v = vmwinols.vm() or {}
+        d["vm_winols"] = bool(v) and (v.get("type") != "vmware" or Path(v.get("fichier") or v.get("id") or "").exists())
+    except Exception:  # noqa
+        pass
+    try:
+        x = ecm.trouver_vmx()
+        d["ecm"] = bool(x and Path(x).exists()) or bool(ecm.trouver_vbox())
+    except Exception:  # noqa
+        pass
+    return d
+
+
 def _recherches_auto(p):
     """À chaque fichier ouvert : définition voisine, puis WinOLS démo, VM WinOLS et VM ECM Titanium, l'un après l'autre
     (ils partagent l'écran). Les résultats déjà connus pour ce logiciel sont réutilisés sans relancer les logiciels."""
@@ -1042,20 +1090,23 @@ def _recherches_auto(p):
         from . import winols, ecm, PORTABLE
         if PORTABLE:                    # pas de WinOLS ni d'ECM sur un ordinateur quelconque
             return
+        dispo = _outils_dispo()
+        if not any(dispo.values()):
+            # PC sans WinOLS ni ECM Titanium : rien n'est cherché ni lancé, MapGab identifie seul
+            S.log("Identification sans WinOLS ni ECM : bibliothèque, base de la communauté, base universelle "
+                  "et logs (les logs confirment les cartes utiles au stage)", "ok")
+            return
         if (winols_reglages()["auto"] or ecm_reglages_get()["auto"]) and not _exiger_vehicule(nom):
             S.log("WinOLS et ECM Titanium non lancés : marque, modèle et motorisation pas indiqués (ils seront lancés "
                   "dès que tu les indiques)", "attention")
             return
-        if winols_reglages()["auto"]:                      # 1) WinOLS démo (sur le PC, la plus rapide)
-            if _exe_demo():
-                externes |= not winols.charger(_cle_demo())
-                _etape_winols_demo(p, nom)
-            else:
-                S.log("WinOLS démo introuvable : indique son ols.64Bit.exe dans l'onglet Bibliothèque (réglages WinOLS)", "danger")
-        if S.nom == nom and winols_reglages()["auto"]:     # 2) VM WinOLS 4.51 (cartes nommées)
+        if winols_reglages()["auto"] and dispo["demo"]:    # 1) WinOLS démo (sur le PC, la plus rapide)
+            externes |= not winols.charger(_cle_demo())
+            _etape_winols_demo(p, nom)
+        if S.nom == nom and winols_reglages()["auto"] and dispo["vm_winols"]:   # 2) VM WinOLS 4.51
             externes |= not winols.charger(_cle())
             _etape_winols(p, nom)
-        if S.nom == nom and ecm_reglages_get()["auto"]:    # 3) VM ECM Titanium (driver)
+        if S.nom == nom and ecm_reglages_get()["auto"] and dispo["ecm"]:        # 3) VM ECM Titanium (driver)
             externes |= ecm.charger(_cle()) is None
             _etape_ecm(p, nom)
         if S.nom == nom:                                   # 4) croisement des trois sources
@@ -1907,6 +1958,7 @@ def appliquer_definition(d: Definition):
     if not n:
         raise HTTPException(400, "Cette définition ne correspond pas au fichier ouvert")
     S.reco = biblio.reconnaitre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)])
+    _completer_communaute()
     return {"cartes": n}
 
 
@@ -2631,6 +2683,10 @@ def _outils():
             return {"erreur": "MapGab pilote une VM en ce moment : lecture de l'écran impossible tant que ce n'est pas fini"}
         return vms.lire_ecran(vm.lower().replace("vm", "").strip(" _-") or "winols")
     return {
+        "catalogue_communaute": (lambda texte="": __import__("mapgab.catalogue_commun", fromlist=["chercher"]).chercher(texte),
+                                 "Cherche dans le catalogue partagé de la communauté (marque, modèle, moteur, calculateur "
+                                 "ou numéro de logiciel) : logiciels connus et rôles de cartes identifiés",
+                                 {"texte": "string"}),
         "etat_vms": (lambda: __import__("mapgab.vms", fromlist=["etat"]).etat(force=True),
                      "État des machines virtuelles WinOLS et ECM Titanium : active, veille ou éteinte", {}),
         "ecran_vm": (ecran_vm,
