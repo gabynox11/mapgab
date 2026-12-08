@@ -2,7 +2,7 @@
 
 Rien n'est installé dans la VM : MapGab
   1. démarre la VM si besoin (VMware Player) et ferme les messages d'erreur de Windows XP ;
-  2. dépose le fichier dans le dossier partagé « MapGab » (<dossier MapGab>\\echange_vm = Z:\\MapGab dans la VM) ;
+  2. dépose le fichier dans le dossier d'échange unique de MapGab (voir echange.py), partagé « MapGab » dans la VM ;
   3. dans ECM : « Parcourez » (fichier d'origine), choisit le fichier, accepte l'original connu ou le driver trouvé ;
   4. ouvre chaque carte de « Cartos disponibles » et lit son nom, son adresse, sa taille et son facteur ;
   5. referme chaque carte. Rien n'est modifié ni enregistré dans ECM.
@@ -20,7 +20,13 @@ from .winols import ocr_zone, EtapeRatee
 from . import chemins
 
 RACINE = Path(__file__).resolve().parent.parent
-ECHANGE = RACINE / "echange_vm"
+ECHANGE = RACINE / "echange_vm"      # ancien emplacement ; le dossier réel vient de echange.dossier()
+
+
+def _ech():
+    """Dossier d'échange unique de MapGab (partagé « MapGab » dans la VM)."""
+    from . import echange
+    return echange.dossier()
 DOSSIER = RACINE / "bibliotheque" / "ecm"
 REGLAGES = DOSSIER / "reglages.json"
 
@@ -307,7 +313,7 @@ def demarrer_vm(log):
     if fen:
         from . import vbox
         vmx = trouver_vmx()
-        if vmx and not vbox.partage_vmware(vmx, ECHANGE, log):
+        if vmx and not vbox.partage_vmware(vmx, _ech(), log):
             raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
         e = Ecran(fen); e.lancee_ici = False
         return e
@@ -328,7 +334,7 @@ def demarrer_vm(log):
     if not fen:
         raise EtapeRatee("la fenêtre de la VM ne s'est pas ouverte")
     from . import vbox
-    if not vbox.partage_vmware(vmx, ECHANGE, log):
+    if not vbox.partage_vmware(vmx, _ech(), log):
         raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
     e = Ecran(fen)
     try:
@@ -535,7 +541,7 @@ def demarrer_vnc(log):
         if _allumee(vmx):
             if port and _port_ouvert(port, 1.5):
                 from . import vbox
-                if not vbox.partage_vmware(vmx, ECHANGE, log):
+                if not vbox.partage_vmware(vmx, _ech(), log):
                     raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
                 v = Vnc("127.0.0.1", port, "")
                 log(f"ECM : VM déjà en marche, pilotée en arrière-plan par VNC (écran {v.w}×{v.h})")
@@ -549,7 +555,7 @@ def demarrer_vnc(log):
         port = _regler_vnc_vmx(vmx, log)
         from . import vbox
         vbox.veille_vmware_perimee(vmx, log)
-        vbox.partage_vmware(vmx, ECHANGE, log)
+        vbox.partage_vmware(vmx, _ech(), log)
         log("ECM : démarrage de la VM en arrière-plan (aucune fenêtre)…")
         c, out = _vmrun("start", vmx, "nogui", delai=300)
         if c != 0:
@@ -558,7 +564,7 @@ def demarrer_vnc(log):
         fin = time.time() + 150
         while time.time() < fin and not _port_ouvert(port, 1.5):
             time.sleep(3)
-        if not vbox.partage_vmware(vmx, ECHANGE, log):   # toujours le dossier d'échange de CE MapGab
+        if not vbox.partage_vmware(vmx, _ech(), log):   # toujours le dossier d'échange de CE MapGab
             raise EtapeRatee("dossier partagé de la VM non réglé : analyse annulée pour ne pas ouvrir un autre fichier")
         v = None
         for _ in range(20):
@@ -812,14 +818,14 @@ def _lire_cartes(e, log, prog=None):
 
 def analyser(chemin, log=print, prog=None, ind=None):
     """Pilote ECM Titanium pour un fichier. Renvoie la liste des cartes ECM [{adresse, nom, nx, ny, facteur}] ou []."""
-    ECHANGE.mkdir(parents=True, exist_ok=True)
-    for f in list(ECHANGE.glob("mg_*")) + list(ECHANGE.glob("carto*")):
+    _ech().mkdir(parents=True, exist_ok=True)
+    for f in list(_ech().glob("mg_*")) + list(_ech().glob("carto*")):
         try:
             f.unlink()
         except OSError:
             pass
     nom = "carto.bin"          # nom court et fixe : facile à lire à l'écran dans la VM
-    shutil.copy2(chemin, ECHANGE / nom)
+    shutil.copy2(chemin, _ech() / nom)
     TAILLE_FICHIER[0] = Path(chemin).stat().st_size
     e = demarrer_vnc(log) or demarrer_vbox(log) or demarrer_vm(log)
     e.verifier = getattr(log, "verifier", None)       # arrêt demandé : vu à chaque lecture de l'écran
@@ -846,7 +852,7 @@ def analyser(chemin, log=print, prog=None, ind=None):
                 fermer_vm(log)
         except BaseException as ex:  # noqa  la fermeture ne doit jamais faire échouer la reconnaissance
             log(f"ECM : mise en veille de la VM impossible ({type(ex).__name__})")
-        for f in list(ECHANGE.glob("mg_*")) + list(ECHANGE.glob("carto*")):
+        for f in list(_ech().glob("mg_*")) + list(_ech().glob("carto*")):
             try:
                 f.unlink()
             except OSError:

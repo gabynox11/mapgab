@@ -241,31 +241,21 @@ def _regler_vmx(log=print):
 
 
 def partage(log=print):
-    """Dossier partagé « MapGab » (= echange_vm) visible dans la VM : \\\\vmware-host\\Shared Folders\\MapGab."""
-    ECHANGE.mkdir(parents=True, exist_ok=True)
+    """Dossier partagé « MapGab » = dossier d'échange unique (echange.py), visible dans la VM :
+    \\\\vmware-host\\Shared Folders\\MapGab."""
+    from . import vbox, echange
     x = vmx()
     if not x:
         return False
-    from . import vbox
-    ok = vbox.partage_vmware(x, ECHANGE, log)      # toujours le dossier d'échange de CE MapGab
+    ok = vbox.partage_vmware(x, echange.dossier(), log)      # toujours le dossier d'échange de CE MapGab
     log(f"VM WinOLS : dossier partagé MapGab {'prêt' if ok else 'non réglé'}")
     return ok
 
 
 def dossier_cartos():
-    """Dossier dédié aux cartos glissées dans MapGab, vu par la VM WinOLS : sous-dossier « MapGab_cartos » du
-    partage « log_app_beta » s'il existe (choix de l'utilisateur), sinon « import_winols » du partage « MapGab ».
-    Renvoie (dossier sur le PC, [noms des dossiers à ouvrir dans la VM sous Shared Folders])."""
-    try:
-        txt = Path(vmx()).read_text(encoding="utf-8", errors="ignore")
-        noms = dict(re.findall(r'^(sharedFolder\d+)\.guestName\s*=\s*"([^"]+)"', txt, re.M))
-        hotes = dict(re.findall(r'^(sharedFolder\d+)\.hostPath\s*=\s*"([^"]+)"', txt, re.M))
-        for k, n in noms.items():
-            if n.lower() == "log_app_beta" and hotes.get(k) and Path(hotes[k]).exists():
-                return Path(hotes[k]) / "MapGab_cartos", [n, "MapGab_cartos"]
-    except Exception:  # noqa
-        pass
-    return ECHANGE / "import_winols", ["MapGab", "import_winols"]
+    """(dossier d'échange sur le PC, [dossiers à ouvrir dans la VM sous Shared Folders]) — voir echange.py."""
+    from . import echange
+    return echange.dossier(), echange.chemin_vm()
 
 
 def non_persistant():
@@ -1478,23 +1468,9 @@ def _fermer_winols(e, log):
 def piloter(chemin, log=print, ind=None):
     """Ouvre le fichier dans WinOLS 4.51 (VM), relève la liste des cartes (adresse + nom) et referme tout.
     Renvoie (liste, attendu)."""
-    import shutil
-    ECHANGE.mkdir(parents=True, exist_ok=True)
-    dossier = ECHANGE / "import_winols"
-    dossier.mkdir(parents=True, exist_ok=True)
-    for f in dossier.iterdir():
-        if f.is_file():
-            f.unlink()
-    shutil.copy2(chemin, dossier / "carto.bin")
+    from . import echange
+    echange.deposer(chemin)                     # dossier d'échange unique : carto.bin = la carto glissée
     dc, chemin_vm = dossier_cartos()
-    try:
-        dc.mkdir(parents=True, exist_ok=True)
-        for f in dc.iterdir():
-            if f.is_file():
-                f.unlink()
-        shutil.copy2(chemin, dc / "carto.bin")
-    except OSError:
-        dc, chemin_vm = dossier, ["MapGab", "import_winols"]
     machine = vm() or {}
     vb = machine.get("type") == "virtualbox"
     if vb:                                      # VM VirtualBox : démarrée et pilotée par VirtualBox lui-même
@@ -1522,16 +1498,17 @@ def piloter(chemin, log=print, ind=None):
         if not _winols_ouvert(e):
             _lancer_winols(e, log)
         _nettoyer_demarrage(e, log)
-        if not vb and chemin_vm[0] != "MapGab":
+        if not vb:
             fic = r"\\vmware-host\Shared Folders" + "\\" + "\\".join(chemin_vm) + r"\carto.bin"
         else:
-            fic = invite + r"\import_winols\carto.bin"
+            fic = invite + r"\carto.bin"
         from . import guide_vm
         ok = None
-        if not vb and chemin_vm[0] != "MapGab":
-            # recette apprise en mode guidé (comme à la main) : Project › New › File › Shared Folders › … › Finish
+        if not vb:
+            # recette apprise en mode guidé (comme à la main) : Project › New › File › Shared Folders › … › Finish,
+            # avec les dossiers du chemin de CE PC (log_app_beta › MapGab_cartos, ou MapGab)
             log("VM WinOLS : import selon la recette apprise en mode guidé")
-            ok = guide_vm.rejouer(e, "import_winols", log, depuis=3)
+            ok = guide_vm.rejouer(e, "import_winols", log, depuis=3, dossiers=chemin_vm)
         if ok is False:
             e.lire()
             _fermer_messages(e)                        # assistant resté à mi-chemin : annulé avant la méthode de secours
@@ -1559,20 +1536,18 @@ def piloter(chemin, log=print, ind=None):
             arreter_propre(log)                 # disque non persistant : tout ce que WinOLS a fait est effacé
         else:
             veille(log)
-        try:
-            (ECHANGE / "import_winols" / "carto.bin").unlink()
-        except OSError:
-            pass
+        pass
 
 
 def preparer_vnc():
     """Dépose l'installateur TightVNC Server et son script dans le dossier partagé (une seule fois)."""
     src = RACINE / "mapgab" / "outils" / MSI_VNC
-    ECHANGE.mkdir(parents=True, exist_ok=True)
+    from . import echange
+    ECH = echange.dossier()
     try:
-        if src.exists() and not (ECHANGE / MSI_VNC).exists():
+        if src.exists() and not (ECH / MSI_VNC).exists():
             import shutil
-            shutil.copy2(src, ECHANGE / MSI_VNC)
+            shutil.copy2(src, ECH / MSI_VNC)
         mdp = reglages().get("vnc_mdp", VNC_MDP)
         bat = ("@echo off\r\necho Installation de TightVNC Server pour MapGab...\r\n"
                f'copy /y "%~dp0{MSI_VNC}" "%TEMP%\\{MSI_VNC}" >nul\r\n'
@@ -1583,7 +1558,7 @@ def preparer_vnc():
                f"VALUE_OF_CONTROLPASSWORD={mdp}\r\n"
                "netsh advfirewall firewall add rule name=\"MapGab VNC\" dir=in action=allow protocol=TCP localport=5900 >nul\r\n"
                "echo Termine. Tu peux fermer cette fenetre.\r\npause\r\n")
-        (ECHANGE / "installer_vnc.bat").write_bytes(bat.encode("ascii"))
+        (ECH / "installer_vnc.bat").write_bytes(bat.encode("ascii"))
     except Exception:  # noqa
         pass
 

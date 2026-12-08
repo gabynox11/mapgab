@@ -292,6 +292,15 @@ def api_vm_winols_restaurer():
 
 
 # ---------------------------------------------------------------- voyants des VM (vert / orange / rouge)
+@app.get("/api/echange")
+def api_echange():
+    """Dossier d'échange unique (carto.bin lu par WinOLS et ECM, en VM ou sur le PC)."""
+    from . import echange
+    d = echange.dossier()
+    return {"dossier": str(d), "dans_vm_winols": "Shared Folders › " + " › ".join(echange.chemin_vm()) + " › carto.bin",
+            "dans_vm_ecm": "Shared Folders › MapGab › carto.bin", "carto_presente": (d / echange.NOM).exists()}
+
+
 @app.get("/api/communaute/catalogue")
 def api_catalogue(q: str = ""):
     """Catalogue partagé : index complet (marque › modèle › moteur › calculateur) ou recherche."""
@@ -1348,7 +1357,9 @@ def _etape_winols_demo(p, nom):
             try:
                 S.log("MapGab ouvre WinOLS démo pour sa recherche de cartes (ne touche pas à la souris)", "biblio")
                 with PG.Tache("WinOLS démo : relevé des cartes", total=8, type_="recherche") as tw:
-                    liste = winols.piloter(str(p), exe=_exe_winols_pc(), log=tw.journal(lambda t: S.log(t, "biblio")))
+                    from . import echange
+                    carto = echange.deposer(p)       # dossier d'échange unique : la même carto pour tous les outils
+                    liste = winols.piloter(str(carto), exe=_exe_winols_pc(), log=tw.journal(lambda t: S.log(t, "biblio")))
                 if S.nom != nom:
                     return
                 winols.corriger_adresses(liste, [c.data_offset for c in S.cartes if hasattr(c, "data_offset")])

@@ -142,12 +142,38 @@ def charger(nom="import_winols"):
     return []
 
 
-def rejouer(e, nom="import_winols", log=print, delai=25, depuis=0):
+def _avec_dossiers(etapes, dossiers):
+    """Remplace les étapes « liste : <dossier> » de la recette par les dossiers du chemin de CE PC (chaque
+    utilisateur a son propre chemin vers carto.bin dans la VM)."""
+    import re as _re
+    idx = [i for i, s in enumerate(etapes) if str(s.get("note", "")).startswith("liste :")]
+    if not idx or not dossiers:
+        return etapes
+    modele = etapes[idx[0]]
+    nouvelles = []
+    for d in dossiers:
+        # tolérant aux erreurs de lecture d'écran (« Maqçab_cartos ») : début et fin du nom, milieu libre
+        debut = ("[lI1|]" if d[0].lower() in "li1" else _re.escape(d[0])) + _re.escape(d[1])
+        motif = (r"^\W*" + debut + r"\S{0,8}" + _re.escape(d[-5:])) if len(d) > 7 else \
+            (r"^\W*" + debut + r"\S{0,3}" + _re.escape(d[-2:]) + r"\W*$")
+        nouvelles.append({**modele, "ancre": motif, "note": f"liste : {d}", "attendu": None})
+    nouvelles[-1]["attendu"] = r"carto\W?bin"
+    for k in nouvelles:
+        if k["attendu"] is None:
+            k.pop("attendu")
+    return etapes[:idx[0]] + nouvelles + etapes[idx[-1] + 1:]
+
+
+def rejouer(e, nom="import_winols", log=print, delai=25, depuis=0, dossiers=None):
     """Rejoue une recette sur l'écran e (Ecran). Chaque repère est attendu ; une étape facultative absente est
     sautée ; une étape obligatoire absente arrête tout (renvoie False) avec une capture de débogage."""
     etapes = charger(nom)
     if not etapes:
         return None
+    if dossiers:
+        n0 = len(etapes)
+        etapes = _avec_dossiers(etapes, dossiers)
+        depuis = depuis if len(etapes) == n0 else depuis   # les étapes remplacées sont après « depuis »
     for i, s in enumerate(etapes, 1):
         if i <= depuis:
             continue

@@ -521,13 +521,16 @@ def demarrer(vm, log=print, delai=180):
 
 
 def partager(vm, log=print):
-    """Dossier partagé « MapGab » = echange_vm, le temps de la session (rien n'est gardé dans la VM)."""
-    ECHANGE.mkdir(parents=True, exist_ok=True)
+    """Dossier partagé « MapGab » = dossier d'échange unique de MapGab, le temps de la session (rien n'est gardé
+    dans la VM). Un ancien partage vers un autre dossier est remplacé."""
+    from . import echange
+    ech = echange.dossier()
     nom = _ident(vm)
-    c, out = _cmd("sharedfolder", "add", nom, "--name", "MapGab", "--hostpath", str(ECHANGE), "--transient",
+    _cmd("sharedfolder", "remove", nom, "--name", "MapGab", "--transient", delai=30)
+    c, out = _cmd("sharedfolder", "add", nom, "--name", "MapGab", "--hostpath", str(ech), "--transient",
                   "--automount", delai=60)
     if c != 0 and not re.search(r"exist|already", out, re.I):
-        c, out = _cmd("sharedfolder", "add", nom, "--name", "MapGab", "--hostpath", str(ECHANGE), "--transient",
+        c, out = _cmd("sharedfolder", "add", nom, "--name", "MapGab", "--hostpath", str(ech), "--transient",
                       delai=60)
     ok = c == 0 or re.search(r"exist|already", out, re.I)
     log(f"VM VirtualBox : dossier partagé MapGab {'prêt (' + PARTAGE_INVITE + ')' if ok else '(' + out.strip()[:120] + ')'}")
