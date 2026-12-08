@@ -1048,12 +1048,22 @@ def _completer_communaute():
         S.log(f"Catalogue de la communauté illisible : {e}", "attention")
 
 
+def _exe_winols_pc():
+    """WinOLS installé sur le PC : la démo de préférence, sinon une version sous licence (installée plus tard
+    par l'utilisateur, trouvée seule au démarrage)."""
+    e = _exe_demo()
+    if e:
+        return e
+    lic = winols_reglages().get("exe")
+    return lic if lic and Path(lic).exists() else None
+
+
 def _outils_dispo():
     """Quels logiciels externes existent vraiment sur ce PC (rien n'est lancé pour le savoir)."""
     from . import vmwinols, ecm
     d = {"demo": False, "vm_winols": False, "ecm": False}
     try:
-        d["demo"] = bool(_exe_demo())
+        d["demo"] = bool(_exe_winols_pc())
     except Exception:  # noqa
         pass
     try:
@@ -1338,7 +1348,7 @@ def _etape_winols_demo(p, nom):
             try:
                 S.log("MapGab ouvre WinOLS démo pour sa recherche de cartes (ne touche pas à la souris)", "biblio")
                 with PG.Tache("WinOLS démo : relevé des cartes", total=8, type_="recherche") as tw:
-                    liste = winols.piloter(str(p), exe=_exe_demo(), log=tw.journal(lambda t: S.log(t, "biblio")))
+                    liste = winols.piloter(str(p), exe=_exe_winols_pc(), log=tw.journal(lambda t: S.log(t, "biblio")))
                 if S.nom != nom:
                     return
                 winols.corriger_adresses(liste, [c.data_offset for c in S.cartes if hasattr(c, "data_offset")])
