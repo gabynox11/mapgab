@@ -1,6 +1,6 @@
 {
  "format": "mapgab-catalogue-index/1",
- "date": "2026-12-08",
+ "date": "2026-12-09",
  "marques": {
   "ALFA ROMEO": {
    "GT": {
@@ -9,9 +9,30 @@
       "logiciel": "1037395299",
       "calculateur": "EDC16",
       "puissance": null,
-      "cartes": 129,
-      "roles": [],
+      "cartes": 137,
+      "roles": [
+       "duree_injection"
+      ],
       "fichier": "EDC16/1037395299.json"
+     }
+    ]
+   }
+  },
+  "LANCIA": {
+   "DELTA": {
+    "Moteur inconnu": [
+     {
+      "logiciel": "1037400513",
+      "calculateur": "EDC16",
+      "puissance": null,
+      "cartes": 201,
+      "roles": [
+       "consigne_turbo",
+       "couple_vers_quantite",
+       "demande_conducteur",
+       "duree_injection"
+      ],
+      "fichier": "EDC16/1037400513.json"
      }
     ]
    }
