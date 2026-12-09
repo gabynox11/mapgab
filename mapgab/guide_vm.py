@@ -164,10 +164,14 @@ def _avec_dossiers(etapes, dossiers):
     return etapes[:idx[0]] + nouvelles + etapes[idx[-1] + 1:]
 
 
+INFOS = {}         # informations lues pendant le dernier passage de recette (ex. état du checksum vu par WinOLS)
+
+
 def rejouer(e, nom="import_winols", log=print, delai=25, depuis=0, dossiers=None):
     """Rejoue une recette sur l'écran e (Ecran). Chaque repère est attendu ; une étape facultative absente est
     sautée ; une étape obligatoire absente arrête tout (renvoie False) avec une capture de débogage."""
     etapes = charger(nom)
+    INFOS.clear()
     if not etapes:
         return None
     if dossiers:
@@ -178,6 +182,15 @@ def rejouer(e, nom="import_winols", log=print, delai=25, depuis=0, dossiers=None
         if i <= depuis:
             continue
         x, y = s.get("x"), s.get("y")
+        if s.get("si"):                         # étape conditionnelle : seulement si cet écran est affiché
+            lignes = e.lire()
+            if not e.cherche(s["si"], lignes):
+                continue
+            if s.get("lire"):                   # information lue à l'écran et notée (ex. état du checksum)
+                vu = e.cherche(s["lire"], lignes)
+                if vu:
+                    log(f"VM WinOLS : {s.get('lu', 'checksum vu par WinOLS')} : {vu['t'].strip()}")
+                    INFOS["checksum"] = vu["t"].strip()
         if s.get("ancre"):
             r = e.attendre(s["ancre"], delai=8 if s.get("facultatif") else delai)
             if not r:
