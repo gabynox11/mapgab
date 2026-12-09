@@ -203,7 +203,7 @@ class Ecran:
             r = f.rectangle()
         return r.left, r.top, r.right - r.left, r.bottom - r.top
 
-    def lire(self, facteur=None):
+    def lire(self, facteur=None, entier=False):
         # écran entier : ×2 suffit (image déjà grande) ; fenêtre réduite : ×3
         if getattr(self, "verifier", None):
             self.verifier()                     # arrêt demandé : on s'arrête tout de suite
@@ -428,15 +428,50 @@ class EcranVnc:
     def rect(self):
         return 0, 0, self.v.w, self.v.h
 
-    def lire(self, facteur=None):
+    zone = None              # (x0, y0, x1, y1) : seule partie lue pendant le relevé des cartes (fenêtres d'ECM)
+
+    def lire(self, facteur=None, entier=False):
         from . import ocr
         from . import apercu
         if getattr(self, "verifier", None):
             self.verifier()
         self.img = self.v.capture()
         apercu.publier(self.img, "ECM Titanium (VM)")
-        self.lignes = [l for l in ocr.lire_image(self.img) if not BANDEAU_VMWARE.search(l["t"])]
+        k = 3 if self.img.width <= 1400 else 2
+        z = None if entier else self.zone
+        if z:                    # fenêtre d'ECM seulement : 3 à 5 fois moins de pixels à lire que l'écran entier
+            lignes = ocr.lire_image(self.img.crop(z), k=k)
+            for l in lignes:
+                l["x"] += z[0]; l["y"] += z[1]
+                l["mots"] = [[mx + z[0], mt] for mx, mt in (l.get("mots") or [])]
+        else:
+            lignes = ocr.lire_image(self.img, k=k)
+        self.lignes = [l for l in lignes if not BANDEAU_VMWARE.search(l["t"])]
+        if getattr(self, "cadrage", False):
+            self.cadrer(self.lignes)
         return self.lignes
+
+    def cadrer(self, lignes):
+        """Zone lue = fenêtre principale d'ECM (+ éditeur de table vu au moins une fois), avec une marge."""
+        h, w = self.v.h, self.v.w
+        ancres = [l for l in lignes if re.search(r"Cartos disponibles|Titanium\s*1\.|Alientech|Fichier d.ORIGINE|table\s*:|^\W*Adr|^\W*Taille", l["t"], re.I)
+                 and l["y"] < h - 45]           # pas la barre des tâches ni l'icône du bureau
+        if not ancres:
+            return
+        x0 = min(l["x"] for l in ancres) - 120
+        y0 = min(l["y"] for l in ancres) - 40
+        dedans = [l for l in lignes if l["x"] >= x0 and y0 <= l["y"] < h - 45]
+        def fin(l):
+            m = (l.get("mots") or [[l["x"], l["t"]]])[-1]
+            return m[0] + 9 * len(m[1])
+        x1 = max(fin(l) for l in dedans) + 60
+        y1 = max(l["y"] for l in dedans) + 60
+        if any(re.match(r"\W*(Adr|Taille)", l["t"]) for l in ancres):
+            x1 = max(x1, min(l["x"] for l in ancres if re.match(r"\W*(Adr|Taille)", l["t"])) + 960)
+        z = [max(0, x0), max(0, y0), min(w, x1), min(h, y1)]
+        if self.zone:                        # union : la zone ne fait que grandir pendant le relevé
+            z = [min(z[0], self.zone[0]), min(z[1], self.zone[1]), max(z[2], self.zone[2]), max(z[3], self.zone[3])]
+        self.zone = tuple(z)
 
     def cherche(self, motif, lignes=None, dernier=False):
         from .ocr import x_de
@@ -448,12 +483,15 @@ class EcranVnc:
         return {**l, "x": x_de(l, motif.lstrip("^").rstrip("$"))}
 
     def attendre(self, motif, delai=30, absent=False):
-        fin = time.time() + delai
+        debut = time.time()
+        fin, entier = debut + delai, False
         while time.time() < fin:
-            l = self.cherche(motif, self.lire())
+            l = self.cherche(motif, self.lire(entier=entier))
             if (l is None) == absent:
                 return l or True
-            time.sleep(1.5)
+            if self.zone and not entier and time.time() - debut > min(6, delai / 2):
+                entier = True                # rien dans la fenêtre d'ECM : on regarde tout l'écran
+            time.sleep(0.5)
         return None
 
     def clic(self, x, y, double=False):
@@ -743,6 +781,18 @@ def _lire_cartes(e, log, prog=None):
             e.touche("%{F4}")
             e.attendre(EDITEUR, 6, absent=True)
 
+    vnc = getattr(e, "vnc", False)
+    if vnc:
+        e.zone, e.cadrage = None, True       # zone calée sur la fenêtre d'ECM à la première lecture
+    try:
+        return _relever(e, log, prog, vus, cartes, adresses, noms, essais, EDITEUR, items_de, lire_editeur, vnc)
+    finally:
+        if vnc:
+            e.zone, e.cadrage = None, False
+
+
+def _relever(e, log, prog, vus, cartes, adresses, noms, essais, EDITEUR, items_de, lire_editeur, vnc):
+    sans_nouveau = echecs = perdus = 0
     lignes = None
     for tour in range(600):
         lignes = lignes or e.lire()
@@ -754,7 +804,7 @@ def _lire_cartes(e, log, prog=None):
         if not zone:
             _souris_ailleurs(e)
             time.sleep(1)
-            lignes = e.lire()
+            lignes = e.lire(entier=True) if vnc else e.lire()
             if any(re.search(EDITEUR, x["t"]) for x in lignes):
                 continue
             zone = e.cherche(r"Cartos disponibles", lignes)
