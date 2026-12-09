@@ -740,7 +740,7 @@ def _lire_cartes(e, log, prog=None):
     """Ouvre chaque carte de « Cartos disponibles » et lit nom / adresse / taille / facteur.
     Une carte à la fois, positions relues avant chaque ouverture (ECM fait défiler sa liste quand il reprend la main).
     Un éditeur ouvert en retard est lu quand il apparaît (avant, il cachait la liste et la lecture s'arrêtait)."""
-    vus, cartes, adresses, sans_nouveau, echecs, perdus = set(), [], set(), 0, 0, 0
+    vus, cartes, adresses = set(), [], set()
     noms = set()                             # cartes déjà ouvertes (nom lu dans le titre de l'éditeur)
     essais = {}
     EDITEUR = r"table\s*:"
@@ -942,6 +942,8 @@ def _etat(e, lignes):
     if re.search(r"Synaptics|encountered a problem|Box ?Tray|vbg.?R3|Send Error Report", t, re.I) or \
             any(re.fullmatch(r"\W*Error Reporting\W*", l["t"].strip(), re.I) for l in lignes):
         return "erreur_xp"
+    if re.search(r"flash drive not detected|cl[ée] USB.{0,20}(non|pas) d[ée]tect", t, re.I):
+        return "msg_upgrade"                 # « ECM Titanium Upgrade Program : flash drive not detected » : OK
     if re.search(r"(?:É|E|)diter table|table\s*:", t):
         return "editeur"
     if re.search(r"Souhaitez.vous enregistrer|enregistrer ce fichier", t, re.I):
@@ -1542,6 +1544,7 @@ def _analyser(e, nom, log, prog, ind=None):
     essais_coller, sans_icone, boucles_dialogue, essais_taper = 0, 0, 0, 0
     manuelle, voisin = False, None             # recherche manuelle par marque / modèle, driver voisin choisi
     vide_depuis, relances = None, 0          # fenêtre principale revenue sans fichier chargé : on relance, pas d'attente sans fin
+    manque_acc = 0                           # lectures sans le bouton « Accepter fichier d'origine »
     relance_ecm = False                      # ECM resté ouvert dans la VM mise en veille : on le relance une fois
     debut = time.time()
     while time.time() - debut < 540:
@@ -1567,6 +1570,10 @@ def _analyser(e, nom, log, prog, ind=None):
             ok = e.cherche(r"^\W*OK\W*$", lignes, dernier=True)
             e.clic_texte(ok, dx=3) if ok else e.touche("{ENTER}")
             time.sleep(2)
+        elif etat == "msg_upgrade":
+            ok = e.cherche(r"^\W*OK\W*$", lignes, dernier=True)
+            e.clic_texte(ok, dx=3) if ok else e.touche("{ENTER}")
+            time.sleep(1.5)
         elif etat == "msg_deja":                 # original déjà connu d'ECM : on parcourt sa base
             oui = e.cherche(OUI, lignes)
             e.clic_texte(oui, dx=5) if oui else e.touche("{ENTER}")
@@ -1574,9 +1581,21 @@ def _analyser(e, nom, log, prog, ind=None):
             rang = next((l for l in lignes if re.search(r"\d{4}-\d{2}-\d{2}", l["t"])), None)
             if rang:
                 e.clic_texte(rang, dx=5)
-            acc = e.cherche(r"cepter fichier|Accepter", lignes)
+            acc = e.cherche(r"cepter fichier|Accepter|cepter\s*f", lignes)
             if not acc:
-                raise EtapeRatee("bouton « Accepter fichier d'origine » introuvable")
+                # bouton mal lu (souvent coupé « ccepter fichier d'Origin ») : il est en bas à droite, sur la ligne
+                # de « Supprimer le fichier », sous la colonne « Dernière modification »
+                sup = e.cherche(r"Supprimer le fichier", lignes)
+                der = e.cherche(r"Derni.re modif", lignes)
+                manque_acc += 1
+                if sup and der and manque_acc >= 2:
+                    acc = {**sup, "x": der["x"] + 100}
+                else:
+                    if manque_acc > 4:
+                        raise EtapeRatee("bouton « Accepter fichier d'origine » introuvable")
+                    _souris_ailleurs(e)
+                    time.sleep(1)
+                    continue
             e.clic_texte(acc, dx=10)
             accepte = True
         elif etat == "recherche_driver":
