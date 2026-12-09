@@ -1542,6 +1542,8 @@ def piloter(chemin, log=print, ind=None):
 def preparer_vnc():
     """Dépose l'installateur TightVNC Server et son script dans le dossier partagé (une seule fois)."""
     src = RACINE / "mapgab" / "outils" / MSI_VNC
+    if (vm() or {}).get("type") != "virtualbox":
+        return                                  # VMware a son propre VNC : rien à déposer dans le dossier d'échange
     from . import echange
     ECH = echange.dossier()
     try:

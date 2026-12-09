@@ -195,6 +195,10 @@ def rejouer(e, nom="import_winols", log=print, delai=25, depuis=0, dossiers=None
             e.v.touche(s["touche"])
         elif t == "molette":
             e.v.molette(int(x), int(y), crans=int(s.get("crans", -3)))
+        try:                                   # souris écartée : elle ne cache plus le texte lu à l'écran
+            e.v.bouger(max(10, e.v.w - 40), max(10, e.v.h // 2))
+        except Exception:  # noqa
+            pass
         time.sleep(float(s.get("pause", 1.5)))
         if s.get("attendu") and not e.attendre(s["attendu"], delai=15):
             log(f"VM WinOLS (recette) : étape {i} — écran attendu « {s['attendu']} » absent, arrêt")
