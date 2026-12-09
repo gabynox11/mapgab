@@ -1768,8 +1768,16 @@ def _analyser(e, nom, log, prog, ind=None):
             acc = e.cherche(r"cepter\s*driver|epter\s*driver|Accepter", lignes)
             if not acc:
                 tel = e.cherche(r"T[ée]l[ée]charger\s*driver", lignes)
+                so = e.cherche(r"^\W*Sortie\W*$", lignes)
+                mo = e.cherche(r"Modifier\s*driver", lignes)
                 if tel:                         # bouton mal lu : juste à droite de « Télécharger driver »
                     acc = {**tel, "x": tel["x"] + 165}
+                elif so:                        # sinon juste au-dessus de « Sortie » (même bord droit de la fenêtre)
+                    acc = {**so, "x": so["x"] - 62, "y": (mo["y"] if mo else so["y"] - 46)}
+                elif mo:                        # ou sur la ligne de « Modifier driver », côté droit
+                    acc = {**mo, "x": mo["x"] + 643}
+                if acc:
+                    log("ECM : bouton « Accepter driver » mal lu, cliqué d'après sa place")
             if not acc:
                 raise EtapeRatee("bouton « Accepter driver » introuvable")
             e.clic_texte(acc, dx=10)
