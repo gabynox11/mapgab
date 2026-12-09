@@ -578,6 +578,7 @@ def discuter_flux(historique, question, modele, contexte=""):
     msgs = [{"role": "system", "content": systeme}]
     msgs += [{"role": m.get("role"), "content": str(m.get("content", ""))} for m in historique[-8:]]
     msgs.append({"role": "user", "content": question})
+    assurer_ollama()                         # Ollama fermé ou planté : relancé avant la question
     for essai in range(2):
         try:
             for bout in _flux_ollama(modele, msgs):
@@ -593,6 +594,11 @@ def discuter_flux(historique, question, modele, contexte=""):
                 yield "(Le téléphone a décroché : je réponds avec l'IA du PC, un peu plus lente.)\n\n"
                 modele = MODELE
                 continue
+            if OLLAMA == LOCAL:                 # IA du PC : Ollama relancé, question reposée une fois
+                if essai == 0 and assurer_ollama(60):
+                    continue
+                yield f"(L'IA du PC (Ollama) ne répond pas, même après relance. Détail : {detail})"
+                return
             revenu = _attendre_ollama()
             plus_petit = next((n for n in modeles_telephone() if n.startswith("qwen3:8b") and n != modele), None)
             if essai == 0 and revenu and plus_petit and "14b" in modele:
@@ -746,6 +752,42 @@ def _cpu():
     return {"num_thread": _CPU["n"]} if _CPU["n"] else {}
 
 
+def assurer_ollama(attente=45):
+    """IA du PC : si Ollama ne répond pas (fermé, planté, PC redémarré), on le relance et on attend qu'il réponde.
+    Renvoie True si Ollama répond."""
+    import os
+    import subprocess
+    import time
+    if OLLAMA != LOCAL:
+        return True
+    try:
+        requests.get(f"{LOCAL}/api/version", timeout=2).raise_for_status()
+        return True
+    except requests.RequestException:
+        pass
+    if os.name != "nt":
+        return False
+    try:
+        app = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama app.exe"
+        sans = dict(creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), capture_output=True, timeout=20)
+        subprocess.run(["taskkill", "/F", "/IM", "ollama.exe"], **sans)        # serveur figé : on repart propre
+        if app.exists():
+            subprocess.run(["taskkill", "/F", "/IM", "ollama app.exe"], **sans)
+            subprocess.Popen([str(app)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        else:
+            subprocess.Popen(["ollama", "serve"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except Exception:  # noqa
+        return False
+    fin = time.time() + attente
+    while time.time() < fin:
+        try:
+            requests.get(f"{LOCAL}/api/version", timeout=2).raise_for_status()
+            return True
+        except requests.RequestException:
+            time.sleep(2)
+    return False
+
+
 def regler_ollama(log=print):
     """Une seule fois sur Windows : calcul d'attention optimisé et mémoire de contexte compressée pour Ollama
     (variables d'environnement), puis redémarrage d'Ollama pour qu'il les prenne. Rien n'est changé dans les modèles."""
@@ -812,6 +854,7 @@ def _niveau(question, fichier):
 def prechauffer():
     """Charge le modèle du téléphone en mémoire tout de suite (sinon la 1re question attend ce chargement)."""
     try:
+        assurer_ollama()
         if sur_telephone():
             requests.post(f"{OLLAMA}/api/generate", json={"model": modele_telephone(), "prompt": "",
                                                            "keep_alive": "60m"}, timeout=180)
@@ -830,6 +873,7 @@ def prechauffer():
 def discuter(historique: list, question: str, outils: dict = None, trace=None, modele=None, fichier=True) -> str:
     outils = outils or {}
     serveur_ia()
+    assurer_ollama()                         # Ollama fermé ou planté : relancé avant la question
     niveau = _niveau(question, fichier)
     if not modele:
         modele = modele_adapte(question, niveau) if sur_telephone() else MODELE
@@ -846,6 +890,7 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
                                                   if niveau == "savoir" else "") + _exemples_qr(question)}]
     msgs += [{"role": m.get("role"), "content": str(m.get("content", ""))} for m in historique[-12:]]
     msgs.append({"role": "user", "content": question})
+    relance = False
     for _ in range(14):
         try:
             r = requests.post(f"{OLLAMA}/api/chat", json={"model": modele, "messages": msgs,
@@ -859,6 +904,9 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
         except requests.RequestException:
             if OLLAMA != LOCAL and serveur_ia(forcer=True) == LOCAL and modele != MODELE:
                 modele = MODELE                     # le téléphone a décroché : l'IA du PC prend le relais
+                continue
+            if OLLAMA == LOCAL and not relance and assurer_ollama(60):
+                relance = True                      # Ollama relancé : la question est reposée une fois
                 continue
             return (f"Je ne peux pas joindre Ollama. Vérifie qu'il est lancé et que le modèle est installé "
                     f"(commande : ollama pull {modele}).")
