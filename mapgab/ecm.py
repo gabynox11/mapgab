@@ -1544,6 +1544,23 @@ def _fermer_ecm(e, titre):
     return False
 
 
+SANS_MEMOIRE = True     # chaque carto : ECM relancé à neuf, sa base d'originaux enregistrés n'est jamais utilisée
+
+
+def _session_neuve(e, log):
+    """Avant chaque carto : tout ce qui reste d'ECM dans la VM (fenêtres, boîtes, éditeur, Upgrade) est refermé,
+    pour que la lecture parte d'un ECM qui vient d'être lancé, sans rien de la carto précédente."""
+    _fermer_messages(e)
+    lignes = e.lire()
+    if _etat(e, lignes) in ("bureau", "demarrage") and not e.cherche(r"flash drive not detected", lignes):
+        return
+    log("ECM : session précédente refermée, ECM repart à neuf pour cette carto")
+    _quitter_ecm(e)
+    lignes = e.lire()
+    if e.cherche(r"Alientech|ECM Titanium 1\.|Parcourir Base|Recherche Driver", lignes):
+        _fermer_ecm(e, e.cherche(r"Alientech|ECM Titanium 1\.|Parcourir Base|Recherche Driver", lignes))
+
+
 def _analyser(e, nom, log, prog, ind=None):
     """Automate : lit l'écran, reconnaît l'état d'ECM et fait l'action suivante, jusqu'à la liste des cartes.
     Quel que soit l'état de départ (bureau, erreur XP, boîte de dialogue restée ouverte, carte ouverte…)."""
@@ -1555,7 +1572,11 @@ def _analyser(e, nom, log, prog, ind=None):
     vide_depuis, relances = None, 0          # fenêtre principale revenue sans fichier chargé : on relance, pas d'attente sans fin
     upgrade = 0                              # essais pour refermer la boîte d'ECM Titanium Upgrade
     manque_acc = 0                           # lectures sans le bouton « Accepter fichier d'origine »
+    base_refusee, fermetures_bdd = False, 0  # base d'ECM (originaux déjà enregistrés) jamais utilisée
     relance_ecm = False                      # ECM resté ouvert dans la VM mise en veille : on le relance une fois
+    if SANS_MEMOIRE:
+        _session_neuve(e, log)
+        relance_ecm = True                   # déjà fait ici
     debut = time.time()
     while time.time() - debut < 540:
         lignes = e.lire()
@@ -1600,9 +1621,27 @@ def _analyser(e, nom, log, prog, ind=None):
             time.sleep(1.5)
             if upgrade > 8:
                 raise EtapeRatee("boîte « flash drive not detected » impossible à refermer")
-        elif etat == "msg_deja":                 # original déjà connu d'ECM : on parcourt sa base
-            oui = e.cherche(OUI, lignes)
-            e.clic_texte(oui, dx=5) if oui else e.touche("{ENTER}")
+        elif etat == "msg_deja":
+            # original déjà dans la base d'ECM : NON, on ne s'en sert pas. Chaque carto est lue comme si ECM la
+            # découvrait (session neuve) : driver reconnu d'après le fichier lui-même.
+            non = e.cherche(r"^\W*(Non|No)\W*$", lignes, dernier=True)
+            e.clic_texte(non, dx=3) if non else e.touche("n")
+            if not base_refusee:
+                log("ECM : original déjà dans la base d'ECM : non utilisé, identification depuis le fichier")
+            base_refusee = True
+            time.sleep(2)
+        elif etat == "parcourir_bdd" and SANS_MEMOIRE:
+            # fenêtre « Parcourir Base de Données » : mémoire d'ECM, jamais utilisée. Fermée par sa croix.
+            fermetures_bdd += 1
+            if fermetures_bdd > 4:
+                raise EtapeRatee("fenêtre « Parcourir Base de Données » d'ECM impossible à refermer")
+            titre = e.cherche(r"Parcourir Base", lignes)
+            x = _croix_fenetre(e, titre) if titre else None
+            if x:
+                e.clic(*x)
+            else:
+                e.touche("%{F4}")
+            time.sleep(2)
         elif etat == "parcourir_bdd":
             rang = next((l for l in lignes if re.search(r"\d{4}-\d{2}-\d{2}", l["t"])), None)
             if rang:
