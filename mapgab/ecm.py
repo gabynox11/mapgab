@@ -697,6 +697,19 @@ FACT = re.compile(r"K\s*=\s*(\d+(?:[.,]\d+)?)(?![\w.,])")
 ITEM = re.compile(r"^(.{3,80}?)\s*[\(\[{]\s*([\dlIi|]{1,3})\s*[\)\]}]?\s*$")   # « (1) » lu « (l) », « (1 »…
 
 
+def _texte_rangs(lignes, tol=8):
+    """Texte de l'écran remis dans l'ordre de lecture : par rangée (même hauteur à ±tol px), de gauche à droite.
+    L'OCR rend « Adr. » et « 0x1DAFA8 » comme deux lignes éloignées dans sa liste : jointes telles quelles,
+    l'adresse n'était plus trouvée."""
+    rangs = []
+    for x in sorted(lignes, key=lambda x: x["y"]):
+        if rangs and abs(rangs[-1][0] - x["y"]) <= tol:
+            rangs[-1][1].append(x)
+        else:
+            rangs.append([x["y"], [x]])
+    return " | ".join(" ".join(m["t"] for m in sorted(r, key=lambda m: m["x"])) for _, r in rangs)
+
+
 def _relire_barre(e, ecran):
     """Relit, agrandie, la barre d'état de l'éditeur de table (« Adr. 0x… », « Taille 14x16 », « K = 0.1 »)."""
     img = getattr(e, "img", None)
@@ -711,7 +724,7 @@ def _relire_barre(e, ecran):
         x0 = max(0, adr["x"] - 60)
         bout = img.crop((x0, y0, min(img.width, x0 + 900), y1))
         bout = ImageOps.expand(bout.resize((bout.width * 2, bout.height * 2), Image.LANCZOS), 20, fill="white")
-        txt = " ".join(l["t"] for l in ocr.lire_image(bout, k=2))
+        txt = _texte_rangs(ocr.lire_image(bout, k=2))
         # chiffres lus comme lettres (« K=O.I », « 0x1C3S6C ») : corrigés seulement dans les nombres
         return re.sub(r"(K\s*=\s*)([0-9OoIl.,]+)", lambda m: m.group(1) + m.group(2).translate(str.maketrans("OoIl", "0011")), txt)
     except Exception:  # noqa
@@ -750,7 +763,7 @@ def _lire_cartes(e, log, prog=None):
                        and ITEM.match(x["t"].strip())], key=lambda x: x["y"])
 
     def lire_editeur(ecran, l=None):
-        txt = " ".join(x["t"] for x in ecran)
+        txt = _texte_rangs(ecran)            # rangée par rangée, de gauche à droite (« Adr. » puis « 0x1DAFA8 »)
         # titre pris sur SA ligne seulement (le texte joint de tout l'écran collait le menu au nom de la carte)
         m_t = next((m for m in (TITRE.search(x["t"]) for x in ecran) if m), None)
         if m_t:
