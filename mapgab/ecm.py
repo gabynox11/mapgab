@@ -942,6 +942,8 @@ def _etat(e, lignes):
     if re.search(r"Synaptics|encountered a problem|Box ?Tray|vbg.?R3|Send Error Report", t, re.I) or \
             any(re.fullmatch(r"\W*Error Reporting\W*", l["t"].strip(), re.I) for l in lignes):
         return "erreur_xp"
+    if re.search(ARRET_XP, t, re.I):
+        return "arret_xp"                    # « Arrêter l'ordinateur » ouvert par erreur : Annuler
     if re.search(r"flash drive not detected|cl[ée] USB.{0,20}(non|pas) d[ée]tect", t, re.I):
         return "msg_upgrade"                 # « ECM Titanium Upgrade Program : flash drive not detected » : OK
     if re.search(r"(?:É|E|)diter table|table\s*:", t):
@@ -1507,19 +1509,47 @@ def _quitter_ecm(e):
                 e.clic_texte(ok, dx=3) if ok else e.clic(msg["x"] + 63, msg["y"] + 45)   # début du message → bouton OK
                 time.sleep(1.5)
                 continue
-            if _etat(e, lignes) in ("bureau",):
+            if _annuler_arret_xp(e, lignes):
+                continue
+            etat = _etat(e, lignes)
+            if etat in ("bureau",):
                 return
-            if _etat(e, lignes) in ("dialogue_fichier", "parcourir_bdd", "recherche_driver"):
-                e.touche("{ESC}")
-            else:
-                e.touche("%{F4}")
+            # JAMAIS de touche sans avoir d'abord cliqué la barre de titre d'une fenêtre d'ECM : Alt+F4 envoyé au
+            # bureau de XP ouvre « Arrêter l'ordinateur » (la VM s'était éteinte ainsi)
+            titre = e.cherche(TITRES_ECM, lignes)
+            if not titre:
+                return                           # rien d'ECM à l'écran : rien à fermer
+            e.clic_texte(titre, dx=40)
+            time.sleep(0.4)
+            e.touche("{ESC}" if etat in ("dialogue_fichier", "parcourir_bdd", "recherche_driver") else "%{F4}")
             time.sleep(1.5)
     except BaseException:  # noqa
         pass
 
 
+TITRES_ECM = r"Alientech|ECM Titanium 1\.\d+\s*-|Parcourir Base|Recherche Driver|S[ée]lection EPROM|(?:É|E|)diter table"
+ARRET_XP = r"Turn off computer|Arr[êe]ter l.ordinateur|Log Off Windows|Fermer la session|Shut Down Windows"
+
+
+def _annuler_arret_xp(e, lignes):
+    """Boîte « Arrêter l'ordinateur » / « Fermer la session » de XP ouverte par erreur : Annuler, jamais Entrée."""
+    if not e.cherche(ARRET_XP, lignes):
+        return False
+    an = e.cherche(r"^\W*(Cancel|Annuler)\W*$", lignes)
+    if an:
+        e.clic_texte(an, dx=5)
+    else:
+        e.touche("{ESC}")
+    time.sleep(1.5)
+    return True
+
+
 def _fermer_ecm(e, titre):
     """Ferme ECM même figé : Alt+F4, sinon la croix de la fenêtre puis « Terminer maintenant » de Windows XP."""
+    if not titre:
+        return False
+    e.clic_texte(titre, dx=40)               # la fenêtre d'ECM d'abord au premier plan (jamais Alt+F4 au bureau)
+    time.sleep(0.4)
     e.touche("%{F4}")
     time.sleep(3)
     lignes = e.lire()
@@ -1552,13 +1582,16 @@ def _session_neuve(e, log):
     pour que la lecture parte d'un ECM qui vient d'être lancé, sans rien de la carto précédente."""
     _fermer_messages(e)
     lignes = e.lire()
+    if _annuler_arret_xp(e, lignes):
+        lignes = e.lire()
     if _etat(e, lignes) in ("bureau", "demarrage") and not e.cherche(r"flash drive not detected", lignes):
         return
     log("ECM : session précédente refermée, ECM repart à neuf pour cette carto")
     _quitter_ecm(e)
     lignes = e.lire()
-    if e.cherche(r"Alientech|ECM Titanium 1\.|Parcourir Base|Recherche Driver", lignes):
-        _fermer_ecm(e, e.cherche(r"Alientech|ECM Titanium 1\.|Parcourir Base|Recherche Driver", lignes))
+    titre = e.cherche(TITRES_ECM, lignes)
+    if titre:
+        _fermer_ecm(e, titre)
 
 
 def _analyser(e, nom, log, prog, ind=None):
@@ -1588,8 +1621,14 @@ def _analyser(e, nom, log, prog, ind=None):
             e.touche("{ESC}")
         if etat == "erreur_xp":
             _fermer_messages(e, lignes)
+        elif etat == "arret_xp":
+            _annuler_arret_xp(e, lignes)
         elif etat == "editeur":
-            e.touche("%{F4}")
+            t = e.cherche(r"(?:É|E|)diter table|table\s*:", lignes)
+            if t:
+                e.clic_texte(t, dx=40)          # éditeur au premier plan avant Alt+F4
+                time.sleep(0.3)
+                e.touche("%{F4}")
         elif etat == "msg_effacer":
             oui = e.cherche(OUI, lignes)
             e.clic_texte(oui, dx=5) if oui else e.touche("{ENTER}")
@@ -1616,7 +1655,7 @@ def _analyser(e, nom, log, prog, ind=None):
                 e.clic_texte(ok, dx=3)
             elif msg and upgrade % 3 != 0:
                 e.clic(msg["x"] + 63, msg["y"] + 45)   # début du message → bouton OK
-            else:
+            elif titre:                         # touches seulement si sa barre de titre vient d'être cliquée
                 e.touche("%{F4}" if upgrade % 3 == 0 else "{ENTER}")
             time.sleep(1.5)
             if upgrade > 8:
@@ -1639,7 +1678,9 @@ def _analyser(e, nom, log, prog, ind=None):
             x = _croix_fenetre(e, titre) if titre else None
             if x:
                 e.clic(*x)
-            else:
+            elif titre:
+                e.clic_texte(titre, dx=40)
+                time.sleep(0.3)
                 e.touche("%{F4}")
             time.sleep(2)
         elif etat == "parcourir_bdd":
