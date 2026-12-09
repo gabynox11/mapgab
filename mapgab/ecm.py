@@ -1498,13 +1498,13 @@ def _quitter_ecm(e):
                 e.clic_texte(oui, dx=5)         # « quitter ECM ? » : oui
                 time.sleep(1.5)
                 continue
-            msg = e.cherche(r"flash drive not detected", lignes)
+            msg = next((l for l in lignes if re.search(r"flash drive not detected", l["t"], re.I)), None)
             if msg:                              # boîte d'ECM Titanium Upgrade : titre puis OK sous le message
                 titre = e.cherche(r"Upgrade Program", lignes)
                 if titre:
                     e.clic_texte(titre, dx=10)
                 ok = e.cherche(r"^\W*OK\W*$", lignes, dernier=True)
-                e.clic_texte(ok, dx=3) if ok else e.clic(msg["x"] + 63, msg["y"] + 45)
+                e.clic_texte(ok, dx=3) if ok else e.clic(msg["x"] + 63, msg["y"] + 45)   # début du message → bouton OK
                 time.sleep(1.5)
                 continue
             if _etat(e, lignes) in ("bureau",):
@@ -1587,14 +1587,14 @@ def _analyser(e, nom, log, prog, ind=None):
             if upgrade == 1:
                 log("ECM : boîte « flash drive not detected » refermée (OK)")
             ok = e.cherche(r"^\W*OK\W*$", lignes, dernier=True)
-            msg = e.cherche(r"flash drive not detected|non d[ée]tect", lignes)
+            msg = next((l for l in lignes if re.search(r"flash drive not detected|non d[ée]tect", l["t"], re.I)), None)
             titre = e.cherche(r"Upgrade Program", lignes)
             if titre:
                 e.clic_texte(titre, dx=10)
             if ok:
                 e.clic_texte(ok, dx=3)
             elif msg and upgrade % 3 != 0:
-                e.clic(msg["x"] + 63, msg["y"] + 45)
+                e.clic(msg["x"] + 63, msg["y"] + 45)   # début du message → bouton OK
             else:
                 e.touche("%{F4}" if upgrade % 3 == 0 else "{ENTER}")
             time.sleep(1.5)
