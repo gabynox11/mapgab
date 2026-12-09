@@ -1437,10 +1437,21 @@ async function majFormes() {
 $("#btnFormesPartager").onclick = async () => {
   try {
     const r = await api("/api/formes/partager", {json: {}});
-    $("#formesLien").innerHTML = `${r.formes} formes prêtes : ${_esc(r.chemin)}<br>Dépose ce fichier sur <b>${_esc(r.envoyer)}</b> (GitHub propose alors une contribution).`;
+    $("#formesLien").innerHTML = r.auto
+      ? `${r.formes} formes anonymes envoyées sur GitHub (${_esc(r.chemin)}). <a href="${_esc(r.page)}" target="_blank" rel="noopener">Voir communauté/formes</a>`
+      : `${r.formes} formes prêtes : ${_esc(r.chemin)}<br>Glisse ce fichier sur la page GitHub ouverte : `
+        + `<a href="${_esc(r.envoyer)}" target="_blank" rel="noopener">Envoyer sur GitHub › communaute/formes</a> (GitHub crée la contribution).`;
   } catch (e) {}
 };
 majFormes();
+// liens GitHub des formes : ouverts dans le navigateur du PC (la fenêtre MapGab n'ouvre pas les liens externes)
+document.addEventListener("click", async ev => {
+  const a = ev.target.closest && ev.target.closest('a[href*="/communaute/formes"]');
+  if (!a) return;
+  ev.preventDefault();
+  try { await api("/api/formes/ouvrir_github", {json: {url: a.href}}); }
+  catch (e) { window.open(a.href, "_blank"); }
+});
 
 
 // ---------- voyants des machines virtuelles (vert = active, orange = veille, rouge = éteinte) ----------

@@ -1667,8 +1667,12 @@ def formes_etat():
 
 @app.post("/api/formes/partager")
 def formes_partager():
-    """Prépare le fichier à partager : uniquement des formes anonymes (aucune adresse, aucun nom, aucune donnée)."""
-    from . import forme as FO
+    """Partage les formes apprises : uniquement des formes anonymes (aucune adresse, aucun nom, aucune donnée).
+    - Poste qui publie (jeton GitHub présent) : fichier déposé dans communaute/formes puis envoyé tout seul sur GitHub.
+    - Autres postes : fichier prêt dans « a_partager », et la page GitHub d'envoi (communaute/formes) s'ouvre :
+      il suffit d'y glisser le fichier (GitHub crée alors la contribution)."""
+    import hashlib
+    from . import forme as FO, maj
     try:
         protos = json.loads(FO.LOCAL.read_text(encoding="utf-8")).get("prototypes", [])
     except (OSError, ValueError):
@@ -1677,18 +1681,58 @@ def formes_partager():
         raise HTTPException(400, "Aucune forme apprise pour l'instant (ouvre une carto avec une définition, ou valide un profil)")
     cles = ("nx", "ny", "ax", "ay", "x0", "x1", "y0", "y1", "vmin", "vmax", "role", "famille")
     propres = [{k: p[k] for k in cles if k in p} for p in protos]
-    sortie = RACINE / "a_partager" / f"formes_{time.strftime('%Y%m%d_%H%M')}.json"
+    texte = json.dumps({"format": "mapgab-formes/1", "prototypes": propres}, ensure_ascii=False, indent=0)
+    page = f"https://github.com/{DEPOT_GITHUB}/tree/main/communaute/formes"
+    envoyer = f"https://github.com/{DEPOT_GITHUB}/upload/main/communaute/formes"
+    pb = maj.controler("communaute/formes/formes.json", texte)
+    if pb:
+        S.log("Formes NON partagées (contrôle de confidentialité) : " + " ; ".join(pb[:3]), "danger")
+        raise HTTPException(400, "Partage bloqué : le fichier contiendrait une information privée")
+    nom = f"formes_{time.strftime('%Y%m%d')}_{hashlib.sha1(texte.encode()).hexdigest()[:8]}.json"
+    if maj.SOURCE.exists() and maj.JETON.exists():
+        sortie = FO.COMMUN / nom
+        deja = sortie.exists()
+        FO.COMMUN.mkdir(parents=True, exist_ok=True)
+        sortie.write_text(texte, encoding="utf-8")
+
+        def envoi():
+            try:
+                maj.publier(lambda t, *_: S.log(f"Formes : {t}", "biblio"))
+            except Exception as e:  # noqa
+                S.log(f"Formes : envoi sur GitHub impossible ({type(e).__name__})", "attention")
+        threading.Thread(target=envoi, daemon=True).start()
+        S.log(f"{len(propres)} formes anonymes envoyées sur GitHub (communaute/formes/{nom})"
+              + (" — déjà partagées à l'identique" if deja else ""), "ok")
+        return {"auto": True, "chemin": f"communaute/formes/{nom}", "formes": len(propres), "page": page, "envoyer": envoyer}
+    sortie = RACINE / "a_partager" / nom
     sortie.parent.mkdir(exist_ok=True)
-    sortie.write_text(json.dumps({"format": "mapgab-formes/1", "prototypes": propres}, ensure_ascii=False, indent=0),
-                      encoding="utf-8")
-    S.log(f"Formes prêtes à partager : {sortie} ({len(propres)} formes, anonymes)", "ok")
+    sortie.write_text(texte, encoding="utf-8")
+    S.log(f"Formes prêtes à partager : {sortie} ({len(propres)} formes, anonymes). Glisse-le sur la page GitHub qui "
+          "vient de s'ouvrir.", "ok")
     if sys.platform == "win32":
         try:
             subprocess.Popen(["explorer", "/select,", str(sortie)])
         except OSError:
             pass
-    return {"chemin": str(sortie), "formes": len(propres),
-            "envoyer": f"https://github.com/{DEPOT_GITHUB}/upload/main/communaute/formes"}
+        try:
+            import webbrowser
+            webbrowser.open(envoyer)
+        except Exception:  # noqa
+            pass
+    return {"auto": False, "chemin": str(sortie), "formes": len(propres), "page": page, "envoyer": envoyer}
+
+
+@app.post("/api/formes/ouvrir_github")
+def formes_ouvrir_github(d: dict):
+    """Ouvre dans le navigateur la page GitHub communaute/formes du projet (envoi ou consultation), rien d'autre."""
+    import webbrowser
+    url = str(d.get("url", ""))
+    permises = (f"https://github.com/{DEPOT_GITHUB}/upload/main/communaute/formes",
+                f"https://github.com/{DEPOT_GITHUB}/tree/main/communaute/formes")
+    if url not in permises:
+        raise HTTPException(400, "Adresse refusée")
+    webbrowser.open(url)
+    return {"ok": True}
 
 
 @app.get("/api/empreintes")
