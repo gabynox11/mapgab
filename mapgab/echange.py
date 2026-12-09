@@ -40,13 +40,24 @@ def dossier():
     d = None
     try:
         r = json.loads(REGLAGE.read_text(encoding="utf-8"))
-        if r.get("dossier") and Path(r["dossier"]).parent.exists():
-            d = Path(r["dossier"])
     except (OSError, ValueError):
-        pass
+        r = {}
+    if r.get("dossier") and Path(r["dossier"]).parent.exists():
+        d = Path(r["dossier"])
     if d is None:
         lab = _partage_log_app_beta()
-        d = lab / "MapGab_cartos" if lab else DEFAUT
+        if lab:
+            d = lab / "MapGab_cartos"
+            if r.get("dernier") != str(d):            # retenu : reste le même si la VM est momentanément absente
+                try:
+                    REGLAGE.parent.mkdir(parents=True, exist_ok=True)
+                    REGLAGE.write_text(json.dumps({**r, "dernier": str(d)}, ensure_ascii=False), encoding="utf-8")
+                except OSError:
+                    pass
+        elif r.get("dernier") and Path(r["dernier"]).parent.exists():
+            d = Path(r["dernier"])
+        else:
+            d = DEFAUT
     try:
         d.mkdir(parents=True, exist_ok=True)
     except OSError:
@@ -58,7 +69,7 @@ def dossier():
 def chemin_vm():
     """Dossiers à ouvrir dans la VM WinOLS sous « Shared Folders » pour arriver à carto.bin."""
     d = dossier()
-    lab = _partage_log_app_beta()
+    lab = _partage_log_app_beta() or (d.parent if d.parent.name.lower() == "log_app_beta" else None)
     if lab:
         try:
             rel = d.relative_to(lab)
