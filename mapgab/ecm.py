@@ -697,6 +697,13 @@ FACT = re.compile(r"K\s*=\s*(\d+(?:[.,]\d+)?)(?![\w.,])")
 ITEM = re.compile(r"^(.{3,80}?)\s*[\(\[{]\s*([\dlIi|]{1,3})\s*[\)\]}]?\s*$")   # « (1) » lu « (l) », « (1 »…
 
 
+def _adresse_courte(brut):
+    """Adresse lue avec un chiffre de moins qu'il n'en faut pour ce fichier (2 Mo : 0x1xxxxx, 6 chiffres)."""
+    hx = re.sub(r"\s", "", brut)
+    besoin = len(f"{max(TAILLE_FICHIER[0] - 1, 0):X}") if TAILLE_FICHIER[0] else 0
+    return besoin >= 6 and len(hx) < besoin and hx[:1] in "1lI"   # commence par 1 mais trop courte : chiffre sauté
+
+
 def _texte_rangs(lignes, tol=8):
     """Texte de l'écran remis dans l'ordre de lecture : par rangée (même hauteur à ±tol px), de gauche à droite.
     L'OCR rend « Adr. » et « 0x1DAFA8 » comme deux lignes éloignées dans sa liste : jointes telles quelles,
@@ -770,9 +777,13 @@ def _lire_cartes(e, log, prog=None):
             noms.add(_norm_nom(m_t.group(1)))
         m_a = ADR.search(txt)
         m_s, m_k = TAILLE.search(txt), FACT.search(txt)
+        if m_a and _adresse_courte(m_a.group(1)):
+            m_a = None                       # chiffre sauté (« 0x1F0C0 » pour 0x1F0C0x) : relue agrandie
         if not (m_a and m_s and m_k):       # barre d'état en petite police : relue agrandie (l'OCR saute « 0x1C356C »)
             bas = _relire_barre(e, ecran)
-            m_a, m_s, m_k = m_a or ADR.search(bas), m_s or TAILLE.search(bas), FACT.search(bas) or m_k
+            m_a2 = ADR.search(bas)
+            m_a = m_a or (m_a2 if m_a2 and not _adresse_courte(m_a2.group(1)) else None)
+            m_s, m_k = m_s or TAILLE.search(bas), FACT.search(bas) or m_k
         nom = (m_t.group(1) if m_t else (ITEM.match(l["t"].strip()).group(1) if l else "")).strip()
         if not m_a or not nom:
             e.debug(f"ecm_carte_sans_adresse_{len(vus)}")
