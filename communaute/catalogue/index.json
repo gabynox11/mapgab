@@ -1,6 +1,6 @@
 {
  "format": "mapgab-catalogue-index/1",
- "date": "2026-12-09",
+ "date": "2026-12-10",
  "marques": {
   "ALFA ROMEO": {
    "GT": {
@@ -25,12 +25,14 @@
       "logiciel": "1037400513",
       "calculateur": "EDC16",
       "puissance": null,
-      "cartes": 201,
+      "cartes": 212,
       "roles": [
+       "consigne_rail",
        "consigne_turbo",
        "couple_vers_quantite",
        "demande_conducteur",
-       "duree_injection"
+       "duree_injection",
+       "limiteur_fumee"
       ],
       "fichier": "EDC16/1037400513.json"
      }
