@@ -1747,7 +1747,13 @@ def _analyser(e, nom, log, prog, ind=None):
                     e.clic_texte(so, dx=5)
                 log("ECM : aucun driver compatible pour ce fichier")
                 return []
-            rang = next((l for l in lignes if re.match(r"^[A-Z]\d{3,}", l["t"].strip())), None)
+            # nom du driver (« D571_513 », lu « DS71_S13 ») : 1re ligne sous l'en-tête « Nom » du résultat
+            rang = next((l for l in lignes if re.match(r"^[A-Z][A-Z0-9]\d{2,}[_\-]?\w*$", l["t"].strip())), None)
+            nom_col = e.cherche(r"^\W*Nom\W*$", lignes)
+            if not rang and nom_col:
+                sous = sorted([l for l in lignes if abs(l["x"] - nom_col["x"]) < 40 and 8 < l["y"] - nom_col["y"] < 40],
+                              key=lambda l: l["y"])
+                rang = sous[0] if sous else None
             autre = _autre_calculateur(lignes, (ind or {}).get("calculateurs"))
             if autre and not voisin:
                 so = e.cherche(r"^\W*Sortie\W*$", lignes)
@@ -1756,7 +1762,14 @@ def _analyser(e, nom, log, prog, ind=None):
                                  f"({autre[1]}) : relevé refusé pour ne pas croiser deux fichiers différents")
             if rang:
                 e.clic_texte(rang, dx=5)
-            acc = e.cherche(r"Accepter driver", lignes)
+                _souris_ailleurs(e)
+                time.sleep(0.8)
+                lignes = e.lire()               # bouton grisé tant qu'aucun driver n'est sélectionné : relu après le clic
+            acc = e.cherche(r"cepter\s*driver|epter\s*driver|Accepter", lignes)
+            if not acc:
+                tel = e.cherche(r"T[ée]l[ée]charger\s*driver", lignes)
+                if tel:                         # bouton mal lu : juste à droite de « Télécharger driver »
+                    acc = {**tel, "x": tel["x"] + 165}
             if not acc:
                 raise EtapeRatee("bouton « Accepter driver » introuvable")
             e.clic_texte(acc, dx=10)
