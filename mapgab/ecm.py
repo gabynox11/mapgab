@@ -960,6 +960,64 @@ def _autre_calculateur(lignes, attendus):
     return sorted(vus)[0], sorted(att)[0]
 
 
+def _meilleur_driver(lignes, ind):
+    """Résultat de « Recherche Driver » : choisit la ligne la plus sûre au lieu de la première.
+    Chaque ligne (driver) est notée d'après ce que MapGab sait du fichier : calculateur (famille exacte),
+    marque, modèle, cylindrée, puissance. À égalité, l'ordre d'ECM est gardé (il met le plus proche en tête).
+    Renvoie (cellule « Nom » à cliquer, texte de la ligne, note, nb de drivers, égalité en tête) ou None."""
+    ind = ind or {}
+    nom_col = next((l for l in lignes if re.fullmatch(r"\W*Nom\W*", l["t"].strip())), None)
+    if not nom_col:
+        return None
+    fin_y = min([l["y"] for l in lignes if re.search(r"Effacer driver|Modifier\s*driver|T[ée]l[ée]charger|Sortie", l["t"])
+                 and l["y"] > nom_col["y"]] or [nom_col["y"] + 400])
+    corps = [l for l in lignes if nom_col["y"] + 8 < l["y"] < fin_y - 8 and l["x"] >= nom_col["x"] - 40]
+    rangs = []
+    for l in sorted(corps, key=lambda l: l["y"]):
+        if rangs and abs(rangs[-1][0] - l["y"]) <= 8:
+            rangs[-1][1].append(l)
+        else:
+            rangs.append([l["y"], [l]])
+    att = {_norme_calc(a) for a in (ind.get("calculateurs") or []) + [ind.get("famille") or ""] if a}
+    marque = (ind.get("marque") or "").upper()
+    modele = (ind.get("modele") or "").upper()
+    cyl, pw = ind.get("cylindree"), ind.get("puissance")
+    notes = []
+    for rang, (y, cellules) in enumerate(rangs):
+        cellules.sort(key=lambda c: c["x"])
+        nom = next((c for c in cellules if abs(c["x"] - nom_col["x"]) < 40), None)
+        if not nom:
+            continue
+        t = " ".join(c["t"] for c in cellules)
+        T = t.upper()
+        n = 0
+        vus = {_norme_calc(m.group(1)) for m in CALC.finditer(t)}
+        if att and vus:
+            if vus & att:
+                n += 4                                   # calculateur exact
+            elif any(v.startswith(a) or a.startswith(v) for v in vus for a in att):
+                n += 2                                   # même famille, écrit autrement
+            else:
+                n -= 6                                   # autre calculateur
+        if marque and any(a in T for a in ALIAS_MARQUE.get(marque, [marque])):
+            n += 2
+        if modele and modele in T:
+            n += 2
+        if cyl:
+            cyls = {int(c) for c in re.findall(r"\b(1[0-9]00|2[0-9]00|3[0-9]00)\b", T)}
+            n += 2 if cyl in cyls else (-2 if cyls else 0)
+        if pw:
+            pws = {int(c) for c in re.findall(r"\b(\d{2,3})\s*(?:CV|CH|HP|PS)\b", T)}
+            n += 2 if pw in pws else (-1 if pws else 0)
+        notes.append((n, -rang, nom, t))
+    if not notes:
+        return None
+    notes.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    n, _, nom, t = notes[0]
+    egal = len(notes) > 1 and notes[1][0] == n
+    return nom, t, n, len(notes), egal
+
+
 def _etat(e, lignes):
     """Où en est l'écran de la VM ? (lu, jamais supposé)"""
     t = " | ".join(l["t"] for l in lignes)
@@ -1771,8 +1829,15 @@ def _analyser(e, nom, log, prog, ind=None):
                     e.clic_texte(so, dx=5)
                 log("ECM : aucun driver compatible pour ce fichier")
                 return []
+            # plusieurs drivers proposés : le plus sûr d'après le fichier (calculateur, marque, modèle, cylindrée,
+            # puissance), pas forcément le premier
+            choix = _meilleur_driver(lignes, ind)
+            rang = choix[0] if choix else None
+            if choix and choix[3] > 1:
+                log(f"ECM : {choix[3]} drivers proposés, choisi le plus proche du fichier : « {choix[1][:90]} »"
+                    + (" (à égalité avec un autre : ordre d'ECM gardé, à vérifier)" if choix[4] else ""))
             # nom du driver (« D571_513 », lu « DS71_S13 ») : 1re ligne sous l'en-tête « Nom » du résultat
-            rang = next((l for l in lignes if re.match(r"^[A-Z][A-Z0-9]\d{2,}[_\-]?\w*$", l["t"].strip())), None)
+            rang = rang or next((l for l in lignes if re.match(r"^[A-Z][A-Z0-9]\d{2,}[_\-]?\w*$", l["t"].strip())), None)
             nom_col = e.cherche(r"^\W*Nom\W*$", lignes)
             if not rang and nom_col:
                 sous = sorted([l for l in lignes if abs(l["x"] - nom_col["x"]) < 40 and 8 < l["y"] - nom_col["y"] < 40],
