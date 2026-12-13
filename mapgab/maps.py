@@ -4,7 +4,8 @@ Formats reconnus (mots 16 bits, little ou big endian) :
   A : [nx][ny][axeX...][axeY...][données nx*ny]   (EDC16/EDC17 classique)
   B : [nx][axeX...][ny][axeY...][données]          (EDC15 / Marelli)
   C : [n][axe...][données n]                       (courbe)
-Formats ajoutés, activés selon le profil de la famille (familles/*.json) :
+Formats ajoutés, activés selon le profil de la famille (familles/*.json) ; famille inconnue : tous cherchés, en
+confiance basse (essai famille forcée inconnue : ME7.5 28/31 exactes, EDC17C46 6/8) :
   A8    : [nx][ny][axeX][axeY][données] tout en octets (ME7, vieux Marelli IAW, Siemens MS4x)
           — contrôlé sur deux ME7.5 avec leur DAMOS : 71 cartes exactes sur 77
   AF/BF : axes et données en virgule flottante 32 bits, en-tête [nx][ny] en u16 ou u32 (Bosch EDC17/MD1/MG1,
@@ -148,6 +149,9 @@ def trouver_cartes(data: bytes, courbes=False, endians=("<", ">"), bruit=None, f
         rech = familles.recherche(famille, data)
     except Exception:  # noqa
         rech = {}
+    inconnue = not rech
+    if inconnue:            # famille non reconnue : on cherche tous les formats, résultats en confiance basse
+        rech = {"octets_8": True, "flottants": True}
     if rech:
         en = [e for e in endians if e in (rech.get("endian") or endians)] or list(endians)
         extra = []
@@ -158,6 +162,10 @@ def trouver_cartes(data: bytes, courbes=False, endians=("<", ">"), bruit=None, f
                 extra += _cartes_f(data, e, courbes)
         if zones_bruit:
             extra = [c for c in extra if not any(c.offset < f and c.fin > d for d, f in zones_bruit)]
+        if inconnue:
+            for c in extra:
+                c.confiance = round(c.confiance * 0.6, 2)
+                c.categorie = "confiance basse (famille du calculateur inconnue) — à confirmer"
         final = _fusionner(final, extra)
     for c in final:
         c.nom = c.nom or f"CARTE_{c.offset:06X}"
