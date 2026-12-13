@@ -216,6 +216,59 @@ def stage_propre(data: bytearray, profil: dict, cartes, niveau="moyen", ori=None
     return journal
 
 
+# ---------- Débridage de la Vmax (seulement si la carto a un limiteur de vitesse identifié) ----------
+PNEUS = {"V": 240, "W": 270, "Y": 300}          # indice de vitesse des pneus montés : on ne le dépasse jamais
+VMAX_PLAFOND = 300
+
+
+def vmax_lue(c, data):
+    """Vmax lue dans la carte (km/h) si sa définition donne la conversion, sinon None."""
+    if getattr(c, "conv", None):
+        try:
+            return float(np.max(c.physique(bytes(data))[0]))
+        except Exception:  # noqa
+            return None
+    return None
+
+
+def debrider_vmax(data: bytearray, profil: dict, cartes, nouvelle, pneu, actuelle=None, journal=None, log=print):
+    """Relève le limiteur de vitesse : toutes ses valeurs × (nouvelle / actuelle). Rien d'autre n'est touché
+    (ni couple, ni régime maxi). Plafond : indice de vitesse des pneus et 300 km/h."""
+    adrs = P.adresses(profil, "limiteur_vitesse")
+    if not adrs:
+        raise ValueError("Aucun limiteur de vitesse identifié dans cette carto : la Vmax vient alors de la puissance, de "
+                         "l'aérodynamique et de la boîte, il n'y a rien à débrider")
+    if pneu not in PNEUS:
+        raise ValueError("Indique l'indice de vitesse de tes pneus (V, W ou Y, inscrit sur le flanc)")
+    plafond = min(VMAX_PLAFOND, PNEUS[pneu])
+    nouvelle = float(nouvelle)
+    if nouvelle > plafond:
+        raise ValueError(f"{nouvelle:.0f} km/h dépasse ce que tiennent tes pneus (indice {pneu} : {PNEUS[pneu]} km/h)"
+                         if nouvelle > PNEUS[pneu] else f"Au-delà de {VMAX_PLAFOND} km/h : refusé")
+    journal = journal if journal is not None else []
+    interdit = {int(a, 16) for a in profil.get("interdites", {})}
+    for a in adrs:
+        c = next((c for c in cartes if min(c.offset, c.data_offset) <= a < c.fin), None)
+        if c is None:
+            raise ValueError(f"Limiteur de vitesse introuvable à 0x{a:X} : réassigne-le dans l'onglet Profil")
+        if c.offset in interdit or c.data_offset in interdit:
+            raise ValueError(f"Carte {c.nom} protégée par le profil")
+        act = actuelle or vmax_lue(c, data)
+        if not act:
+            raise ValueError("Vmax actuelle inconnue pour cette carte : indique la vitesse de bridage actuelle (km/h)")
+        act = float(act)
+        if nouvelle <= act:
+            raise ValueError(f"La nouvelle Vmax ({nouvelle:.0f}) doit être au-dessus de l'actuelle ({act:.0f} km/h)")
+        v = c.lire(bytes(data)).astype(float)
+        m = v * (nouvelle / act)
+        data[c.data_offset:c.fin] = c.encoder(m)
+        r = {"carte": c.nom, "role": P.ROLES["limiteur_vitesse"][0], "max_avant": int(v.max()), "max_apres": int(np.rint(m).max()),
+             "cellules_changees": int((np.rint(m) != v).sum()), "source": f"Vmax {act:.0f} → {nouvelle:.0f} km/h"}
+        journal.append(r)
+        log(f"Vmax : {c.nom} — bridage {act:.0f} → {nouvelle:.0f} km/h (pneus indice {pneu}, {PNEUS[pneu]} km/h maxi)")
+    return journal
+
+
 # ---------- Ralenti : à ajuster après certaines modifications (volant, embrayage, turbo…) ou pour le stabiliser ----------
 RALENTI_LIMITES = {"chaud_min": 700, "max": 1200, "pas_max": 150}
 

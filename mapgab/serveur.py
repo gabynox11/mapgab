@@ -2280,6 +2280,47 @@ def stage_propre(p: Propre):
     return banc_virtuel()
 
 
+class Vmax(BaseModel):
+    nouvelle: float
+    pneu: str
+    actuelle: float | None = None
+
+
+@app.get("/api/vmax")
+def vmax_etat():
+    """La carto a-t-elle un limiteur de vitesse identifié ? (lu par sa définition quand elle en donne l'unité)"""
+    S.exige()
+    out = []
+    for a in P.adresses(S.profil, "limiteur_vitesse"):
+        c = next((c for c in S.cartes if min(c.offset, c.data_offset) <= a < c.fin), None)
+        if c is not None:
+            out.append({"carte": c.nom, "offset": hex(c.offset), "vmax_lue": recette.vmax_lue(c, S.travail)})
+    if not out:
+        for off, r in (S.reco or {}).items():
+            if r.get("role") == "limiteur_vitesse":
+                out.append({"carte": r.get("nom"), "offset": hex(off), "vmax_lue": None, "a_confirmer": True})
+    msg = ("Limiteur de vitesse identifié" if out and not out[0].get("a_confirmer") else
+           "Limiteur de vitesse peut-être trouvé : à confirmer dans l'onglet Profil (rôle « Limiteur de vitesse »)" if out
+           else "Aucun limiteur de vitesse identifié : la Vmax de cette voiture vient de sa puissance, de son "
+                "aérodynamique et de sa boîte, pas d'un bridage électronique")
+    return {"limiteur": bool(out) and not out[0].get("a_confirmer"), "cartes": out, "message": msg,
+            "pneus": recette.PNEUS}
+
+
+@app.post("/api/vmax")
+def vmax_debrider(v: Vmax):
+    S.exige()
+    with S.verrou:
+        try:
+            recette.debrider_vmax(S.travail, S.profil, S.cartes, v.nouvelle, v.pneu.upper(), actuelle=v.actuelle,
+                                  journal=S.journal, log=lambda t: S.log(t, "modif"))
+        except ValueError as e:
+            S.log(str(e), "attention")
+            raise HTTPException(400, str(e))
+    S.log("Vmax débridée : pense à la tenue des freins et des pneus. Usage circuit / route fermée.", "attention")
+    return {"ok": True, "message": f"Bridage relevé à {v.nouvelle:.0f} km/h"}
+
+
 def _detecter_niveau_auto():
     try:
         from . import niveau_stage as NS

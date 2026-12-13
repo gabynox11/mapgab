@@ -330,6 +330,32 @@ async function chargerStages() {
     try { const r = await api("/api/stage/propre", {json:{niveau:$("#propreNiv").value}}); afficherBanc(r); vue("banc"); majApresModif(); }
     finally { occupe(e.target, false); }
   };
+  $("#cartesStage").insertAdjacentHTML("beforeend", `<div class="stage stage-vmax"><h2>Vmax (limiteur de vitesse)</h2>
+    <p id="vmaxEtat" class="petit">—</p>
+    <label><input type="checkbox" id="vmaxCase"> Débrider la Vmax</label>
+    <div id="vmaxChamps" hidden>
+      <label>Bridage actuel <input type="number" id="vmaxAct" style="width:6em" placeholder="km/h"> km/h (vide = lu dans la carto)</label><br>
+      <label>Nouvelle Vmax <input type="number" id="vmaxNew" style="width:6em" placeholder="km/h"> km/h</label><br>
+      <label>Indice de vitesse des pneus <select id="vmaxPneu"><option value="">?</option><option value="V">V (240 km/h)</option>
+        <option value="W">W (270 km/h)</option><option value="Y">Y (300 km/h)</option></select></label><br>
+      <button class="btn principal" id="btnVmax">Relever le bridage</button>
+    </div></div>`);
+  $("#vmaxCase").onchange = () => { $("#vmaxChamps").hidden = !$("#vmaxCase").checked; };
+  $("#btnVmax").onclick = async e => {
+    if (!etat.ouvert) return toast("Ouvre d'abord un fichier", true);
+    occupe(e.target, true);
+    try {
+      const r = await api("/api/vmax", {json:{nouvelle:+$("#vmaxNew").value, pneu:$("#vmaxPneu").value,
+        actuelle: $("#vmaxAct").value === "" ? null : +$("#vmaxAct").value}});
+      toast(r.message); majApresModif();
+    } finally { occupe(e.target, false); }
+  };
+  if (etat.ouvert) api("/api/vmax").then(v => {
+    $("#vmaxEtat").textContent = v.message;
+    $("#vmaxCase").disabled = !v.limiteur;
+    const lu = (v.cartes || []).map(c => c.vmax_lue).find(x => x);
+    if (lu) $("#vmaxAct").placeholder = Math.round(lu);
+  }).catch(() => {});
   if (etat.ouvert) api("/api/stage/niveau").then(n => { $("#niveauStage").textContent = n.texte; }).catch(() => {});
   if (etat.ouvert) planStage(etat.stagePlan || "4");
   stageMax();

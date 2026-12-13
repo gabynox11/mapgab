@@ -17,6 +17,7 @@ ROLES = {
     "consigne_rail": ("Consigne pression rail", False, False),
     "duree_injection": ("Durée d'injection (µs)", False, False),
     "consigne_ralenti": ("Consigne de régime de ralenti (vs température moteur)", True, False),
+    "limiteur_vitesse": ("Limiteur de vitesse maxi du véhicule (Vmax)", True, False),
     "consigne_air_egr": ("Consigne de masse d'air (régulation EGR)", True, False),
     "linearisation_capteur": ("Linéarisation de capteur (pression, débit, température)", True, False),
 }
