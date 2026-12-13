@@ -1,6 +1,6 @@
 {
  "nom": "import_winols",
- "date": "2026-12-09 23:15 (page « Checksum » de WinOLS passée et lue pour les fichiers modifiés)",
+ "date": "2026-12-14 00:15 (page « Found properties » passée ; boîte « chercher en ligne ? » refusée par MapGab)",
  "etapes": [
   {
    "type": "clic",
@@ -95,7 +95,7 @@
    "pause": 4,
    "x": 705,
    "y": 645,
-   "attendu": "Similar import|Checksum|Project properties"
+   "attendu": "Similar import|Checksum|Project properties|Found properties"
   },
   {
    "type": "clic",
@@ -103,13 +103,22 @@
    "pause": 4,
    "x": 705,
    "y": 645,
-   "attendu": "Project properties|Checksum|CS wrong"
+   "attendu": "Project properties|Checksum|CS wrong|Found properties"
   },
   {
    "type": "clic",
    "si": "CS wrong|Checksum blocks|Checksums are|CS ok",
    "lire": "Checksums are .*|\\d+ CS wrong|CS ok",
    "note": "Next (page Checksum : rien n'est changé)",
+   "x": 705,
+   "y": 645,
+   "pause": 4,
+   "attendu": "Project properties|Found properties"
+  },
+  {
+   "type": "clic",
+   "si": "Found properties",
+   "note": "Next (page « Found properties » : propriétés trouvées laissées telles quelles)",
    "x": 705,
    "y": 645,
    "pause": 4,
