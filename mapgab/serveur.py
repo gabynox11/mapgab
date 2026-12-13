@@ -3394,7 +3394,7 @@ PROFILS_LOGS = Path(__file__).resolve().parent.parent / "bibliotheque" / "profil
 
 
 def _roles_ok():
-    return {r for r in P.ROLES if P.adresses(S.profil, r)}
+    return {r for r in P.ROLES if P.adresses(S.profil or {}, r)} if S.profil else set()
 
 
 def _faits():

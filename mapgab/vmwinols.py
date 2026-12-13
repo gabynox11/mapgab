@@ -577,6 +577,21 @@ class Ecran:
         """L'utilisateur vérifie lui-même son checksum : l'assistant WinOLS de recherche de checksum en ligne
         (qui enverrait des données à evc.de) est fermé par « Cancel », jamais lancé."""
         t = " ".join(l["t"] for l in self.lignes)
+        if re.search(r"search online for matching checksum|No checksums were found|online.{0,20}checksum module", t, re.I):
+            # « Aucun checksum trouvé, chercher en ligne ? » (Oui / Non) : toujours Non. Les boutons de cette boîte
+            # ne sont pas toujours lus à l'écran : « No » est repéré par rapport à « Don't display this message again »
+            # (Non = 121 px à droite, 22 px plus bas), sinon Échap (= fermer sans chercher).
+            non = next((l for l in self.lignes if re.match(r"^\W*(No|Non|Nein)\W*$", l["t"], re.I)), None)
+            if non:
+                self.v.clic(non["x"] + 8, non["y"])
+            else:
+                ref = next((l for l in self.lignes if re.search(r"display.{0,8}message again|nicht mehr anzeigen|ne plus afficher",
+                                                                 l["t"], re.I)), None)
+                if ref:
+                    self.v.clic(int(ref["x"]) + 121, int(ref["y"]) + 22)
+                else:
+                    self.v.touche("esc")
+            return True
         if not re.search(r"checksum.?online|Search checksum", t, re.I):
             return False
         an = next((l for l in self.lignes if re.match(r"^\W*(Cancel|Annuler)\W*$", l["t"], re.I)), None)
@@ -1072,6 +1087,15 @@ def _replier_disque_c(e, log):
     return True
 
 
+def _meme_nom(texte, nom):
+    """Nom de dossier lu à l'écran, malgré les fautes de lecture (« MÈRGab_cartos » = « MapGab_cartos »)."""
+    import difflib
+    t = re.sub(r"^\W+", "", texte.strip()).split()[0] if texte.strip() else ""
+    if re.match(re.escape(nom) + r"\b", t, re.I):
+        return True
+    return len(t) >= 5 and difflib.SequenceMatcher(None, t.lower(), nom.lower()).ratio() >= 0.75
+
+
 def _choisir_par_clics(e, dossiers, log):
     """Page « Select file(s) » : comme à la main — arbre « Shared Folders (\\\\vmware-host) (Z:) », puis double-clic
     sur chaque dossier dans la liste de droite, puis clic sur carto.bin. Aucune frappe au clavier."""
@@ -1095,10 +1119,12 @@ def _choisir_par_clics(e, dossiers, log):
         return False
     e.clic_texte(sf, dx=25)
     time.sleep(2)
-    for nom in dossiers:
+    for i, nom in enumerate(dossiers):
         e.lire()
-        cands = [l for l in e.lignes if re.match(r"^\W*" + re.escape(nom) + r"\b", l["t"].strip(), re.I)
-                 and l["x"] > sf["x"] + 150]            # liste de droite (pas l'arbre)
+        droite = [l for l in e.lignes if l["x"] > sf["x"] + 150]     # liste de droite (pas l'arbre)
+        cands = [l for l in droite if _meme_nom(l["t"], nom)]
+        if not cands and any(_meme_nom(l["t"], d) for d in dossiers[i + 1:] for l in droite):
+            continue                                    # déjà dans ce dossier : le suivant est affiché
         if not cands:
             log(f"VM WinOLS : dossier « {nom} » introuvable dans la fenêtre d'import")
             return False

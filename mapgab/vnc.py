@@ -266,7 +266,7 @@ class Vnc:
         for essai in range(ESSAIS):
             try:
                 self.s.sendall(struct.pack(">BBHHHH", 3, 1 if incremental and essai == 0 else 0, 0, 0, self.w, self.h))
-                self._recevoir_maj(25)
+                self._recevoir_maj(10 if essai == 0 else 25)    # 1er essai court : un raté coûte 10 s, pas 25
                 break
             except (ErreurVnc, OSError) as e:
                 print("VNC : écran non reçu", e, "- reconnexion", f"({essai + 1}/{ESSAIS})")
