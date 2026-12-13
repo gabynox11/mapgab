@@ -1249,6 +1249,9 @@ _verrou_ecran = threading.Lock()      # WinOLS et ECM utilisent la souris et l'�
 
 def _etape_winols(p, nom):
     from . import winols, vmwinols
+    if winols.vide(_cle()):
+        S.log("WinOLS (VM) avait déjà ouvert ce fichier sans y trouver de carte potentielle : pas relancé", "biblio")
+        return
     if winols.charger(_cle()):
         S.log("Liste WinOLS déjà connue pour ce logiciel : comparaison", "biblio")
         try:
@@ -1275,8 +1278,14 @@ def _etape_winols(p, nom):
             if S.nom != nom:
                 return
             if not liste:
-                S.log("WinOLS : aucune carte relevée pour ce fichier (WinOLS n'a proposé aucune carte potentielle)",
-                      "attention")
+                if vmwinols.LISTE_VIDE.get("vide"):
+                    winols.noter_vide(_cle())
+                    S.log("WinOLS (VM) ne trouve aucune carte potentielle dans ce fichier (fréquent sur les Siemens/"
+                          "Continental) : noté, il ne sera pas relancé pour ce fichier. ECM, la bibliothèque et les logs "
+                          "prennent le relais.", "attention")
+                else:
+                    S.log("WinOLS : aucune carte relevée pour ce fichier (WinOLS n'a proposé aucune carte potentielle)",
+                          "attention")
                 return
             nc = winols.corriger_adresses(liste, [c.data_offset for c in S.cartes if hasattr(c, "data_offset")])
             if nc:

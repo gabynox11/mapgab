@@ -645,7 +645,13 @@ MSG_NON = r"^\W*(Non|No|Nein|Ne pas enregistrer|Don't Save|Nicht speichern)\W*$"
 IMPORT = r"Import|Assistant|Wizard|Ouvrir|Open|[ÖO]ffnen"
 FIN_IMPORT = r"Terminer imm|Finish imm|Sofort fertig|Terminer|Finish|Fertig stellen|Fertigstellen"
 SUIVANT = r"^\W*(Suivant|Next|Weiter)\b"
-ENTETE = re.compile(r"(Cartes?\s+potentielles?|Potential maps?|M[öo]gliche Kennfelder|Kennfeldvorschl\w*)\s*\((\d+)\)", re.I)
+# le nombre entre parenthèses est parfois lu « (O) » au lieu de « (0) » : O, o, l et I sont acceptés comme chiffres
+ENTETE = re.compile(r"(Cartes?\s+potentielles?|Potential maps?|M[öo]gliche Kennfelder|Kennfeldvorschl\w*)\s*\(([\dOoIl]+)\)", re.I)
+LISTE_VIDE = {"vide": False}        # dernière lecture : WinOLS annonçait « Potential maps (0) »
+
+
+def _nombre(t):
+    return int(t.translate(str.maketrans("OoIl", "0011")))
 LIGNE = re.compile(r"^\W*([0-9A-F]{4,8})\s+(.+?)\s*$", re.I)
 
 
@@ -1430,7 +1436,12 @@ def _lire_liste(e, log, max_pages=120):
     _elargir_liste(e, log)
     e.lire()
     ent = [(l, ENTETE.search(l["t"])) for l in e.lignes if ENTETE.search(l["t"])]
-    attendu = int(ent[-1][1].group(2)) if ent else 0
+    attendu = _nombre(ent[-1][1].group(2)) if ent else 0
+    LISTE_VIDE["vide"] = False
+    if ent and attendu == 0 and not any(LIGNE.match(l["t"]) for l in e.lignes):
+        LISTE_VIDE["vide"] = True                       # WinOLS n'a trouvé aucune carte : rien à lire
+        log("VM WinOLS : WinOLS ne propose aucune carte potentielle pour ce fichier (« Potential maps (0) »)")
+        return [], 0
     cible = ent[-1][0] if ent else next((l for l in e.lignes if LIGNE.match(l["t"])), None)
     if not cible:
         e.debug("vmwinols_liste")

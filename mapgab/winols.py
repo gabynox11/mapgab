@@ -31,6 +31,19 @@ def sauver(sw, liste, attendu=None):
     (DOSSIER / f"{sw or 'inconnu'}.json").write_text(json.dumps({"attendu": attendu, "cartes": liste}), encoding="utf-8")
 
 
+def noter_vide(sw):
+    """WinOLS a ouvert ce fichier et n'y propose aucune carte : noté, pour ne pas le relancer à chaque ouverture."""
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+    (DOSSIER / f"{sw or 'inconnu'}.json").write_text(json.dumps({"attendu": 0, "cartes": [], "vide": True}), encoding="utf-8")
+
+
+def vide(sw):
+    try:
+        return bool(json.loads((DOSSIER / f"{sw or 'inconnu'}.json").read_text(encoding="utf-8")).get("vide"))
+    except Exception:  # noqa
+        return False
+
+
 def charger(sw, meme_incomplete=False):
     """Liste WinOLS gardée. Une liste incomplète (lecture d'écran interrompue) n'est pas réutilisée :
     WinOLS sera relancé pour la relire en entier."""
