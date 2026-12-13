@@ -1,0 +1,283 @@
+{
+ "format": "mapgab-signatures/1",
+ "note": "Motifs (expressions régulières sur le texte ASCII du fichier) qui identifient la famille du calculateur et les références constructeur. Enrichi par la communauté : ajoute tes motifs dans bibliotheque/signatures_locales.json (même format), ils s'ajoutent à ceux-ci. Les références qui ont moins de 4 chiffres/lettres différents (55554444…) sont ignorées : ce sont des données, pas des numéros.",
+ "familles": [
+  {
+   "motif": "EDC17CP\\d{2}",
+   "famille": "EDC17",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "EDC17C\\d{2}",
+   "famille": "EDC17",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "EDC17U\\d{2}",
+   "famille": "EDC17",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "EDC16CP\\d{2}",
+   "famille": "EDC16",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "EDC16C\\d{1,2}",
+   "famille": "EDC16",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "EDC16U\\d{1,2}",
+   "famille": "EDC16",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "EDC15[CPMV]\\d{0,2}",
+   "famille": "EDC15",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "EDC7[CU]\\d{1,2}",
+   "famille": "EDC7",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "MD1C[SPE]\\d{3}",
+   "famille": "MD1",
+   "constructeur": "Bosch",
+   "note": "souvent lu crypté"
+  },
+  {
+   "motif": "MG1C[SPU]\\d{3}",
+   "famille": "MG1",
+   "constructeur": "Bosch",
+   "note": "souvent lu crypté"
+  },
+  {
+   "motif": "MG1US\\d{3}",
+   "famille": "MG1",
+   "constructeur": "Bosch",
+   "note": "souvent lu crypté"
+  },
+  {
+   "motif": "MEVD17\\.\\d(?:\\.\\d)?",
+   "famille": "MEVD17",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "MED17\\.\\d(?:\\.\\d)?",
+   "famille": "MED17",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "ME17\\.\\d(?:\\.\\d)?",
+   "famille": "ME17",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "MED9\\.\\d(?:\\.\\d)?",
+   "famille": "MED9",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "ME9\\.\\d(?:\\.\\d)?",
+   "famille": "ME9",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "ME7\\.\\d(?:\\.\\d)?",
+   "famille": "ME7",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "M[E]?3\\.8\\.[1-5]",
+   "famille": "M3.8",
+   "constructeur": "Bosch"
+  },
+  {
+   "motif": "PCR2\\.1",
+   "famille": "PCR2.1",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "PPD1\\.[1-5]",
+   "famille": "PPD1",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "SID ?\\d{3}[A-Z]?",
+   "famille": "SID",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "SIMOS ?\\d{1,2}(?:\\.\\d{1,2})?",
+   "famille": "SIMOS",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "SIM2K-?\\d{2,3}",
+   "famille": "SIM2K",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "EMS3\\d{3}",
+   "famille": "EMS3",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "MSV\\d{2}",
+   "famille": "MSV",
+   "constructeur": "Siemens/Continental",
+   "marque": "BMW"
+  },
+  {
+   "motif": "MSD8[01]",
+   "famille": "MSD8x",
+   "constructeur": "Siemens/Continental",
+   "marque": "BMW"
+  },
+  {
+   "motif": "5WS\\d{5}",
+   "famille": "Siemens/Conti (n° 5WS)",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "5WK9\\d{4}",
+   "famille": "Siemens/Conti (n° 5WK9)",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "5WP4\\d{3,4}",
+   "famille": "Siemens (n° 5WP4)",
+   "constructeur": "Siemens/Continental"
+  },
+  {
+   "motif": "MJD\\s?6[FJO]\\d",
+   "famille": "MJD",
+   "constructeur": "Magneti Marelli"
+  },
+  {
+   "motif": "MJD\\s?8[DF]\\d",
+   "famille": "MJD",
+   "constructeur": "Magneti Marelli"
+  },
+  {
+   "motif": "MJ\\s?8F\\d",
+   "famille": "MJ8F",
+   "constructeur": "Magneti Marelli"
+  },
+  {
+   "motif": "IAW\\s?\\d\\w{1,3}",
+   "famille": "IAW",
+   "constructeur": "Magneti Marelli",
+   "octets": 8
+  },
+  {
+   "motif": "DCM\\d\\.\\d{1,2}[A-Z]?",
+   "famille": "DCM",
+   "constructeur": "Delphi"
+  },
+  {
+   "motif": "DDCR",
+   "famille": "DDCR",
+   "constructeur": "Delphi"
+  },
+  {
+   "motif": "DELPHI",
+   "famille": "Delphi",
+   "constructeur": "Delphi"
+  },
+  {
+   "motif": "DENSO",
+   "famille": "Denso",
+   "constructeur": "Denso"
+  },
+  {
+   "motif": "275\\d{3}-\\d{4}",
+   "famille": "Denso (n° 275xxx)",
+   "constructeur": "Denso"
+  }
+ ],
+ "refs": [
+  {
+   "motif": "0281\\d{6}",
+   "marque": "Bosch (matériel diesel)",
+   "cle": "materiel_bosch"
+  },
+  {
+   "motif": "0261[0-9S]\\d{5}",
+   "marque": "Bosch (matériel essence)",
+   "cle": "materiel_bosch"
+  },
+  {
+   "motif": "1037\\d{6}",
+   "marque": "Bosch (logiciel)",
+   "cle": "logiciel_bosch"
+  },
+  {
+   "motif": "(?<![0-9])55[12]\\d{5}(?![0-9])",
+   "marque": "Fiat/Alfa/Lancia"
+  },
+  {
+   "motif": "(?<![0-9])51[789]\\d{5}(?![0-9])",
+   "marque": "Fiat/Alfa/Lancia"
+  },
+  {
+   "motif": "(?<![0-9])55[3-6]\\d{5}(?![0-9])",
+   "marque": "Opel/GM (ou Fiat)"
+  },
+  {
+   "motif": "[0-9][A-Z0-9]{2}9(?:06|07)\\d{3}[A-Z]{0,2}",
+   "marque": "VAG (Audi/VW/Seat/Skoda)"
+  },
+  {
+   "motif": "(?<![0-9])8200\\d{6}(?![0-9])",
+   "marque": "Renault/Dacia"
+  },
+  {
+   "motif": "2371\\d{5}R",
+   "marque": "Renault/Dacia"
+  },
+  {
+   "motif": "23710-[0-9A-Z]{5}",
+   "marque": "Nissan"
+  },
+  {
+   "motif": "(?<![0-9])9[678]\\d{6}80(?![0-9])",
+   "marque": "PSA (Peugeot/Citroën/DS)"
+  },
+  {
+   "motif": "[0-9][A-Z0-9]{3}-?12A650-?[A-Z]{1,4}",
+   "marque": "Ford"
+  },
+  {
+   "motif": "A\\s?\\d{3}\\s?15\\d\\s?\\d{2}\\s?\\d{2}",
+   "marque": "Mercedes"
+  },
+  {
+   "motif": "8966[1-3]-[0-9A-Z]{5}",
+   "marque": "Toyota/Lexus"
+  },
+  {
+   "motif": "3910\\d-[0-9A-Z]{5}",
+   "marque": "Hyundai/Kia"
+  },
+  {
+   "motif": "37820-[0-9A-Z]{3}-[0-9A-Z]{3,4}",
+   "marque": "Honda"
+  },
+  {
+   "motif": "[A-Z0-9]{4}-?18-?881",
+   "marque": "Mazda"
+  },
+  {
+   "motif": "1860[A-Z]\\d{3}",
+   "marque": "Mitsubishi"
+  },
+  {
+   "motif": "22611-[0-9A-Z]{5}",
+   "marque": "Subaru"
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-// Relais MapGab : reçoit les fichiers anonymes partagés par les MapGab de la communauté (formes, logs),
+// Relais MapGab : reçoit les fichiers anonymes partagés par les MapGab de la communauté (formes, logs, signatures),
 // les contrôle, puis les publie dans communaute/… du dépôt GitHub — sans que l'utilisateur ait de compte GitHub.
 //
 // Réglages (Cloudflare › Worker › Settings › Variables) :
@@ -13,7 +13,16 @@
 const TYPES = {
   formes: { format: "mapgab-formes/1", dossier: "communaute/formes" },
   logs: { format: "mapgab-logs/1", dossier: "communaute/logs" },
+  signatures: { format: "mapgab-signatures/1", dossier: "communaute/signatures" },
 };
+const CLES_SIG = new Set(["motif", "famille", "constructeur", "marque", "cle", "note", "octets"]);
+// motif d'identification : court, sans quantificateur imbriqué (pas de motif qui « explose » au calcul)
+function motifSur(m) {
+  if (typeof m !== "string" || m.length < 3 || m.length > 80) return false;
+  if (/\([^)]*[+*][^)]*\)\s*[+*{]/.test(m) || /\.\*|\.\+/.test(m) || /\\[1-9]/.test(m)) return false;
+  try { new RegExp(m); } catch (e) { return false; }
+  return true;
+}
 const TAILLE_MAXI = 600 * 1024;
 const CLES_FORME = new Set(["nx", "ny", "ax", "ay", "x0", "x1", "y0", "y1", "vmin", "vmax", "role", "famille"]);
 const CLES_LOGS = new Set(["format", "roles", "mesures"]);
@@ -60,6 +69,19 @@ function controler(type, texte) {
           if (typeof v !== "string" || !/^[\w\-]{1,20}$/.test(v)) return `champ ${k} invalide`;
         } else if (typeof v !== "number" || !isFinite(v)) return `champ ${k} invalide`;
       }
+    }
+  } else if (type === "signatures") {
+    for (const k of Object.keys(d)) if (!["format", "familles", "refs", "note"].includes(k)) return `champ non prévu : ${k}`;
+    const lignes = [...(d.familles || []), ...(d.refs || [])];
+    if (!lignes.length || lignes.length > 300) return "signatures absentes ou trop nombreuses";
+    for (const e of lignes) {
+      if (typeof e !== "object" || Array.isArray(e) || e === null) return "signature illisible";
+      for (const [k, v] of Object.entries(e)) {
+        if (!CLES_SIG.has(k)) return `champ non prévu : ${k}`;
+        if (k === "octets") { if (![8, 16, 32].includes(v)) return "champ octets invalide"; }
+        else if (typeof v !== "string" || v.length > 120) return `champ ${k} invalide`;
+      }
+      if (!motifSur(e.motif)) return `motif refusé : ${String(e.motif).slice(0, 40)}`;
     }
   } else {
     for (const k of Object.keys(d)) if (!CLES_LOGS.has(k)) return `champ non prévu : ${k}`;

@@ -1,0 +1,59 @@
+{
+ "format": "mapgab-famille/1",
+ "famille": "MJD",
+ "alias": [
+  "MJD",
+  "MJ8F",
+  "MJ8"
+ ],
+ "constructeur": "Magneti Marelli",
+ "carburant": "diesel",
+ "processeur": "selon la version",
+ "flash": [
+  "512 Ko",
+  "1 Mo"
+ ],
+ "cartes": {
+  "formats_16": true,
+  "endian": [
+   "<",
+   ">"
+  ],
+  "octets_8": false,
+  "flottants": false,
+  "axes_partages": false
+ },
+ "checksum": {
+  "type": "sommes de contrôle",
+  "correction": "corrigé par l'outil de lecture/écriture (MapGab ne le recalcule pas)"
+ },
+ "plages": {
+  "regime_tr_min": [
+   0,
+   6500
+  ],
+  "quantite_mg_coup": [
+   0,
+   100
+  ],
+  "couple_nm": [
+   0,
+   1000
+  ],
+  "turbo_hpa_absolu": [
+   900,
+   3300
+  ],
+  "rail_bar": [
+   150,
+   2500
+  ],
+  "lambda": [
+   1.0,
+   5.0
+  ]
+ },
+ "crypte_souvent": false,
+ "a_confirmer": true,
+ "note": "Profil à confirmer : formats et ordre des octets à vérifier sur des lectures réelles (corrige-le dans bibliotheque/familles_locales/ si besoin)."
+}

@@ -1,0 +1,58 @@
+{
+ "format": "mapgab-famille/1",
+ "famille": "MED17",
+ "alias": [
+  "MED17",
+  "ME17",
+  "MEVD17",
+  "MEV17"
+ ],
+ "constructeur": "Bosch",
+ "carburant": "essence",
+ "processeur": "Infineon TriCore TC17xx",
+ "flash": [
+  "2 Mo",
+  "4 Mo"
+ ],
+ "cartes": {
+  "formats_16": true,
+  "endian": [
+   "<"
+  ],
+  "octets_8": true,
+  "flottants": false,
+  "axes_partages": true,
+  "disposition": "16 et 8 bits, axes collés ou partagés"
+ },
+ "checksum": {
+  "type": "CRC par blocs et signature du logiciel",
+  "correction": "corrigé par l'outil de lecture/écriture (MapGab ne le recalcule pas)"
+ },
+ "plages": {
+  "regime_tr_min": [
+   0,
+   8500
+  ],
+  "charge_pct": [
+   0,
+   250
+  ],
+  "couple_nm": [
+   0,
+   1000
+  ],
+  "turbo_hpa_absolu": [
+   900,
+   3000
+  ],
+  "lambda": [
+   0.7,
+   1.2
+  ],
+  "avance_deg": [
+   -25,
+   60
+  ]
+ },
+ "crypte_souvent": false
+}

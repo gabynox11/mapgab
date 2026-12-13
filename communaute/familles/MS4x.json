@@ -1,0 +1,62 @@
+{
+ "format": "mapgab-famille/1",
+ "famille": "MS4x",
+ "alias": [
+  "MS41",
+  "MS42",
+  "MS43",
+  "MS45",
+  "MSV",
+  "MSD8"
+ ],
+ "constructeur": "Siemens/Continental",
+ "carburant": "essence",
+ "processeur": "Infineon C167 (MS4x)",
+ "flash": [
+  "512 Ko",
+  "1 Mo"
+ ],
+ "cartes": {
+  "formats_16": true,
+  "endian": [
+   "<"
+  ],
+  "octets_8": true,
+  "flottants": false,
+  "axes_partages": true
+ },
+ "checksum": {
+  "type": "sommes de contrôle par blocs",
+  "correction": "corrigé par l'outil de lecture/écriture (MapGab ne le recalcule pas)"
+ },
+ "plages": {
+  "regime_tr_min": [
+   0,
+   8500
+  ],
+  "charge_pct": [
+   0,
+   250
+  ],
+  "couple_nm": [
+   0,
+   1000
+  ],
+  "turbo_hpa_absolu": [
+   900,
+   3000
+  ],
+  "lambda": [
+   0.7,
+   1.2
+  ],
+  "avance_deg": [
+   -25,
+   60
+  ]
+ },
+ "crypte_souvent": false,
+ "a_confirmer": true,
+ "marque": "BMW",
+ "note": "Profil à confirmer : formats et ordre des octets à vérifier sur des lectures réelles (corrige-le dans bibliotheque/familles_locales/ si besoin)."
+}

@@ -1,0 +1,58 @@
+{
+ "format": "mapgab-famille/1",
+ "famille": "MD1",
+ "alias": [
+  "MD1CS",
+  "MD1CP",
+  "MD1CE"
+ ],
+ "constructeur": "Bosch",
+ "carburant": "diesel",
+ "processeur": "Infineon AURIX TC2xx/TC3xx",
+ "flash": [
+  "4 Mo",
+  "6 Mo",
+  "8 Mo"
+ ],
+ "cartes": {
+  "formats_16": true,
+  "endian": [
+   "<"
+  ],
+  "octets_8": false,
+  "flottants": true,
+  "axes_partages": true,
+  "disposition": "valeurs 16 bits ou virgule flottante, axes souvent partagés"
+ },
+ "checksum": {
+  "type": "signature cryptographique du logiciel (contrôlée au démarrage)",
+  "correction": "corrigé par l'outil de lecture/écriture (MapGab ne le recalcule pas)"
+ },
+ "plages": {
+  "regime_tr_min": [
+   0,
+   6500
+  ],
+  "quantite_mg_coup": [
+   0,
+   100
+  ],
+  "couple_nm": [
+   0,
+   1000
+  ],
+  "turbo_hpa_absolu": [
+   900,
+   3300
+  ],
+  "rail_bar": [
+   150,
+   2500
+  ],
+  "lambda": [
+   1.0,
+   5.0
+  ]
+ },
+ "crypte_souvent": true
+}

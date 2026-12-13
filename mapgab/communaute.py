@@ -23,7 +23,7 @@ import numpy as np
 RACINE = Path(__file__).resolve().parent.parent
 COMMUN = RACINE / "communaute"
 DOSSIERS = {"formes": COMMUN / "formes", "tendances": COMMUN / "stages", "vehicules": COMMUN / "vehicules",
-            "logs": COMMUN / "logs"}
+            "logs": COMMUN / "logs", "signatures": COMMUN / "signatures"}
 
 
 # =====================================================================================================================
@@ -270,6 +270,32 @@ def formes_a_partager():
     return f"formes_{_poste()}.json", texte, len(propres)
 
 
+def signatures_a_partager():
+    """Signatures ajoutées sur ce poste (bibliotheque/signatures_locales.json) : seules celles qui ne sont pas déjà
+    dans la liste commune partent, contrôlées (motif court et sûr). (nom de fichier, texte, nombre) ou None."""
+    from . import detect
+    try:
+        loc = json.loads(detect.FICHIERS_SIG[-1].read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    try:
+        commun = json.loads(detect.FICHIERS_SIG[0].read_text(encoding="utf-8"))
+        deja = {e.get("motif") for e in (commun.get("familles") or []) + (commun.get("refs") or [])}
+    except (OSError, ValueError):
+        deja = set()
+    cles = ("motif", "famille", "constructeur", "marque", "cle", "note", "octets")
+    out = {"familles": [], "refs": []}
+    for k in out:
+        for e in loc.get(k) or []:
+            if isinstance(e, dict) and e.get("motif") not in deja and detect.motif_sur(e.get("motif")):
+                out[k].append({c: e[c] for c in cles if c in e})
+    n = len(out["familles"]) + len(out["refs"])
+    if not n:
+        return None
+    texte = json.dumps({"format": "mapgab-signatures/1", **out}, ensure_ascii=False, indent=0)
+    return f"signatures_{_poste()}.json", texte, n
+
+
 def logs_a_partager():
     """Ce que les logs de ce poste ont prouvé (anonyme) : (nom de fichier, texte, nombre) ou None."""
     from . import contributions as CB
@@ -289,7 +315,7 @@ def partager_fermeture(log=print):
       MapGab propose de les envoyer d'un clic à la prochaine ouverture (bouton ou lien direct)."""
     from . import biblio, maj
     regles = maj.regles_privees()
-    lots = [("formes", formes_a_partager()), ("logs", logs_a_partager())]
+    lots = [("formes", formes_a_partager()), ("logs", logs_a_partager()), ("signatures", signatures_a_partager())]
     source = maj.SOURCE.exists() and maj.JETON.exists()
     prets, nouveaux = [], 0
     for cle, lot in lots:

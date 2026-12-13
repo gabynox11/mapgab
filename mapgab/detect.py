@@ -2,25 +2,75 @@
 import re
 from pathlib import Path
 
-SIGNATURES = [
-    # (motif regex sur octets, famille, constructeur)
-    (rb"EDC17C\d{2}", "EDC17", "Bosch"),
-    (rb"EDC17CP\d{2}", "EDC17", "Bosch"),
-    (rb"EDC16C\d{1,2}", "EDC16", "Bosch"),
-    (rb"EDC16U\d{1,2}", "EDC16", "Bosch"),
-    (rb"EDC15[CPV]\d{0,2}", "EDC15", "Bosch"),
-    (rb"MED17\.\d", "MED17", "Bosch"),
-    (rb"ME7\.\d", "ME7", "Bosch"),
-    (rb"MD1C[SP]\d{3}", "MD1", "Bosch"),
-    (rb"PCR2\.1", "PCR2.1", "Siemens/Continental"),
-    (rb"SID\d{3}", "SID", "Siemens/Continental"),
-    (rb"SIMOS\d{1,2}", "SIMOS", "Siemens/Continental"),
-    (rb"5WS\d{5}", "Siemens/Conti (n° 5WS)", "Siemens/Continental"),
-    (rb"MJD\s?6[FJO]\d", "MJD", "Magneti Marelli"),
-    (rb"MJ\s?8F\d", "MJ8F", "Magneti Marelli"),
-    (rb"IAW\s?\w{2,4}", "IAW", "Magneti Marelli"),
-    (rb"DCM\d\.\d", "DCM", "Delphi"),
-]
+# Signatures : communaute/signatures.json (publié avec MapGab, enrichi par la communauté)
+# + bibliotheque/signatures_locales.json (les tiennes, même format). Repli sur une liste minimale si absent.
+RACINE = Path(__file__).resolve().parent.parent
+FICHIERS_SIG = [RACINE / "communaute" / "signatures.json", RACINE / "bibliotheque" / "signatures_locales.json"]
+_SECOURS = [(rb"EDC1[5-7]C\d{1,2}", "EDC", "Bosch"), (rb"MED17\.\d", "MED17", "Bosch"), (rb"ME7\.\d", "ME7", "Bosch"),
+            (rb"SID\d{3}", "SID", "Siemens/Continental"), (rb"PCR2\.1", "PCR2.1", "Siemens/Continental")]
+_CACHE = {}
+
+
+def motif_sur(m) -> bool:
+    """Motif court et sans quantificateur imbriqué (même règle que le relais) : un motif partagé ne peut pas
+    bloquer MapGab."""
+    if not isinstance(m, str) or not 3 <= len(m) <= 80:
+        return False
+    if re.search(r"\([^)]*[+*][^)]*\)\s*[+*{]", m) or re.search(r"\.\*|\.\+", m) or re.search(r"\\[1-9]", m):
+        return False
+    try:
+        re.compile(m)
+    except re.error:
+        return False
+    return True
+
+
+def _fichiers_sig():
+    """Liste commune, contributions de la communauté (communaute/signatures/*.json), puis les tiennes."""
+    contrib = sorted((RACINE / "communaute" / "signatures").glob("*.json"))
+    return [FICHIERS_SIG[0], *contrib, FICHIERS_SIG[1]]
+
+
+def signatures():
+    """{"familles": [(regex compilée, famille, constructeur, motif)], "refs": [(regex, marque, clé)]} — relu si un
+    fichier change. Un motif invalide est ignoré (jamais d'erreur)."""
+    import json
+    import os
+    fichiers = _fichiers_sig()
+    cle = tuple((str(f), os.path.getmtime(f)) for f in fichiers if f.exists())
+    if _CACHE.get("cle") == cle:
+        return _CACHE["sig"]
+    fam, refs, vus = [], [], set()
+    for f in fichiers:
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:  # noqa
+            continue
+        for e in d.get("familles") or []:
+            m = str(e.get("motif", ""))
+            if not m or m in vus or (f != FICHIERS_SIG[0] and not motif_sur(m)):
+                continue
+            try:
+                fam.append((re.compile(m.encode("ascii")), str(e.get("famille", "?")), str(e.get("constructeur", "?")), m))
+                vus.add(m)
+            except (re.error, UnicodeEncodeError):
+                pass
+        for e in d.get("refs") or []:
+            m = str(e.get("motif", ""))
+            if not m or m in vus or (f != FICHIERS_SIG[0] and not motif_sur(m)):
+                continue
+            try:
+                refs.append((re.compile(m.encode("ascii")), str(e.get("marque", "?")), str(e.get("cle", ""))))
+                vus.add(m)
+            except (re.error, UnicodeEncodeError):
+                pass
+    if not fam:
+        fam = [(re.compile(m), f_, c, m.decode()) for m, f_, c in _SECOURS]
+    _CACHE.update(cle=cle, sig={"familles": fam, "refs": refs})
+    return _CACHE["sig"]
+
+
+SIGNATURES = [(r.pattern, f, c) for r, f, c, _ in signatures()["familles"]]     # compatibilité
 
 TAILLES = {
     0x40000: "256 Ko (EDC15 / ME7 / petite flash)",
@@ -43,20 +93,37 @@ def identifier(path: str, data: bytes = None) -> dict:
     res = {"fichier": Path(path).name, "taille": len(data),
            "taille_info": TAILLES.get(len(data), "taille non standard (lecture partielle ? data seule ?)"),
            "familles": [], "materiel_bosch": [], "logiciel_bosch": [], "refs_constructeur": [], "chaines_utiles": []}
+    sig = signatures()
     vus = set()
-    for motif, fam, cons in SIGNATURES:
-        for m in re.finditer(motif, data):
+    for motif, fam, cons, _m in sig["familles"]:
+        for m in motif.finditer(data):
             k = (fam, m.group().decode("ascii", "ignore"))
             if k not in vus:
                 vus.add(k)
                 res["familles"].append({"famille": fam, "constructeur": cons, "texte": k[1], "offset": hex(m.start())})
-    res["materiel_bosch"] = sorted({m.group().decode() for m in re.finditer(rb"0281\d{6}", data)})
-    res["logiciel_bosch"] = sorted({m.group().decode() for m in re.finditer(rb"1037\d{6}", data)})
-    # Références FIAT/Alfa/Lancia (55xxxxxx / 51xxxxxx), VAG (03L906..., 03G906...)
-    refs = set(m.group().decode() for m in re.finditer(rb"5[15]\d{6}", data))
-    refs |= set(m.group().decode() for m in re.finditer(rb"0[0-9][A-Z]9\d{5}[A-Z]{0,2}", data))
+            if len(vus) > 60:
+                break
+    bosch = {"materiel_bosch": set(), "logiciel_bosch": set()}
+    refs, marques = set(), []
+    for motif, marque, cle in sig["refs"]:
+        for m in motif.finditer(data):
+            t = m.group().decode("ascii", "ignore")
+            if len(set(t.replace(" ", "").replace("-", ""))) < 4:      # 55554444 : des données, pas un numéro
+                continue
+            if cle in bosch:
+                bosch[cle].add(t)
+            elif t not in refs and len(refs) < 40:
+                refs.add(t)
+                marques.append({"ref": t, "marque": marque, "offset": hex(m.start())})
+    res["materiel_bosch"] = sorted(bosch["materiel_bosch"])
+    res["logiciel_bosch"] = sorted(bosch["logiciel_bosch"])
     res["refs_constructeur"] = sorted(refs)[:20]
-    utiles = [s for s in _strings(data) if re.search(r"EDC|MED|PCR|SID|MJD|0281|1037|5WS|ECU|DIESEL|TDI|JTD", s)]
+    res["refs_marques"] = marques[:20]
+    cpt = {}
+    for r_ in marques:
+        cpt[r_["marque"]] = cpt.get(r_["marque"], 0) + 1
+    res["marque_probable"] = max(cpt, key=cpt.get) if cpt else ""
+    utiles = [s for s in _strings(data) if re.search(r"EDC|MED|MD1|MG1|PCR|SID|SIMOS|MJD|IAW|DCM|DELPHI|DENSO|0281|0261|1037|5WS|5WK|ECU|DIESEL|TDI|JTD|HDI|DCI|CDTI", s, re.I)]
     res["chaines_utiles"] = utiles[:25]
     # Verdict
     if res["familles"]:
@@ -70,13 +137,13 @@ def identifier(path: str, data: bytes = None) -> dict:
             res["verdict"] = "Bosch (n° matériel 0281 trouvé, famille non lisible)"
         else:
             res["verdict"] = "Inconnu — fichier crypté/compressé ou zone data seule"
-    # Entropie grossière : fichier crypté ?
-    import math
-    from collections import Counter
-    c = Counter(data)
-    n = sum(c.values())
-    ent = -sum(v / n * math.log2(v / n) for v in c.values())
-    res["entropie"] = round(abs(ent), 2)
-    if ent > 7.8:
-        res["alerte"] = "Entropie très élevée : fichier probablement crypté/compressé (lecture outil ?)"
+    # Fichier crypté / compressé ? (entropie par zones : voir chiffrement.py)
+    from . import chiffrement
+    ch = chiffrement.analyser(data)
+    res["chiffrement"] = ch
+    res["entropie"] = ch.get("entropie_max", 0.0)
+    if ch["statut"] != "clair":
+        res["alerte"] = ch["message"]
+        if ch["statut"] == "crypte" and not res["familles"] and not res["materiel_bosch"]:
+            res["verdict"] = "Fichier crypté ou compressé : lecture à refaire en clair (décryptée) avec l'outil"
     return res

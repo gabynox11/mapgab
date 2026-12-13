@@ -110,7 +110,9 @@ class Session:
     def cartes(self):
         """Cartes décrites (A2L/DAMOS/XDF) + cartes trouvées automatiquement qui ne les chevauchent pas."""
         if self._cartes is None:
-            auto = maps.trouver_cartes(self.base, courbes=True)
+            fam = " ".join(filter(None, [(self.ident or {}).get("verdict", ""),
+                                         ((self.ident or {}).get("universel") or {}).get("famille", "")]))
+            auto = maps.trouver_cartes(self.base, courbes=True, famille=fam or None)
             if self.defs:
                 zones = sorted((c.data_offset, c.fin) for c in self.defs)
                 import bisect
@@ -625,6 +627,19 @@ def _ouvrir(o, t, auto=True):
     if S.fmt != "brut":
         S.log(f"{p.name} : format {S.fmt.upper()} décodé (image {len(img) // 1024} Ko, base {S.base_img:#x})", "ok")
     S.log(f"Ouverture de {p.name} : {S.ident['verdict']}, logiciel {S.sw or '?'}", "ok")
+    try:
+        from . import familles as FA
+        tf = FA.resume(" ".join(filter(None, [S.ident.get("verdict", ""), (S.ident.get("universel") or {}).get("famille", "")])))
+        if tf:
+            S.log(tf, "biblio")
+    except Exception:  # noqa
+        pass
+    ch = S.ident.get("chiffrement") or {}
+    if ch.get("statut") == "crypte":
+        S.log("⛔ " + ch["message"], "danger")
+        annoncer("Ce fichier est crypté ou compressé. Je ne peux pas y lire de cartes : refais la lecture en clair.")
+    elif ch.get("statut") == "partiel":
+        S.log("⚠ " + ch["message"], "attention")
     tu = U.texte_identite(S.ident.get("universel"))
     if tu:
         S.log(f"Base universelle : {tu}", "biblio")

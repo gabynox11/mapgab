@@ -13,6 +13,15 @@ Merci ! Tout le monde peut proposer des améliorations par *pull request*.
   adresse, ni nom de carte, ni donnée de fichier. Elles peuvent avoir été apprises chez vous à partir d'une
   définition : seule la forme est partagée, jamais son contenu. Déposez le fichier dans `communaute/formes`.
 
+- **Signatures de calculateurs** (`communaute/signatures.json`) : motifs (expressions régulières courtes) qui
+  reconnaissent une famille (`DCM6\.2`, `SID807`…) ou une référence constructeur. Ajoutez les vôtres dans
+  `bibliotheque/signatures_locales.json` (même format) : MapGab les utilise tout de suite et les partage tout seul à
+  la fermeture (un motif trop long ou « explosif » est refusé).
+- **Profils de familles** (`communaute/familles/*.json`) : format des cartes (16 bits, 8 bits, virgule flottante,
+  axes partagés, ordre des octets), type de protection (checksum/signature, à titre d'information), plages de
+  valeurs plausibles. Corrigez-les ou ajoutez-en dans `bibliotheque/familles_locales/` ; proposez-les ici par pull
+  request, avec ce qui a été vérifié et sur quels fichiers. Les profils marqués `a_confirmer` attendent justement ça.
+
 ## Ce qui est refusé
 - Tout fichier calculateur (`.bin`, `.ori`, `.hex`…), projet WinOLS, DAMOS ou A2L constructeur, ou des adresses copiées
   d'une définition protégée.

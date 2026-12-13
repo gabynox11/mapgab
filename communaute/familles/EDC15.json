@@ -1,0 +1,63 @@
+{
+ "format": "mapgab-famille/1",
+ "famille": "EDC15",
+ "alias": [
+  "EDC15C",
+  "EDC15P",
+  "EDC15V",
+  "EDC15M"
+ ],
+ "constructeur": "Bosch",
+ "carburant": "diesel",
+ "processeur": "Infineon C167 (16 bits)",
+ "flash": [
+  "256 Ko",
+  "512 Ko"
+ ],
+ "cartes": {
+  "formats_16": true,
+  "endian": [
+   "<"
+  ],
+  "octets_8": false,
+  "flottants": false,
+  "axes_partages": false,
+  "disposition": "B : [nx][axe X][ny][axe Y][données], axes collés"
+ },
+ "checksum": {
+  "type": "plusieurs sommes de contrôle par blocs",
+  "correction": "corrigé par l'outil de lecture/écriture (MapGab ne le recalcule pas)"
+ },
+ "plages": {
+  "regime_tr_min": [
+   0,
+   6500
+  ],
+  "quantite_mg_coup": [
+   0,
+   100
+  ],
+  "couple_nm": [
+   0,
+   1000
+  ],
+  "turbo_hpa_absolu": [
+   900,
+   3300
+  ],
+  "rail_bar": [
+   150,
+   2500
+  ],
+  "lambda": [
+   1.0,
+   5.0
+  ]
+ },
+ "crypte_souvent": false,
+ "echelles": {
+  "quantite": "mg/coup ×0,01",
+  "couple": "Nm ×0,1",
+  "turbo": "hPa ×1"
+ }
+}

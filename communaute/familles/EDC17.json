@@ -1,0 +1,62 @@
+{
+ "format": "mapgab-famille/1",
+ "famille": "EDC17",
+ "alias": [
+  "EDC17C",
+  "EDC17CP",
+  "EDC17U"
+ ],
+ "constructeur": "Bosch",
+ "carburant": "diesel",
+ "processeur": "Infineon TriCore TC17xx",
+ "flash": [
+  "2 Mo",
+  "4 Mo"
+ ],
+ "cartes": {
+  "formats_16": true,
+  "endian": [
+   "<"
+  ],
+  "octets_8": false,
+  "flottants": true,
+  "axes_partages": true,
+  "disposition": "16 bits pour l'essentiel, quelques cartes en virgule flottante ; une partie à axes partagés"
+ },
+ "checksum": {
+  "type": "CRC par blocs et signature du logiciel",
+  "correction": "corrigé par l'outil de lecture/écriture (MapGab ne le recalcule pas)"
+ },
+ "plages": {
+  "regime_tr_min": [
+   0,
+   6500
+  ],
+  "quantite_mg_coup": [
+   0,
+   100
+  ],
+  "couple_nm": [
+   0,
+   1000
+  ],
+  "turbo_hpa_absolu": [
+   900,
+   3300
+  ],
+  "rail_bar": [
+   150,
+   2500
+  ],
+  "lambda": [
+   1.0,
+   5.0
+  ]
+ },
+ "crypte_souvent": false,
+ "echelles": {
+  "quantite": "mg/coup ×0,01",
+  "couple": "Nm ×0,1",
+  "turbo": "hPa ×1"
+ }
+}
