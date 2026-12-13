@@ -317,6 +317,20 @@ async function chargerStages() {
     catch (e) { planStage(b.dataset.s); $("#planStage").scrollIntoView({behavior:"smooth"}); }
     finally { occupe(b, false); }
   });
+  $("#cartesStage").insertAdjacentHTML("afterbegin", `<div class="stage stage-propre"><h2>Stage propre (moins de fumée)</h2>
+    <p id="niveauStage" class="petit">Niveau de la carto ouverte : —</p>
+    <p>Réduit le nuage de fumée à forte charge de la carto ouverte (stage 1, 2… glissé ou appliqué ici) en remontant le
+      lambda mini. Jamais plus pauvre que l'origine. Un peu moins de couple très bas dans les tours, le banc te le montre.</p>
+    <label>Intensité : <select id="propreNiv"><option value="leger">légère (lambda 1,10)</option>
+      <option value="moyen" selected>moyenne (lambda 1,15)</option><option value="fort">forte (lambda 1,20)</option></select></label>
+    <button class="btn principal" id="btnPropre">Appliquer le stage propre</button></div>`);
+  $("#btnPropre").onclick = async e => {
+    if (!etat.ouvert) return toast("Ouvre d'abord un fichier", true);
+    occupe(e.target, true);
+    try { const r = await api("/api/stage/propre", {json:{niveau:$("#propreNiv").value}}); afficherBanc(r); vue("banc"); majApresModif(); }
+    finally { occupe(e.target, false); }
+  };
+  if (etat.ouvert) api("/api/stage/niveau").then(n => { $("#niveauStage").textContent = n.texte; }).catch(() => {});
   if (etat.ouvert) planStage(etat.stagePlan || "4");
   stageMax();
 }

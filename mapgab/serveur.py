@@ -94,6 +94,7 @@ class Session:
         self.defs, self.def_nom, self.base_img, self.fmt = [], None, 0, "brut"
         self.plan_log, self.dernier_identlog, self.log_stage = None, None, None
         self.stage_applique, self.n_stage = None, 0     # stage de la recette appliquée (pour le nom du fichier)
+        self.niveau_stage = None                        # niveau détecté de la carto ouverte (origine, 1 à 4)
 
     def log(self, texte, type_="info"):
         with self.verrou:
@@ -697,6 +698,7 @@ def _ouvrir(o, t, auto=True):
     except Exception:  # noqa
         pass
     t.avance(etape="Vérification des informations manquantes")
+    threading.Thread(target=_detecter_niveau_auto, daemon=True).start()   # stage 1, 2, 3, 4 ou origine ?
     _preparer_plan_log()
     return {"identification": S.ident, "profil": S.profil["nom"], "manquants": manque, "nb_cartes": len(S.cartes),
             "definition": S.def_nom, "nb_decrites": len(S.defs), "format": S.fmt, "plan_log": S.plan_log}
@@ -2245,6 +2247,50 @@ def appliquer_stage(s: Stage):
     return banc_virtuel()
 
 
+class Propre(BaseModel):
+    niveau: str = "moyen"
+
+
+@app.get("/api/stage/niveau")
+def stage_niveau():
+    """Quel stage est la carto ouverte (comparée à l'origine du même logiciel trouvée dans la bibliothèque) ?"""
+    from . import niveau_stage as NS
+    S.exige()
+    d = NS.detecter(S.base, S.profil, S.cartes)
+    S.niveau_stage = d
+    return {**d, "texte": NS.texte(d)}
+
+
+@app.post("/api/stage/propre")
+def stage_propre(p: Propre):
+    """Moins de fumée à forte charge sur la carto ouverte (stage 1, 2… glissé ou appliqué par MapGab)."""
+    from . import niveau_stage as NS
+    S.exige()
+    ori, _ = NS.origine(S.base)
+    with S.verrou:
+        avant = len(S.journal)
+        try:
+            recette.stage_propre(S.travail, S.profil, S.cartes, p.niveau, ori=ori, journal=S.journal,
+                                 log=lambda t: S.log(t, "modif"))
+        except ValueError as e:
+            S.log(str(e), "danger")
+            raise HTTPException(400, str(e))
+    S.log(f"Stage propre ({p.niveau}) appliqué : moins de fumée à forte charge ({len(S.journal) - avant} carte(s)). "
+          "Lancement du banc virtuel…", "ok")
+    return banc_virtuel()
+
+
+def _detecter_niveau_auto():
+    try:
+        from . import niveau_stage as NS
+        d = NS.detecter(S.base, S.profil, S.cartes)
+        S.niveau_stage = d
+        if d.get("niveau"):
+            S.log(NS.texte(d), "ok")
+    except Exception as e:  # noqa
+        S.log(f"Niveau de stage non déterminé ({e})", "attention")
+
+
 def _verifier_citee(adresse, colonnes=0, lignes=0):
     """Cohérence entre une adresse trouvée sur Internet et le fichier ouvert."""
     S.exige()
@@ -2814,6 +2860,13 @@ def _outils():
                             "ou palier « max1 » à « max8 » (mêmes conditions, seulement le palier validé + 1), puis lance "
                             "le banc. Ne jamais cocher le matériel sans que l'utilisateur l'ait dit",
                             {"stage": "string", "intercooler": "boolean", "ligne": "boolean", "embrayage_nm": "integer"}),
+        "niveau_stage": (lambda: {k: v for k, v in stage_niveau().items() if k in ("niveau", "texte", "ecarts")},
+                         "Dit si la carto ouverte est d'origine, un stage 1, 2, 3 ou 4 (comparée à l'origine du même "
+                         "logiciel dans la bibliothèque)", {}),
+        "stage_propre": (lambda niveau="moyen": {k: v for k, v in stage_propre(Propre(niveau=str(niveau))).items()
+                                                  if k in ("resume", "resume_ref", "verdict", "alertes")},
+                         "Réduit la fumée à forte charge de la carto ouverte (lambda mini remonté, jamais plus pauvre "
+                         "que l'origine) : niveau « leger », « moyen » ou « fort », puis lance le banc", {"niveau": "string"}),
         "banc_virtuel": (bv, "Lance le banc virtuel : ch/Nm avant-après et contrôles", {}),
         "propositions_bibliotheque": (lambda: biblio_props(), "Modifs apprises sur le disque pour ce fichier", {}),
         "annuler_tout": (annuler, "Annule toutes les modifications", {}),

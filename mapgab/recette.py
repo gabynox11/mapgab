@@ -169,6 +169,53 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
     return journal
 
 
+# ---------- Stage propre : moins de fumée à forte charge, sur n'importe quelle carto ouverte ----------
+# Le limiteur de fumée fixe le lambda mini (rapport air/gazole) : en dessous de ≈ 1,15–1,20 un diesel fume noir.
+# Le stage propre remonte ce plancher, sans jamais rendre la carte plus pauvre que l'origine quand elle est connue
+# (donc pas moins de puissance que l'origine), et sans toucher au reste (couple demandé, turbo, rail).
+PROPRE = {"leger": 1.10, "moyen": 1.15, "fort": 1.20}
+
+
+def stage_propre(data: bytearray, profil: dict, cartes, niveau="moyen", ori=None, journal=None, log=print):
+    if niveau not in PROPRE:
+        raise ValueError("niveau : leger, moyen ou fort")
+    adrs = P.adresses(profil, "limiteur_fumee")
+    if not adrs:
+        raise ValueError("Stage propre : la carte « limiteur de fumée » doit d'abord être identifiée "
+                         "(onglet Profil / Identification)")
+    E = P.ECHELLES
+    cible = PROPRE[niveau] / E["lambda"]
+    journal = journal if journal is not None else []
+    interdit = {int(a, 16) for a in profil.get("interdites", {})}
+    for a in adrs:
+        c = next((c for c in cartes if min(c.offset, c.data_offset) <= a < c.fin), None)
+        if c is None:
+            raise ValueError(f"Limiteur de fumée introuvable à 0x{a:X} : réassigne-le dans l'onglet Profil")
+        if c.offset in interdit or c.data_offset in interdit:
+            raise ValueError(f"Carte {c.nom} protégée par le profil")
+        v = c.lire(bytes(data)).astype(float)
+        if ori is not None:
+            o = c.lire(bytes(ori)).astype(float)
+            plafond = np.maximum(np.minimum(cible, o), v)   # jamais plus pauvre que l'origine
+        else:
+            plafond = np.maximum(v, cible)
+        m = np.where(v < cible, plafond, v)
+        data[c.data_offset:c.fin] = c.encoder(m)
+        r = {"carte": c.nom, "role": P.ROLES["limiteur_fumee"][0], "max_avant": int(v.min()), "max_apres": int(np.rint(m).min()),
+             "cellules_changees": int((np.rint(m) != v).sum()), "source": f"stage propre ({niveau})"}
+        journal.append(r)
+        ch = np.rint(m) != v
+        if ch.any():                         # sur les cellules relevées seulement (les autres ne bougent pas)
+            log(f"Stage propre ({niveau}) : {c.nom} — lambda moyen des zones riches {v[ch].mean() * E['lambda']:.2f} → "
+                f"{np.rint(m)[ch].mean() * E['lambda']:.2f} ({int(ch.sum())} cellules ; jamais plus pauvre que l'origine)")
+        else:
+            log(f"Stage propre ({niveau}) : {c.nom} déjà assez propre, rien à changer")
+    if ori is None:
+        log("Stage propre : origine non trouvée dans la bibliothèque, plancher appliqué partout (vérifie au banc "
+            "que le couple bas régime te convient)")
+    return journal
+
+
 # ---------- Ralenti : à ajuster après certaines modifications (volant, embrayage, turbo…) ou pour le stabiliser ----------
 RALENTI_LIMITES = {"chaud_min": 700, "max": 1200, "pas_max": 150}
 
