@@ -56,6 +56,8 @@ function controler(type, texte) {
         if (!CLES_FORME.has(k)) return `champ non prévu : ${k}`;
         if (k === "role" || k === "famille") {
           if (typeof v !== "string" || v.length > 40) return `champ ${k} invalide`;
+        } else if (k === "ax" || k === "ay") {
+          if (typeof v !== "string" || !/^[\w\-]{1,20}$/.test(v)) return `champ ${k} invalide`;
         } else if (typeof v !== "number" || !isFinite(v)) return `champ ${k} invalide`;
       }
     }
