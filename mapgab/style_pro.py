@@ -12,6 +12,7 @@ Résultat : bibliotheque/style_pro.json (+ rapport lisible style_pro_rapport.md)
 (pourcentages, profils) : aucune adresse, aucun nom de DAMOS, aucun fichier — partageable avec la communauté.
 """
 import json
+import re
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -111,14 +112,9 @@ def _role(row, par_adr, cle_role, protos_index):
         d = forme._proche(f, p)
         if d is not None and d < 0.35 and (best is None or d < best[1]):
             best = (p["role"], d)
-    if best:
+    if best and best[0] not in ("duree_injection", "avance"):    # formes trop proches d'autres cartes : écartées
         return best[0], "forme"
-    s = forme._regles_base(f)
-    if s:
-        k = max(s, key=s.get)
-        if s[k] >= 0.6:
-            return k, "règles"
-    return None, None
+    return None, None                       # règles générales trop vagues pour une statistique de pros
 
 
 def _resume(v):
@@ -147,8 +143,11 @@ def analyser(log=print, avance=None):
     for p in protos:
         idx.setdefault((p["nx"], p["ny"], p["ax"], p["ay"]), []).append(p)
     total = db.execute("SELECT COUNT(*) FROM apprises").fetchone()[0]
+    # cartos produites par MapGab lui-même (stages, essais) : ce ne sont pas des pros, on ne s'apprend pas soi-même
+    maison = {pid for pid, ch in db.execute("SELECT p.id, f.chemin FROM paires p JOIN fichiers f ON f.id = p.modif")
+              if re.search(r"mapgab|_SCS_|stage\s?max", ch or "", re.I)}
     log(f"Style des pros : analyse de {total} cartes modifiées ({len(par_adr)} rôles connus par nom, "
-        f"{len(cle_role)} par structure, {len(protos)} formes)")
+        f"{len(cle_role)} par structure, {len(protos)} formes ; {len(maison)} paires faites par MapGab ignorées)")
     G = defaultdict(lambda: defaultdict(lambda: {"gains": [], "gmax": [], "pr": [], "pc": [], "part": [], "douceur": []}))
     paires_roles = defaultdict(dict)          # paire -> {role: gain}
     paires_niv = defaultdict(set)             # niveau (famille / ecu) -> paires
@@ -157,6 +156,8 @@ def analyser(log=print, avance=None):
             "SELECT paire, logiciel, ecu, offset, nx, ny, axe_x, axe_y, ori, ratio FROM apprises")):
         if avance and i % 2000 == 0:
             avance(int(i * 100 / max(total, 1)))
+        if pid in maison:
+            continue
         try:
             ax, ay = json.loads(axx), json.loads(axy)
             o, r = np.array(json.loads(ori), float), np.array(json.loads(ratio), float)
