@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-13T22:55:12",
+"date": "2026-12-13T23:45:57",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "1b22e53b69aca53dea8e0433d166248a2934251009558fa553afcca53388d984",
@@ -111,7 +111,7 @@
 "mapgab/logiciels.py": "6679d5ecbe358e9e1798ffc0020f80fb5565c7468357c7320b7bfcbc6cb2a96f",
 "mapgab/maj.py": "0029f7d4ba87ea16b47fd2e171ede6b499cd629864454f2c1e07e2bb09f5977d",
 "mapgab/mappack.py": "b077f3d23ea633c32dabead47d856fcfab6b0c668906fadde6913ee67f40d268",
-"mapgab/maps.py": "3ae58f758f89c901a553d18f8655ffef2910498f5254d4a6040e1bd20e007762",
+"mapgab/maps.py": "55dd2f2811968cd6e8227aa64082a2e801ec248b67c7580f6e2f004556f53e41",
 "mapgab/memoire.py": "a006e743927f96e8cc3d374a26c583b441dbe2e01abb50fa7de92b9b6532efa6",
 "mapgab/modif.py": "84402cbf69db6a081722515258bc78bfe15f92f0cf2e931e04d91b20c6609fb6",
 "mapgab/niveau_stage.py": "0a37e538c78f36e31c1fd2ef33827c3beb9ac8f0f3acc530503862f2daea1f82",
@@ -169,5 +169,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "fdc58ae716f4c7d07b3d4c885d97794ae3253c2741ed578f3fcad7f941edc07a73868c9c091438deb91f023d3b8fb0eafdf90cfec974facb26b38a2f3c23a907"
+"signature": "07ca870ad959c84de45a0a1c6166aa993df849fd9f95a6f8e74cbf2a51fbbe067c480095d11fb7b49f6e76ae4cb510df3be1e9fd593b48ae63e57d5dbb9b6d0b"
 }
