@@ -595,7 +595,10 @@ def discuter_flux(historique, question, modele, contexte=""):
                 modele = MODELE
                 continue
             if OLLAMA == LOCAL:                 # IA du PC : Ollama relancé, question reposée une fois
-                if essai == 0 and assurer_ollama(60):
+                if isinstance(e, requests.Timeout):
+                    yield LENT                      # lent ≠ arrêté : on ne relance rien
+                    return
+                if essai == 0 and assurer_ollama(60, forcer=True):
                     continue
                 yield f"(L'IA du PC (Ollama) ne répond pas, même après relance. Détail : {detail})"
                 return
@@ -752,27 +755,53 @@ def _cpu():
     return {"num_thread": _CPU["n"]} if _CPU["n"] else {}
 
 
-def assurer_ollama(attente=45):
-    """IA du PC : si Ollama ne répond pas (fermé, planté, PC redémarré), on le relance et on attend qu'il réponde.
-    Renvoie True si Ollama répond."""
+def _ollama_tourne():
+    """Le programme Ollama est-il lancé (même s'il est occupé à répondre) ?"""
+    import os
+    import subprocess
+    if os.name != "nt":
+        return True
+    try:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq ollama.exe", "/NH"], capture_output=True, text=True,
+                             timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+        return "ollama.exe" in out.lower()
+    except Exception:  # noqa
+        return True                          # dans le doute : on ne touche à rien
+
+
+def assurer_ollama(attente=45, forcer=False):
+    """IA du PC : Ollama fermé → relancé. Ollama simplement OCCUPÉ (réponse longue, PC chargé) → on n'y touche pas :
+    le tuer coupait les réponses en cours (« ne fait que bugger »). Il n'est arrêté puis relancé que s'il est lancé
+    mais muet depuis longtemps (forcer=True, après une connexion refusée). Renvoie True si Ollama répond."""
     import os
     import subprocess
     import time
     if OLLAMA != LOCAL:
         return True
-    try:
-        requests.get(f"{LOCAL}/api/version", timeout=2).raise_for_status()
+
+    def repond(t=8):
+        try:
+            requests.get(f"{LOCAL}/api/version", timeout=t).raise_for_status()
+            return True
+        except requests.RequestException:
+            return False
+    if repond():
         return True
-    except requests.RequestException:
-        pass
     if os.name != "nt":
         return False
+    tourne = _ollama_tourne()
+    if tourne and not forcer:
+        return repond(20)                    # occupé : on lui laisse le temps, sans le tuer
+    if tourne and repond(20):
+        return True
     try:
         app = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama app.exe"
         sans = dict(creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), capture_output=True, timeout=20)
-        subprocess.run(["taskkill", "/F", "/IM", "ollama.exe"], **sans)        # serveur figé : on repart propre
+        if tourne:                           # lancé mais muet depuis ~30 s : figé, on repart propre
+            subprocess.run(["taskkill", "/F", "/IM", "ollama.exe"], **sans)
         if app.exists():
-            subprocess.run(["taskkill", "/F", "/IM", "ollama app.exe"], **sans)
+            if tourne:
+                subprocess.run(["taskkill", "/F", "/IM", "ollama app.exe"], **sans)
             subprocess.Popen([str(app)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         else:
             subprocess.Popen(["ollama", "serve"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -780,12 +809,15 @@ def assurer_ollama(attente=45):
         return False
     fin = time.time() + attente
     while time.time() < fin:
-        try:
-            requests.get(f"{LOCAL}/api/version", timeout=2).raise_for_status()
+        if repond(3):
             return True
-        except requests.RequestException:
-            time.sleep(2)
+        time.sleep(2)
     return False
+
+
+LENT = ("L'IA du PC met trop longtemps à répondre : le PC est très chargé (VM WinOLS/ECM en cours, ou question "
+        "qui demande beaucoup de calculs). Repose la question quand les VM sont arrêtées, ou demande plus court "
+        "(une étape à la fois).")
 
 
 def regler_ollama(log=print):
@@ -901,11 +933,13 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
                                                           **({"think": modele.startswith("qwen3:14b")} if modele.startswith("qwen3") else {})},
                               timeout=600)
             r.raise_for_status()
-        except requests.RequestException:
+        except requests.RequestException as e:
             if OLLAMA != LOCAL and serveur_ia(forcer=True) == LOCAL and modele != MODELE:
                 modele = MODELE                     # le téléphone a décroché : l'IA du PC prend le relais
                 continue
-            if OLLAMA == LOCAL and not relance and assurer_ollama(60):
+            if OLLAMA == LOCAL and isinstance(e, requests.Timeout):
+                return LENT                         # lent ≠ arrêté : on ne relance rien
+            if OLLAMA == LOCAL and not relance and assurer_ollama(60, forcer=True):
                 relance = True                      # Ollama relancé : la question est reposée une fois
                 continue
             return (f"Je ne peux pas joindre Ollama. Vérifie qu'il est lancé et que le modèle est installé "
@@ -927,5 +961,6 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
                 out = outils[nom][0](**args) if nom in outils else {"erreur": "outil inconnu"}
             except Exception as e:  # noqa
                 out = {"erreur": getattr(e, "detail", None) or str(e)}
-            msgs.append({"role": "tool", "content": json.dumps(out, ensure_ascii=False, default=str)[:12000]})
+            limite = 3500 if OLLAMA == LOCAL else 12000     # PC sans carte graphique : contexte court = réponse rapide
+            msgs.append({"role": "tool", "content": json.dumps(out, ensure_ascii=False, default=str)[:limite]})
     return "J'ai fait trop d'appels d'outils, reformule la question."
