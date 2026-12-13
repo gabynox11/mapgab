@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-13T23:45:57",
+"date": "2026-12-14T00:03:42",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "1b22e53b69aca53dea8e0433d166248a2934251009558fa553afcca53388d984",
@@ -125,7 +125,7 @@
 "mapgab/recettes_vm/import_winols.json": "9baae57a1903e3f39206764e93eb7468168260327dcb8010dcc704486f674f36",
 "mapgab/reconnaissance.py": "6d77e6ef1184fe79a04e6c0f5fa7186f4788198e2b1e343c76e786b573f64799",
 "mapgab/savoir.py": "a6f37f523d741757ba2757a3b8b900ee222ce0fbf5b08bc63067bb0b11af9847",
-"mapgab/serveur.py": "dd52e502d080ab8a4dd6ee17ea637caa8bd689c754237e3e182012c172dec941",
+"mapgab/serveur.py": "bf6e943db91e9164ae15a076c73b7659b7cb85671097886170090c51c6d2ad93",
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/stages.py": "68d0237e8d14a48168494ebdfb08520058dc388b423a9ac2a9d8132b52fc76b6",
@@ -147,8 +147,8 @@
 "mapgab/vbox.py": "9758e5736ab890aa1707c54143a2c42272a90de98ada5a0eace6d83b21756602",
 "mapgab/vehicule.py": "9bd9cfb4d7d55a73488ec6af2bbd468100978616026d75e7077dcf2f3ad04e25",
 "mapgab/vms.py": "c14633114b28bfc4d8f72027943f53346ed9456b0ba90058e2f357a5757e4985",
-"mapgab/vmwinols.py": "95aa9996fd3ec9738b046a55bd8b9202f4edfbb94dc11b110ed9ca002ec39abb",
-"mapgab/vnc.py": "15e461932d42106bbaaea3930964705f97ce72dcbb31c276bf2524b622527eea",
+"mapgab/vmwinols.py": "8cc12e1ce781cb8ebbe19b0eacc51ca53e42bb7342288a700fb02b47977cc614",
+"mapgab/vnc.py": "e2625db00bbb929c379ffbbbbf518ecb38882ca4a39e6ccdac586ce1290ec32f",
 "mapgab/voix.py": "1d104a67df1b8c2664f5285be1dbbc21db81c78915ea42344bca0ec27301fbc5",
 "mapgab/web.py": "b79e70e7b3e3d26bd9b5a50adfe817b894de80bb54b43d57fde9a4759a624868",
 "mapgab/winols.py": "31eedcf5718c1007996b0c9fe6ab46c6117d890ff0ecd882eb614399b4708d4b",
@@ -169,5 +169,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "07ca870ad959c84de45a0a1c6166aa993df849fd9f95a6f8e74cbf2a51fbbe067c480095d11fb7b49f6e76ae4cb510df3be1e9fd593b48ae63e57d5dbb9b6d0b"
+"signature": "cadd4af165585946e5a482d0a4a1269cbc8ef69c7e1470b1e1463cb15d5642289c9d34d49ea99238a496b8d2531a12f4af062037cd4a5a206b627d7817cfc509"
 }
