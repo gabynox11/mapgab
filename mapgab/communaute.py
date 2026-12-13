@@ -328,10 +328,58 @@ def partager_fermeture(log=print):
             maj.publier(lambda t, *_: log(t))
             log(f"Partage à la fermeture : envoyé sur GitHub ({', '.join(p['type'] for p in prets) or 'savoir'})")
         return {"envoye": bool(nouveaux), "fichiers": prets}
-    if prets:
-        ATTENTE.write_text(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M"), "fichiers": prets},
+    restants = _par_relais(prets, log)        # relais en ligne réglé : envoi automatique, sans compte GitHub
+    if restants:
+        ATTENTE.write_text(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M"), "fichiers": restants},
                                       ensure_ascii=False), encoding="utf-8")
-    return {"envoye": False, "fichiers": prets}
+    elif ATTENTE.exists():
+        ATTENTE.unlink()
+    return {"envoye": len(restants) < len(prets), "fichiers": prets}
+
+
+RELAIS = COMMUN / "relais.json"               # adresse du relais, publiée avec MapGab (vide = pas de relais)
+ENVOYES = RACINE / "bibliotheque" / "partage_envoye.json"
+
+
+def _par_relais(prets, log=print):
+    """Envoie au relais les fichiers prêts (contenu inchangé depuis le dernier envoi = rien renvoyé).
+    Renvoie ceux qui n'ont pas pu partir (ils seront proposés à la prochaine ouverture)."""
+    import hashlib
+    try:
+        url = json.loads(RELAIS.read_text(encoding="utf-8")).get("url", "").strip()
+    except Exception:  # noqa
+        url = ""
+    if not url.startswith("https://") or not prets:
+        return prets
+    import requests
+    try:
+        faits = json.loads(ENVOYES.read_text(encoding="utf-8"))
+    except Exception:  # noqa
+        faits = {}
+    restants = []
+    for f in prets:
+        try:
+            texte = Path(f["fichier"]).read_text(encoding="utf-8")
+        except OSError:
+            continue
+        emp = hashlib.sha1(texte.encode()).hexdigest()
+        if faits.get(f["type"]) == emp:
+            continue                          # déjà envoyé tel quel
+        try:
+            r = requests.post(url, json={"type": f["type"], "poste": _poste(), "contenu": texte}, timeout=(5, 30))
+            if r.status_code == 200:
+                faits[f["type"]] = emp
+                log(f"Partage {f['type']} : envoyé à la communauté par le relais")
+                continue
+            if r.status_code == 429:          # déjà reçu il y a peu : pas une erreur
+                continue
+            log(f"Partage {f['type']} : refusé par le relais ({r.json().get('erreur', r.status_code)})")
+        except Exception as e:  # noqa
+            log(f"Partage {f['type']} : relais injoignable ({type(e).__name__}), ce sera à la prochaine fermeture")
+        restants.append(f)
+    ENVOYES.parent.mkdir(parents=True, exist_ok=True)
+    ENVOYES.write_text(json.dumps(faits), encoding="utf-8")
+    return restants
 
 
 def attente():
