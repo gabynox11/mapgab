@@ -10,6 +10,7 @@ les noms de fichiers ou de clients.
 """
 import hashlib
 import json
+import re
 import time
 from pathlib import Path
 
@@ -117,24 +118,31 @@ def etat():
 
 # ---------- 4. contributions de la communauté ----------
 def communautaires():
-    roles, mesures = {}, []
+    """Contributions de la communauté, croisées (consensus.py) : un rôle n'est « confirmé » que si plusieurs
+    sources différentes le prouvent par un log, sans contradiction ; les mesures aberrantes sont écartées."""
+    from . import consensus as CS
+    entrees, mesures, familles = [], [], {}
     for f in sorted(COMMUN.glob("*.json")) if COMMUN.exists() else []:
         d = _charger(f)
         if d.get("format") != FORMAT:
             continue
+        sur, org = CS.sure(f), CS.origine(f, d)
         for sw, e in (d.get("roles") or {}).items():
-            r = roles.setdefault(sw, {"famille": e.get("famille", ""), "cartes": {}, "votes": {}})
+            if not isinstance(e, dict):
+                continue
+            familles.setdefault(sw, e.get("famille", ""))
             for a, c in (e.get("cartes") or {}).items():
-                k = (a, c.get("role"))
-                r["votes"][k] = r["votes"].get(k, 0) + 1
-                r["cartes"].setdefault(a, c)
-        mesures += d.get("mesures") or []
-    return {"roles": roles, "mesures": mesures}
+                if isinstance(c, dict) and c.get("role") and re.fullmatch(r"0x[0-9a-fA-F]{1,8}", str(a)):
+                    entrees.append((sw, a.lower(), c["role"], {k: c[k] for k in ("nom", "nx", "ny") if k in c}, org, sur))
+        mesures += [m for m in (d.get("mesures") or []) if isinstance(m, dict)]
+    roles = {sw: {"famille": familles.get(sw, ""), "cartes": cartes}
+             for sw, cartes in CS.statuer_roles(entrees).items()}
+    return {"roles": roles, "mesures": CS.filtrer_mesures(mesures)}
 
 
 def reconnaitre(sw, cartes):
-    """{offset: {role, nom, confirmations}} pour les cartes de ce logiciel confirmées par des logs de la communauté
-    (même adresse ET mêmes dimensions)."""
+    """{offset: {role, nom, confirmations, statut}} pour les cartes de ce logiciel prouvées par des logs de la
+    communauté (même adresse ET mêmes dimensions). statut : sure / confirmee / non_confirmee."""
     e = communautaires()["roles"].get(str(sw)) if sw else None
     if not e:
         return {}
@@ -145,7 +153,8 @@ def reconnaitre(sw, cartes):
         if k is None or (c.get("nx") and int(getattr(k, "nx", 0) or 0) != c["nx"]) or \
                 (c.get("ny") and int(getattr(k, "ny", 0) or 0) != c["ny"]):
             continue
-        out[k.offset] = {"role": c.get("role"), "nom": c.get("nom"), "confirmations": e["votes"].get((a, c.get("role")), 1)}
+        out[k.offset] = {"role": c.get("role"), "nom": c.get("nom"), "confirmations": c.get("sources", 1),
+                         "statut": c.get("statut", "non_confirmee")}
     return out
 
 

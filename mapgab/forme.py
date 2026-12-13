@@ -126,18 +126,36 @@ def _proche(f, p):
     return dist
 
 
-def charger_prototypes(famille=""):
-    """Prototypes locaux + communautaires (même famille de calculateur si connue)."""
-    out = []
+_CACHE_PROTOS = {}
+
+
+def charger_prototypes(famille="", confirmes=False):
+    """Prototypes locaux + communautaires (même famille de calculateur si connue). Les formes partagées passent
+    par le croisement (consensus.py) : chacune porte « _statut » (sure / confirmee / non_confirmee) ; les
+    aberrantes et les contredites sont écartées. confirmes=True : sans les non confirmées."""
+    from . import consensus as CS
     fichiers = [LOCAL] + (sorted(COMMUN.glob("*.json")) if COMMUN.exists() else [])
-    for f in fichiers:
-        try:
-            d = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+    cle = tuple((str(f), f.stat().st_mtime) for f in fichiers if f.exists())
+    if _CACHE_PROTOS.get("cle") != cle:
+        tous = []
+        for f in fichiers:
+            try:
+                d = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            local = f == LOCAL
+            sur = local or CS.sure(f)
+            org = "local" if local else CS.origine(f, d)
+            for p in d.get("prototypes", []) if isinstance(d, dict) else []:
+                if isinstance(p, dict):
+                    tous.append({**p, "_sure": sur, "_origine": org})
+        _CACHE_PROTOS.update(cle=cle, protos=CS.statuer_formes(tous, _proche, NOMS))
+    out = []
+    for p in _CACHE_PROTOS["protos"]:
+        if confirmes and p["_statut"] == "non_confirmee":
             continue
-        for p in d.get("prototypes", []):
-            if not famille or not p.get("famille") or _meme_famille(p["famille"], famille):
-                out.append(p)
+        if not famille or not p.get("famille") or _meme_famille(p["famille"], famille):
+            out.append(p)
     return out
 
 
@@ -198,9 +216,14 @@ def reconnaitre(data, cartes, famille="", prototypes=None):
             dist = _proche(f, p)
             if dist is not None and dist < 0.45:
                 conf = round(0.97 - dist, 2)
+                par = "forme apprise"
+                if p.get("_statut") == "non_confirmee":   # une seule source : simple piste, jamais pour un stage
+                    conf, par = min(conf, 0.5), f"forme partagée non confirmée ({p.get('_sources', 1)} source)"
+                elif p.get("_statut") == "confirmee":
+                    par = f"forme partagée confirmée par {p.get('_sources')} sources"
                 par_role[p["role"]] = max(conf, par_role.get(p["role"], 0))
                 if not best or conf > best[1]:
-                    best = (p["role"], conf, "forme apprise")
+                    best = (p["role"], conf, par)
         if best and len(par_role) > 1:          # deux rôles presque aussi proches : on le dit, on ne devine pas
             second = sorted(par_role.values())[-2]
             if best[1] - second < 0.05:

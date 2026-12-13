@@ -22,6 +22,15 @@ Merci ! Tout le monde peut proposer des améliorations par *pull request*.
   valeurs plausibles. Corrigez-les ou ajoutez-en dans `bibliotheque/familles_locales/` ; proposez-les ici par pull
   request, avec ce qui a été vérifié et sur quels fichiers. Les profils marqués `a_confirmer` attendent justement ça.
 
+## Sécurité des mises à jour et des données partagées
+- Chaque version de MapGab est **signée** par le poste qui la publie : un MapGab n'installe que les fichiers de la
+  liste signée (`signature_version.json`). Une modification faite directement sur GitHub, même par quelqu'un qui
+  aurait un jeton, n'est pas installée tant qu'elle n'est pas signée.
+- Les formes, rôles et mesures envoyés par la communauté sont **croisés** : une donnée n'est utilisée que si
+  plusieurs sources différentes disent la même chose (3 pour une forme, 2 pour un rôle prouvé par un log). Seule,
+  elle reste « non confirmée » et ne sert jamais à un profil ni à un stage ; aberrante ou contredite, elle est
+  écartée.
+
 ## Ce qui est refusé
 - Tout fichier calculateur (`.bin`, `.ori`, `.hex`…), projet WinOLS, DAMOS ou A2L constructeur, ou des adresses copiées
   d'une définition protégée.

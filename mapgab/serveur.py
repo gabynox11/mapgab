@@ -1007,8 +1007,16 @@ def _logs_communaute_ouverture():
             c = S.carte(off)
             if not c.nom or c.nom.startswith("CARTE_"):
                 c.nom = x["nom"] or c.nom
+            if x.get("statut") == "non_confirmee":       # une seule source : piste affichée, jamais pour un stage
+                if off in S.reco:
+                    continue
+                S.reco[off] = {"nom": x["nom"], "role": x["role"], "confiance": 0.5, "non_confirme": True,
+                               "source": f"communauté (log, NON CONFIRMÉ : {x['confirmations']} source)", "exemple": ""}
+                n += 1
+                continue
             S.reco[off] = {"nom": x["nom"], "role": x["role"], "confiance": 0.9,
-                           "source": f"communauté (log, {x['confirmations']} confirmation(s))", "exemple": ""}
+                           "source": f"communauté (log, {'source sûre' if x.get('statut') == 'sure' else str(x['confirmations']) + ' sources'})",
+                           "exemple": ""}
             n += 1
         if n:
             S.log(f"Communauté : {n} carte(s) de ce logiciel reconnue(s) grâce aux logs d'autres utilisateurs", "biblio")

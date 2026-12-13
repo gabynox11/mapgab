@@ -4,6 +4,10 @@
   publique de son code. Il la nettoie des données personnelles, vérifie qu'elle compile et qu'aucune donnée
   privée ne reste, puis l'envoie avec le jeton de « publication_jeton.txt ». Si quelqu'un d'autre a modifié
   GitHub entre-temps, rien n'est écrasé : la publication attend que ces changements soient récupérés.
+* Signature : le poste source signe chaque version avec sa clé secrète (signature_cle.txt, créée sur ce poste,
+  jamais publiée). Les autres postes n'installent QUE les fichiers de la liste signée (signature_version.json)
+  dont l'empreinte correspond, vérifiés avec la clé publique écrite dans leur propre code (CLE_PUBLIQUE). Un
+  jeton GitHub volé ou un compte piraté ne permet donc pas de faire exécuter du code chez les autres.
 * Tous les autres postes : MapGab regarde s'il existe une nouvelle version sur GitHub, la vérifie, sauvegarde
   les fichiers qu'il remplace (sauvegardes/mises_a_jour) puis l'installe. Il redémarre ensuite tout seul.
   Les données de l'utilisateur (fichiers, bibliothèque, profils, logs, sauvegardes…) ne sont jamais touchées.
@@ -27,6 +31,11 @@ RACINE = Path(__file__).resolve().parent.parent
 SOURCE = RACINE / "poste_source.txt"
 JETON = RACINE / "publication_jeton.txt"
 DESACTIVE = RACINE / "pas_de_mise_a_jour.txt"
+CLE = RACINE / "signature_cle.txt"                       # clé secrète du poste source : jamais publiée
+CLE_PUB_F = RACINE / "signature_cle_publique.txt"        # sa clé publique (lisible, sans danger)
+MANIFESTE = "signature_version.json"
+# clé publique du poste source (vide = signature pas encore activée : ancien fonctionnement)
+CLE_PUBLIQUE = ""
 ETAT = RACINE / ".maj_etat.json"
 SAUVEGARDES = RACINE / "sauvegardes" / "mises_a_jour"
 API = "https://api.github.com"
@@ -57,7 +66,7 @@ VIN_EXEMPLES = {"ZAR93700005123456"}
 
 # ---- ce que la mise à jour ne touche jamais ------------------------------------------------------------------
 PROTEGES = ("fichiers/", "bibliotheque/", "profils/", "logs", "sauvegardes/", "echange_vm/", "voix/", ".venv/",
-            "debug/", ".github/", "docs/")
+            "debug/", ".github/", "docs/", "signature_cle", "publication_jeton", "poste_source")
 EN_COURS = {"lancer.bat", "lancer_admin.bat"}     # lus par Windows pendant que MapGab tourne : pas de remplacement
 
 
@@ -148,6 +157,51 @@ def fichiers_publics(regles=None):
     return vus
 
 
+def _cle_secrete(journal=_rien):
+    """Clé secrète du poste source, créée la première fois (et copiée sur E: si présent, en cas de panne du PC)."""
+    from . import signature as SG
+    if CLE.exists():
+        return bytes.fromhex(CLE.read_text(encoding="utf-8").strip())
+    k = SG.nouvelle_cle()
+    CLE.write_text(k.hex(), encoding="utf-8")
+    CLE_PUB_F.write_text(SG.cle_publique(k).hex(), encoding="utf-8")
+    journal("Signature des versions : clé créée sur ce poste (signature_cle.txt). Ne la donne jamais à personne.", "ok")
+    try:
+        e = Path("E:/MapGab_sauvegarde_cle")
+        if Path("E:/").exists():
+            e.mkdir(exist_ok=True)
+            shutil.copy2(CLE, e / CLE.name)
+            journal("Copie de secours de la clé de signature : E:\\MapGab_sauvegarde_cle (à garder pour toi).", "ok")
+    except Exception:  # noqa
+        pass
+    return k
+
+
+def _manifeste_signe(local, distant, jeton, journal):
+    """Octets de signature_version.json pour ces fichiers. Garde le manifeste déjà publié s'il est identique
+    (pas de nouvelle publication pour rien). None si la clé ne correspond pas à celle des autres postes."""
+    from . import signature as SG
+    k = _cle_secrete(journal)
+    pub = SG.cle_publique(k).hex()
+    if not CLE_PUB_F.exists():
+        CLE_PUB_F.write_text(pub, encoding="utf-8")
+    if CLE_PUBLIQUE and pub != CLE_PUBLIQUE:
+        journal("Publication GitHub bloquée : la clé de signature de ce poste n'est pas celle que connaissent les "
+                "autres MapGab (signature_cle.txt remplacée ?). Rien n'est envoyé.", "danger")
+        return None
+    fichiers = {r: o for r, o in local.items() if r != MANIFESTE}
+    empreintes = {r: SG.empreinte(o) for r, o in sorted(fichiers.items())}
+    if distant.get(MANIFESTE):
+        try:
+            ancien = json.loads(base64.b64decode(_api(f"/repos/{DEPOT}/git/blobs/{distant[MANIFESTE]}", jeton=jeton)["content"]))
+            if ancien.get("fichiers") == empreintes and SG.controler_manifeste(ancien, pub):
+                return json.dumps(ancien, ensure_ascii=False, indent=0, sort_keys=True).encode("utf-8")
+        except Exception:  # noqa
+            pass
+    m = SG.manifeste(fichiers, k, dt.datetime.now().isoformat(timespec="seconds"))
+    return json.dumps(m, ensure_ascii=False, indent=0, sort_keys=True).encode("utf-8")
+
+
 def publier(journal=_rien, essai=False):
     if not JETON.exists():
         journal("Publication GitHub : pas de jeton (publication_jeton.txt), rien n'est envoyé.", "attention")
@@ -185,6 +239,16 @@ def publier(journal=_rien, essai=False):
     if problemes:
         journal("Publication GitHub bloquée (rien n'est envoyé) : " + " ; ".join(problemes[:5]), "danger")
         return None
+
+    # ---- signature de la version ----
+    try:
+        m = _manifeste_signe(local, distant, jeton, journal)
+    except Exception as e:  # noqa
+        journal(f"Publication GitHub bloquée : signature impossible ({e}). Rien n'est envoyé.", "danger")
+        return None
+    if m is None:
+        return None
+    local[MANIFESTE] = m
 
     changes = []
     for rel, octets in sorted(local.items()):
@@ -250,6 +314,23 @@ def mettre_a_jour(journal=_rien):
             nouveaux[rel] = archive.read(nom)
     if "mapgab/lanceur.py" not in nouveaux or "mapgab/serveur.py" not in nouveaux:
         raise RuntimeError("archive GitHub incomplète")
+    if CLE_PUBLIQUE:                                # version signée : seuls les fichiers signés s'installent
+        from . import signature as SG
+        try:
+            m = json.loads(nouveaux.get(MANIFESTE, b"{}").decode("utf-8"))
+        except ValueError:
+            m = {}
+        pb = SG.controler_version(nouveaux, m, CLE_PUBLIQUE)
+        if pb:
+            if etat.get("refusee") != sha:
+                journal("Mise à jour NON installée : elle n'est pas signée par le poste source ("
+                        + " ; ".join(pb[:3]) + (f" ; +{len(pb) - 3}" if len(pb) > 3 else "")
+                        + "). MapGab garde sa version actuelle et réessaiera plus tard.", "attention")
+                _sauver_etat({**etat, "refusee": sha})
+            return []
+        signes = m.get("fichiers") or {}
+        nouveaux = {r: o for r, o in nouveaux.items()            # rien d'inconnu : liste signée + données partagées
+                    if r in signes or r == MANIFESTE or (r.startswith(SG.CONTRIBUTIONS) and r.endswith((".json", ".md")))}
     for rel, octets in nouveaux.items():            # rien n'est installé si une seule pièce est cassée
         if rel.endswith(".py"):
             compile(octets.decode("utf-8"), rel, "exec")

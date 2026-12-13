@@ -138,7 +138,7 @@ def analyser(log=print, avance=None):
     db = biblio._db()
     t0 = time.time()
     par_adr, cle_role = _roles_connus(db)
-    protos = forme.charger_prototypes("")
+    protos = forme.charger_prototypes("", confirmes=True)
     idx = {}
     for p in protos:
         idx.setdefault((p["nx"], p["ny"], p["ax"], p["ay"]), []).append(p)

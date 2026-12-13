@@ -7,6 +7,8 @@
 //   MODE                    "relecture" (une proposition par poste, à accepter sur GitHub)  ou  "direct"
 //   LIMITES       (option)  espace KV : au plus un envoi par poste et par type toutes les 6 heures
 //
+// Chaque envoi publié porte une « origine » anonyme (empreinte salée de la connexion) : MapGab ne croit une
+// donnée que si plusieurs origines différentes disent la même chose (consensus.py).
 // Ce qui est accepté : uniquement les formats MapGab prévus, champs listés, taille limitée, sans numéro de châssis,
 // position GPS, adresse e-mail, chemin de fichier ni nom de client. Tout le reste est refusé.
 
@@ -173,7 +175,13 @@ export default {
       if (Date.now() - dernier < 6 * 3600 * 1000) return rep(429, { erreur: "déjà reçu récemment, réessaie plus tard" });
       await env.LIMITES.put(cle, String(Date.now()), { expirationTtl: 7 * 24 * 3600 });
     }
-    const r = await publier(env, type, poste, contenu);
+    // origine anonyme de l'envoi (empreinte de la connexion, salée par un secret : l'adresse n'est pas
+    // retrouvable). MapGab compte les sources par origine : plusieurs postes d'une même connexion = une source.
+    const ip = requete.headers.get("cf-connecting-ip") || "";
+    const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ip}|${env.GITHUB_TOKEN}`));
+    const origine = [...new Uint8Array(h)].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const marque = JSON.stringify({ ...JSON.parse(contenu), origine });
+    const r = await publier(env, type, poste, marque);
     return rep(r.erreur ? 502 : 200, r);
   },
 };

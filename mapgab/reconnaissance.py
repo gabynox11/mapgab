@@ -275,6 +275,8 @@ def profil_auto(reco: dict, profil: dict):
     multiples = {"demande_conducteur", "limiteur_fumee"}
     for off, r in sorted(reco.items(), key=lambda kv: -kv[1]["confiance"]):
         role = r["role"]
+        if r.get("non_confirme") or "NON CONFIRM" in str(r.get("source", "")) or "non confirmée" in str(r.get("source", "")):
+            continue                                       # donnée de la communauté non confirmée : jamais au profil
         if not role or cartes.get(role) and role not in multiples:
             continue
         if role in multiples:
