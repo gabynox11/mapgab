@@ -12,13 +12,15 @@ STAGES = {
         "notes": "Diesel ≈ +15–25 % couple. Surveiller EGT (< 750–800 °C soutenu), fumée, pression turbo réelle vs consigne.",
     },
     "2": {
-        "materiel": "Stage 1 + échangeur (intercooler) renforcé, ligne/downpipe, admission, embrayage renforcé conseillé.",
+        "materiel": "Échangeur (intercooler) renforcé + ligne libérée (downpipe/inox, FAP et catalyseur conservés) "
+                    "obligatoires ; embrayage renforcé conseillé (sinon couple plafonné à la tenue de l'embrayage d'origine).",
         "cartes": {
-            "limiteur_couple": (20, 30), "demande_conducteur": (15, 25), "limiteur_fumee": (18, 28),
-            "consigne_turbo": (8, 15), "limiteur_turbo_svbl": (10, 15), "pression_rail": (3, 8),
-            "duree_injection": (5, 12), "avance": (0.5, 2),
+            "limiteur_couple": (28, 35), "demande_conducteur": (25, 32), "limiteur_fumee": (10, 15),
+            "consigne_turbo": (14, 18), "limiteur_turbo_svbl": (12, 15), "pression_rail": (6, 10),
+            "duree_injection": (8, 12), "avance": (0.5, 2),
         },
-        "notes": "Valider débit/pression turbo sur logs ; limites EGT et vitesse turbo prioritaires.",
+        "notes": "Vrai stage 2 : turbo d'origine poussé à sa limite sûre, ≈ +30–35 % de couple (le stage 1 en donne "
+                 "≈ +15–20 %). Logs pied au plancher obligatoires : EGT < 780 °C, turbo réel = consigne, pas de fumée.",
     },
     "3": {
         "materiel": "Turbo hybride/plus gros, injecteurs plus gros, pompe, embrayage + volant renforcés, sonde EGT.",

@@ -2180,6 +2180,7 @@ def enregistrer(e: Enregistrer | None = None):
 # ---------- stage ----------
 class Stage(BaseModel):
     stage: str
+    materiel: dict | None = None             # vrai stage 2 : {"intercooler": bool, "ligne": bool, "embrayage_nm": int}
 
 
 @app.get("/api/stages")
@@ -2229,7 +2230,7 @@ def appliquer_stage(s: Stage):
                f"Application du stage {s.stage}") + " sur la base d'origine…", "modif")
         try:
             recette.appliquer(S.travail, S.profil, s.stage, S.journal, log=lambda t: S.log(t, "modif"),
-                              cartes=S.cartes)
+                              cartes=S.cartes, materiel=s.materiel)
         except ValueError as e:
             S.log(str(e), "danger")
             raise HTTPException(400, str(e))
@@ -2803,9 +2804,16 @@ def _outils():
                             "Décale la consigne de ralenti de delta tr/min (entre -150 et +150), moteur chaud seulement "
                             "par défaut ; reste entre 700 et 1200 tr/min. Pour stabiliser le ralenti ou après un volant / "
                             "embrayage / turbo modifié", {"delta": "integer", "chaud": "boolean"}),
-        "appliquer_stage": (lambda stage: {k: v for k, v in appliquer_stage(Stage(stage=str(stage))).items()
-                                           if k in ("resume", "resume_ref", "verdict", "alertes")},
-                            "Applique une recette : stage « 1 », « 2 », ou palier « max1 » à « max8 » (seulement le palier validé + 1), puis lance le banc", {"stage": "string"}),
+        "appliquer_stage": (lambda stage, intercooler=False, ligne=False, embrayage_nm=0:
+                            {k: v for k, v in appliquer_stage(Stage(stage=str(stage), materiel={
+                                "intercooler": bool(intercooler), "ligne": bool(ligne),
+                                "embrayage_nm": int(embrayage_nm or 0)})).items()
+                             if k in ("resume", "resume_ref", "verdict", "alertes")},
+                            "Applique une recette : stage « 1 », vrai stage « 2 » (exige intercooler=true et ligne=true "
+                            "déclarés par l'utilisateur ; embrayage_nm = tenue de l'embrayage renforcé s'il y en a un), "
+                            "ou palier « max1 » à « max8 » (mêmes conditions, seulement le palier validé + 1), puis lance "
+                            "le banc. Ne jamais cocher le matériel sans que l'utilisateur l'ait dit",
+                            {"stage": "string", "intercooler": "boolean", "ligne": "boolean", "embrayage_nm": "integer"}),
         "banc_virtuel": (bv, "Lance le banc virtuel : ch/Nm avant-après et contrôles", {}),
         "propositions_bibliotheque": (lambda: biblio_props(), "Modifs apprises sur le disque pour ce fichier", {}),
         "annuler_tout": (annuler, "Annule toutes les modifications", {}),

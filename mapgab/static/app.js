@@ -295,15 +295,25 @@ $("#btnModifier").onclick = async e => {
 };
 
 // ---------- stage ----------
+function materielS2() {     // matériel déclaré pour le vrai stage 2 (et les paliers max)
+  const v = id => document.getElementById(id);
+  return {intercooler: !!(v("s2Ic") && v("s2Ic").checked), ligne: !!(v("s2Ligne") && v("s2Ligne").checked),
+          embrayage_nm: v("s2Emb") ? (+v("s2Emb").value || 0) : 0};
+}
 async function chargerStages() {
   const s = await api("/api/stages");
   $("#cartesStage").innerHTML = Object.entries(s).map(([k, v]) => `<div class="stage${k === "ct" ? " stage-ct" : ""}"><h2>${v.titre || "Stage " + k}</h2>
     <p><b>Matériel :</b> ${v.materiel}</p><p>${v.notes}</p>
+    ${k === "2" ? `<div class="materiel-s2 petit">
+      <label><input type="checkbox" id="s2Ic"> Échangeur (intercooler) renforcé monté</label><br>
+      <label><input type="checkbox" id="s2Ligne"> Ligne libérée montée (downpipe/inox, FAP et catalyseur conservés)</label><br>
+      <label>Embrayage renforcé : tenue <input type="number" id="s2Emb" min="0" step="10" style="width:6em" placeholder="Nm"> Nm (vide = origine)</label>
+    </div>` : ""}
     ${v.auto ? `<button class="btn principal" data-s="${k}">${k === "ct" ? "Appliquer la carto Contrôle technique" : "Appliquer le stage " + k}</button>` : `<button class="btn" disabled>Calibration au banc (manuel)</button>`}</div>`).join("");
   $$("#cartesStage [data-s]").forEach(b => b.onclick = async () => {
     if (!etat.ouvert) return toast("Ouvre d'abord un fichier", true);
     occupe(b, true);
-    try { const r = await api("/api/stage", {json:{stage:b.dataset.s}}); afficherBanc(r); vue("banc"); majApresModif(); }
+    try { const r = await api("/api/stage", {json:{stage:b.dataset.s, materiel:materielS2()}}); afficherBanc(r); vue("banc"); majApresModif(); }
     catch (e) { planStage(b.dataset.s); $("#planStage").scrollIntoView({behavior:"smooth"}); }
     finally { occupe(b, false); }
   });
@@ -330,7 +340,7 @@ async function stageMax() {
   if (!n) return;
   $("#smAppliquer").onclick = async e => {
     occupe(e.target, true);
-    try { const x = await api("/api/stage", {json:{stage:"max" + n}}); afficherBanc(x); vue("banc"); majApresModif(); }
+    try { const x = await api("/api/stage", {json:{stage:"max" + n, materiel:materielS2()}}); afficherBanc(x); vue("banc"); majApresModif(); }
     catch (er) {} finally { occupe(e.target, false); }
   };
   $("#smLog").onclick = async e => {

@@ -8,9 +8,14 @@ from . import profils as P, modif
 RECETTES = {
     "1": {"demande": 10, "limiteur": 10, "fumee": -4, "lambda_plancher": 1.05, "turbo": 5, "turbo_plus_mbar": 0,
           "rail": 4, "pedale_min": 0.6, "regime_min": 1500, "regime_max": 4750},
-    "2": {"demande": 18, "limiteur": 18, "fumee": -7, "lambda_plancher": 1.03, "turbo": 10, "turbo_plus_mbar": 150,
-          "rail": 6, "pedale_min": 0.5, "regime_min": 1500, "regime_max": 4750},
+    # Vrai stage 2 (turbo d'origine poussé à sa limite sûre, avec échangeur renforcé et ligne libérée — FAP, catalyseur
+    # et EGR conservés) : ≈ +30–35 % de couple au lieu des +18 % de l'ancien « stage 2 » (qui était un stage 1+).
+    "2": {"demande": 30, "limiteur": 32, "fumee": -12, "lambda_plancher": 1.03, "turbo": 16, "turbo_plus_mbar": 280,
+          "rail": 8, "duree": 10, "pedale_min": 0.5, "regime_min": 1500, "regime_max": 4750},
 }
+# Matériel exigé pour le vrai stage 2 : sans lui, l'air plus chaud et l'échappement freiné font monter l'EGT et la fumée.
+MATERIEL_STAGE2 = {"intercooler": "Échangeur (intercooler) renforcé / plus gros",
+                   "ligne": "Ligne d'échappement libérée (downpipe/ligne inox, FAP et catalyseur conservés)"}
 PALIERS_MAX = 8
 
 
@@ -20,10 +25,11 @@ def _effectif(m):
 
 
 def recette_max(n: int):
-    """Palier n du stage max : au-delà du stage 2, +4 % de couple, +3 % / +60 mbar de turbo et +1,5 % de rail par palier."""
+    """Palier n du stage max : au-delà du vrai stage 2, +3 % de couple, +2 % / +50 mbar de turbo et +1 % de rail par
+    palier, chacun validé par un log sain du palier précédent."""
     n = max(1, min(PALIERS_MAX, int(n)))
-    return {"demande": 18 + 4 * n, "limiteur": 18 + 4 * n, "fumee": -7 - n, "lambda_plancher": max(1.02, 1.03 - 0.002 * n),
-            "turbo": 10 + 3 * n, "turbo_plus_mbar": 150 + 60 * n, "rail": 6 + 1.5 * n, "pedale_min": 0.5,
+    return {"demande": 30 + 3 * n, "limiteur": 32 + 3 * n, "fumee": -12 - n, "lambda_plancher": max(1.02, 1.03 - 0.002 * n),
+            "turbo": 16 + 2 * n, "turbo_plus_mbar": 280 + 50 * n, "rail": 8 + n, "duree": 10 + n, "pedale_min": 0.5,
             "regime_min": 1250, "regime_max": 4750}
 
 
@@ -62,8 +68,27 @@ def appliquer_ct(data, profil, journal, log, par, ok, note):
     return journal
 
 
-def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=print, cartes=None):
+def verifier_materiel(stage, materiel):
+    """Vrai stage 2 (et paliers max) : le matériel doit être déclaré. Renvoie la limite d'embrayage à utiliser (Nm)
+    ou None (pas de changement)."""
+    st = str(stage).lower()
+    if st != "2" and not st.startswith("max"):
+        return None
+    m = materiel or {}
+    manque = [t for k, t in MATERIEL_STAGE2.items() if not m.get(k)]
+    if manque:
+        raise ValueError("Stage 2 : matériel à confirmer avant d'appliquer — " + " ; ".join(manque)
+                         + ". Sans eux, reste en stage 1.")
+    try:
+        nm = int(m.get("embrayage_nm") or 0)
+    except (TypeError, ValueError):
+        nm = 0
+    return nm if nm > 0 else None
+
+
+def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=print, cartes=None, materiel=None):
     R = recette_de(stage) if str(stage).lower() != "ct" else None
+    embrayage = verifier_materiel(stage, materiel) if R is not None else None
     if R is not None and str(stage).lower().startswith("max"):
         n, ok_ = int(str(stage)[3:] or 1), int(profil["moteur"].get("palier_valide", 0))
         if n > ok_ + 1:
@@ -90,7 +115,10 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
     par = _Par(par0)
     interdit = {int(a, 16) for a in profil.get("interdites", {})}
     X = lambda c, v: int(np.searchsorted(c.axe_x, v))
-    lim_nm = M["limite_embrayage_nm"] / E["couple"]
+    lim_nm = max(M["limite_embrayage_nm"], embrayage or 0) / E["couple"]   # embrayage renforcé déclaré : sa tenue
+    if R is not None and str(stage) == "2" and not embrayage:
+        log(f"Stage 2 : embrayage d'origine (tenue {M['limite_embrayage_nm']} Nm) : le couple est plafonné à cette valeur. "
+            "Embrayage renforcé conseillé (indique sa tenue en Nm pour en profiter).")
 
     def ok(c):
         if c.offset in interdit or c.data_offset in interdit:
@@ -133,6 +161,11 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
         c = ok(par[P.adresses(profil, "consigne_rail")[0]])
         note("consigne_rail", c, modif.modifier_carte(data, c, pourcent=R["rail"],
              lignes=(int(np.searchsorted(c.axe_y, 3000)), None), valeur_max=M["rail_max_bar"] / E["rail"]))
+    if R.get("duree") and P.adresses(profil, "duree_injection"):
+        # plus de gazole à pleine charge : la durée d'injection doit suivre, seulement en haut de charge
+        c = ok(par[P.adresses(profil, "duree_injection")[0]])
+        note("duree_injection", c, modif.modifier_carte(data, c, pourcent=R["duree"],
+             lignes=(int(len(c.axe_y) * 0.6), None), plafond=R["duree"] + 3))
     return journal
 
 
