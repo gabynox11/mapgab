@@ -4086,6 +4086,39 @@ def communaute_tendances():
     return {"famille": fam, "roles": CM.tendances_famille(fam) if fam else {}, "noms": FO.NOMS}
 
 
+@app.post("/api/style_pro/analyser")
+def style_pro_analyser():
+    """Apprend le style des mappeurs pros sur TOUTES les paires origine → modifiée de la bibliothèque (une passe)."""
+    from . import style_pro as SP, maj
+
+    def tache():
+        with PG.Tache("Style des pros : analyse de la bibliothèque", total=100, type_="recherche") as t:
+            SP.analyser(log=lambda x: S.log(x, "biblio"), avance=lambda pc: t.avance(fait=pc, etape=f"{pc} %"))
+        if maj.SOURCE.exists() and maj.JETON.exists():
+            try:
+                maj.publier(lambda x, *_: S.log(f"Style des pros : {x}", "biblio"))
+            except Exception as e:  # noqa
+                S.log(f"Style des pros : publication impossible ({type(e).__name__})", "attention")
+    threading.Thread(target=tache, daemon=True).start()
+    return {"lance": True}
+
+
+@app.get("/api/style_pro")
+def style_pro_lire():
+    """Style des pros pour le calculateur ouvert (calculateur exact, sinon famille, sinon global) + rapport complet."""
+    from . import style_pro as SP
+    ecu = ""
+    if S.base is not None:
+        from . import biblio
+        ecu = biblio._ecu_court(bytes(S.base)) or ""
+    st, niveau = SP.pour(ecu=ecu)
+    try:
+        rap = SP.RAPPORT.read_text(encoding="utf-8")
+    except OSError:
+        rap = ""
+    return {"calculateur": ecu, "niveau": niveau, "style": st, "rapport": rap}
+
+
 @app.post("/api/communaute/exporter")
 def communaute_exporter():
     """Poste source : construit et publie le savoir partagé (formes de tous les DAMOS/A2L, tendances, véhicules,
