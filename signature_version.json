@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-14T00:12:55",
+"date": "2026-12-14T00:25:29",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "1b22e53b69aca53dea8e0433d166248a2934251009558fa553afcca53388d984",
@@ -125,7 +125,7 @@
 "mapgab/recettes_vm/import_winols.json": "5fec908d9b05c8e3be320122589f49d801af099da084a017b55084a1c34a3372",
 "mapgab/reconnaissance.py": "6d77e6ef1184fe79a04e6c0f5fa7186f4788198e2b1e343c76e786b573f64799",
 "mapgab/savoir.py": "a6f37f523d741757ba2757a3b8b900ee222ce0fbf5b08bc63067bb0b11af9847",
-"mapgab/serveur.py": "bf6e943db91e9164ae15a076c73b7659b7cb85671097886170090c51c6d2ad93",
+"mapgab/serveur.py": "bed348e4d2b0be9f87aee791bfc95be05d8f9e7ec1728139fb8ed5b5892e1f20",
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/stages.py": "68d0237e8d14a48168494ebdfb08520058dc388b423a9ac2a9d8132b52fc76b6",
@@ -147,11 +147,11 @@
 "mapgab/vbox.py": "9758e5736ab890aa1707c54143a2c42272a90de98ada5a0eace6d83b21756602",
 "mapgab/vehicule.py": "9bd9cfb4d7d55a73488ec6af2bbd468100978616026d75e7077dcf2f3ad04e25",
 "mapgab/vms.py": "c14633114b28bfc4d8f72027943f53346ed9456b0ba90058e2f357a5757e4985",
-"mapgab/vmwinols.py": "8cc12e1ce781cb8ebbe19b0eacc51ca53e42bb7342288a700fb02b47977cc614",
+"mapgab/vmwinols.py": "940fa5d0b199ff9f19181b92304f733fea3b471cdaaa689fb237fd1e8cf0694d",
 "mapgab/vnc.py": "e2625db00bbb929c379ffbbbbf518ecb38882ca4a39e6ccdac586ce1290ec32f",
 "mapgab/voix.py": "1d104a67df1b8c2664f5285be1dbbc21db81c78915ea42344bca0ec27301fbc5",
 "mapgab/web.py": "b79e70e7b3e3d26bd9b5a50adfe817b894de80bb54b43d57fde9a4759a624868",
-"mapgab/winols.py": "31eedcf5718c1007996b0c9fe6ab46c6117d890ff0ecd882eb614399b4708d4b",
+"mapgab/winols.py": "86163b1838f5d9fb28f7975bd7e9ff0ad991efb20e17df3e9efd7c6aecf1aaeb",
 "poste_externe/1_preparer_disque.bat": "2d729b4f25bebe99af104602fe8b32ba9c0174842abce83959a05c90159f1699",
 "poste_externe/1_preparer_disque.ps1": "81000fc0ea75a2a93d23109053f378146ddccfd6906e404a573e02eba144a0fa",
 "poste_externe/2_installer_poste.bat": "13620d5de5bf66a067fa80418966516868512583dd93156951adf67185188bb7",
@@ -169,5 +169,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "c9427b7c9642012154be8c89e81d092861e854592abd73b68cac8381e188896a3fed50787e3adba19f40a0cf5b0636b3cc2b188fac966b8cc8370f52cb7b870e"
+"signature": "a52122b11404d1e5c9620ca912dce54987244cd1fdffeea64df480b0c696d7ac327ffa2008f85c9bc42b5108da147813601c93a3520a4b755343c4907f1dd501"
 }
