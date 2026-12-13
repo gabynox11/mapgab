@@ -47,7 +47,9 @@ nom de variable `LIMITES`, espace `mapgab-limites`.
 
 ## Étape 4 : donner l'adresse du relais à MapGab
 
-En haut de la page du Worker, copie son adresse, du type `https://mapgab-relais.<ton-nom>.workers.dev`,
+Adresse du relais en service : `https://mapgab-relais.psn45200.workers.dev/` (déjà mise dans `communaute/relais.json`).
+
+En haut de la page du Worker, copie son adresse,
 et donne-la à Claude (ce n'est pas un secret). Claude la met dans MapGab (`communaute/relais.json`) :
 tous les MapGab la reçoivent à la prochaine mise à jour et partagent ensuite tout seuls à chaque fermeture.
 
