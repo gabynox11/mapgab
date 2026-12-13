@@ -1648,6 +1648,15 @@ def synchro_formes():
                     n += 1
         if n:
             S.log(f"Formes communautaires à jour : {n} fichier(s) de {DEPOT_GITHUB}", "biblio")
+        try:                                 # postes sans jeton : ce qui a été préparé à la dernière fermeture
+            from . import communaute as CO
+            att = CO.attente()
+            if att:
+                S.log(f"Partage communauté : {len(att['fichiers'])} fichier(s) préparé(s) à la dernière fermeture "
+                      "(formes, logs) — onglet Reconnaissance › « Partager mes formes » pour les envoyer sur GitHub",
+                      "attention")
+        except Exception:  # noqa
+            pass
         return n
     except Exception:  # noqa — hors ligne : on garde la dernière copie
         return 0
@@ -1671,7 +1680,6 @@ def formes_partager():
     - Poste qui publie (jeton GitHub présent) : fichier déposé dans communaute/formes puis envoyé tout seul sur GitHub.
     - Autres postes : fichier prêt dans « a_partager », et la page GitHub d'envoi (communaute/formes) s'ouvre :
       il suffit d'y glisser le fichier (GitHub crée alors la contribution)."""
-    import hashlib
     from . import forme as FO, maj
     try:
         protos = json.loads(FO.LOCAL.read_text(encoding="utf-8")).get("prototypes", [])
@@ -1688,7 +1696,8 @@ def formes_partager():
     if pb:
         S.log("Formes NON partagées (contrôle de confidentialité) : " + " ; ".join(pb[:3]), "danger")
         raise HTTPException(400, "Partage bloqué : le fichier contiendrait une information privée")
-    nom = f"formes_{time.strftime('%Y%m%d')}_{hashlib.sha1(texte.encode()).hexdigest()[:8]}.json"
+    from . import communaute as CO
+    nom = CO.formes_a_partager()[0]          # un seul fichier par poste, remplacé à chaque partage
     if maj.SOURCE.exists() and maj.JETON.exists():
         sortie = FO.COMMUN / nom
         deja = sortie.exists()

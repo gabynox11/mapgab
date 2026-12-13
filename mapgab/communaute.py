@@ -242,6 +242,109 @@ def veilleur(log=print, occupe=lambda: False, intervalle=1800):
 
 
 # =====================================================================================================================
+# Partage automatique à la fermeture de MapGab (tous les postes)
+# =====================================================================================================================
+ATTENTE = RACINE / "bibliotheque" / "partage_en_attente.json"
+
+
+def _poste():
+    """Identifiant anonyme et stable de ce poste (aucun nom, aucune adresse) : un seul fichier par poste et par
+    type dans la communauté, remplacé à chaque partage au lieu d'en ajouter un nouveau."""
+    import hashlib
+    import uuid
+    return hashlib.sha1(f"mapgab-{uuid.getnode()}".encode()).hexdigest()[:10]
+
+
+def formes_a_partager():
+    """Formes apprises sur ce poste, en version anonyme : (nom de fichier, texte, nombre) ou None."""
+    from . import forme as FO
+    try:
+        protos = json.loads(FO.LOCAL.read_text(encoding="utf-8")).get("prototypes", [])
+    except (OSError, ValueError):
+        protos = []
+    if not protos:
+        return None
+    cles = ("nx", "ny", "ax", "ay", "x0", "x1", "y0", "y1", "vmin", "vmax", "role", "famille")
+    propres = [{k: p[k] for k in cles if k in p} for p in protos]
+    texte = json.dumps({"format": "mapgab-formes/1", "prototypes": propres}, ensure_ascii=False, indent=0)
+    return f"formes_{_poste()}.json", texte, len(propres)
+
+
+def logs_a_partager():
+    """Ce que les logs de ce poste ont prouvé (anonyme) : (nom de fichier, texte, nombre) ou None."""
+    from . import contributions as CB
+    d = CB.a_partager()
+    n = len(d.get("roles") or {}) + len(d.get("mesures") or [])
+    if not n:
+        return None
+    texte = json.dumps({"format": CB.FORMAT, **d}, ensure_ascii=False, separators=(",", ":"))
+    return f"logs_{_poste()}.json", texte, n
+
+
+def partager_fermeture(log=print):
+    """À chaque fermeture : tout ce que ce poste a appris et qui se partage (formes, logs, savoir de la
+    bibliothèque) part vers la communauté, sans clic. Chaque fichier passe le contrôle de confidentialité.
+    - Poste qui publie (jeton) : déposé dans communaute/ puis envoyé sur GitHub tout de suite.
+    - Autres postes : GitHub refuse un envoi sans compte ; les fichiers sont préparés dans « a_partager » et
+      MapGab propose de les envoyer d'un clic à la prochaine ouverture (bouton ou lien direct)."""
+    from . import biblio, maj
+    regles = maj.regles_privees()
+    lots = [("formes", formes_a_partager()), ("logs", logs_a_partager())]
+    source = maj.SOURCE.exists() and maj.JETON.exists()
+    prets, nouveaux = [], 0
+    for cle, lot in lots:
+        if not lot:
+            continue
+        nom, texte, n = lot
+        if maj.controler(f"communaute/{cle}/{nom}", texte, regles):
+            log(f"Partage {cle} : bloqué par le contrôle de confidentialité (rien envoyé)")
+            continue
+        dest = (DOSSIERS[cle] if source else RACINE / "a_partager") / nom
+        try:
+            pareil = dest.read_text(encoding="utf-8") == texte
+        except OSError:
+            pareil = False
+        if not pareil:                        # un seul fichier par poste : remplacé seulement s'il a changé
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(texte, encoding="utf-8")
+            nouveaux += 1
+        prets.append({"type": cle, "fichier": str(dest), "n": n})
+    if source:
+        try:                                  # savoir de la bibliothèque, seulement s'il a changé
+            db = biblio._db()
+            emp = _empreinte_savoir(db)
+            try:
+                avant = json.loads(ETAT_EXPORT.read_text(encoding="utf-8")).get("empreinte")
+            except Exception:  # noqa
+                avant = None
+            if emp != avant:
+                exporter(log=log, publier=False)
+                ETAT_EXPORT.write_text(json.dumps({"empreinte": emp, "date": time.strftime("%Y-%m-%d %H:%M")}),
+                                       encoding="utf-8")
+                nouveaux += 1
+        except Exception as e:  # noqa
+            log(f"Partage : savoir de la bibliothèque non exporté ({e})")
+        if nouveaux:
+            maj.publier(lambda t, *_: log(t))
+            log(f"Partage à la fermeture : envoyé sur GitHub ({', '.join(p['type'] for p in prets) or 'savoir'})")
+        return {"envoye": bool(nouveaux), "fichiers": prets}
+    if prets:
+        ATTENTE.write_text(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M"), "fichiers": prets},
+                                      ensure_ascii=False), encoding="utf-8")
+    return {"envoye": False, "fichiers": prets}
+
+
+def attente():
+    """Fichiers préparés à la dernière fermeture et pas encore envoyés (postes sans jeton)."""
+    try:
+        d = json.loads(ATTENTE.read_text(encoding="utf-8"))
+        d["fichiers"] = [f for f in d.get("fichiers", []) if Path(f["fichier"]).exists()]
+        return d if d["fichiers"] else None
+    except Exception:  # noqa
+        return None
+
+
+# =====================================================================================================================
 # Utilisation (tous les postes)
 # =====================================================================================================================
 _CACHE = {}

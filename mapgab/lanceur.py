@@ -185,7 +185,25 @@ def main():
                 time.sleep(1)
         except KeyboardInterrupt:
             pass
+    _partager_en_partant()
     srv.should_exit = True
+
+
+def _partager_en_partant(delai=180):
+    """Fenêtre fermée : formes, logs et savoir partagés avec la communauté avant de quitter (3 min au plus)."""
+    from . import communaute
+    print("MapGab se ferme : partage avec la communauté (formes, logs, savoir)…")
+    fini = threading.Event()
+
+    def travail():
+        try:
+            communaute.partager_fermeture(log=print)
+        except Exception as e:  # noqa
+            print("partage à la fermeture impossible :", e)
+        fini.set()
+    threading.Thread(target=travail, daemon=True).start()
+    if not fini.wait(delai):
+        print("partage à la fermeture : trop long, il reprendra à la prochaine fermeture")
 
 
 if __name__ == "__main__":
