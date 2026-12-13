@@ -259,19 +259,24 @@ class Vnc:
         self.__init__(*self.args)
 
     def capture(self, incremental=False):
-        """Image PIL de l'écran de la VM. En cas de silence ou de flux incompris : reconnexion et nouvel essai."""
+        """Image PIL de l'écran de la VM. En cas de silence ou de flux incompris : reconnexion et nouvel essai.
+        Une VM peut se figer plus d'une minute (disque externe, hôte) puis repartir : on patiente jusqu'à ~5 min."""
         from PIL import Image
-        for essai in range(3):
+        ESSAIS = 10
+        for essai in range(ESSAIS):
             try:
                 self.s.sendall(struct.pack(">BBHHHH", 3, 1 if incremental and essai == 0 else 0, 0, 0, self.w, self.h))
                 self._recevoir_maj(25)
                 break
             except (ErreurVnc, OSError) as e:
-                print("VNC : écran non reçu", e, "- reconnexion")
-                if essai == 2:
-                    raise ErreurVnc(f"l'écran de la VM ne s'affiche plus par VNC ({e})")
-                time.sleep(2)
-                self.reconnecter()
+                print("VNC : écran non reçu", e, "- reconnexion", f"({essai + 1}/{ESSAIS})")
+                if essai == ESSAIS - 1:
+                    raise ErreurVnc(f"l'écran de la VM ne s'affiche plus par VNC depuis ~5 min ({e})")
+                time.sleep(5)
+                try:
+                    self.reconnecter()          # VM encore figée : la reconnexion peut échouer, on réessaie
+                except (ErreurVnc, OSError) as e2:
+                    print("VNC : reconnexion impossible pour l'instant", e2)
         return Image.frombuffer("RGBX", (self.w, self.h), bytes(self.ecran), "raw", "BGRX").convert("RGB")
 
     # ---- souris / clavier
