@@ -461,6 +461,61 @@ async function planStage(stage) {
 }
 $$("#psStages [data-ps]").forEach(b => b.onclick = () => planStage(b.dataset.ps));
 
+// ---------- log seul : identification des cartes, par catégorie ----------
+async function logSeul() {
+  let pl; try { pl = await api("/api/log_seul"); } catch (e) { return; }
+  if (!pl.ouvert) { $("#lsContexte").innerHTML = ""; $("#lsCorps").innerHTML = '<p class="petit">Ouvre d\'abord la carto de la voiture à loguer.</p>'; return; }
+  const lib = r => (pl.libelles[r] || r).split(" (")[0];
+  $("#lsContexte").innerHTML = `<div><span>Carto</span><b>${pl.fichier || "—"}</b></div><div><span>Calculateur</span><b>${pl.calculateur || "—"}</b></div>
+    <div><span>Logiciel</span><b>${pl.logiciel || "—"}</b></div><div><span>Moteur</span><b>${pl.carburant}</b></div>
+    <div><span>Interface</span><b>${pl.connecte ? pl.session + (pl.lent ? " (lente : " + pl.limite + " paramètres max)" : "") : "non connectée (le bouton « Lancer » s'y connecte tout seul)"}</b></div>`;
+  const toutes = pl.categories.flatMap(c => c.etapes);
+  const courant = toutes.find(e => pl.en_cours === e.numero) || toutes.find(e => !e.fait && e.a_identifier.length && !e.impossible)
+               || toutes.find(e => !e.fait && !e.impossible);
+  let h = `<div class="ps-fil">${toutes.map(e => `<span class="ps-etape ${e.fait ? "fait" : e === courant ? "courant" : ""}"
+      title="${e.categorie} — ${e.titre}">${e.fait ? "✔" : e === courant ? "▶" : "○"} ${e.ordre}</span>`).join('<span class="ps-trait"></span>')}
+    <span class="petit">&nbsp;${pl.faits}/${pl.total} étapes faites${pl.a_identifier.length ? " — reste à identifier : <b>" + pl.a_identifier.map(lib).join(", ") + "</b>" : " — toutes les cartes loggables sont identifiées"}</span></div>`;
+  for (const c of pl.categories) {
+    h += `<h3 class="ls-cat">${c.titre}</h3>`;
+    h += c.etapes.map(e => {
+      const f = e.fait, cours = pl.en_cours === e.numero, ouvert = e === courant || cours;
+      const statut = cours ? `<span class="puce attention">● enregistrement</span>` : f ? `<span class="puce ok">✔ fait le ${f.date}</span>`
+        : e.impossible ? `<span class="puce danger">impossible ici</span>` : !e.a_identifier.length ? `<span class="puce ok">déjà connue</span>` : `<span class="puce vide">à faire</span>`;
+      const params = e.canaux_det.length
+        ? e.canaux_det.map(d => `<label class="ps-param" title="${d.nom}"><input type="checkbox" data-canal="${d.id}" checked> ${d.signal}${d.cle ? " *" : ""}</label>`).join("")
+          + e.autres.map(d => `<label class="ps-param petit" title="${d.nom} — décoché pour garder une lecture rapide"><input type="checkbox" data-canal="${d.id}"> ${d.signal}</label>`).join("")
+        : e.signaux.map(sg => `<label class="ps-param"><input type="checkbox" checked disabled> ${sg}</label>`).join("");
+      const bouton = cours ? `<button class="btn" data-stop="1">■ Arrêter et analyser</button>`
+        : `<button class="btn ${ouvert ? "principal" : ""}" data-log="${e.numero}" ${e.impossible ? "disabled" : ""}>▶ ${f ? "Refaire" : "Lancer"} l'étape ${e.ordre}</button>`;
+      return `<details class="carte-panneau ps-log" ${ouvert ? "open" : ""} data-num="${e.numero}">
+        <summary class="titre-carte"><b>Étape ${e.ordre}/${pl.total} — ${e.titre}</b> ${statut}</summary>
+        <p><b>Cartes :</b> ${e.roles.map(r => lib(r) + (e.connus.includes(r) ? " ✔" : "")).join(", ")}</p>
+        <div class="ps-params">${params}</div>
+        ${e.canaux_det.length ? `<p class="petit">* indispensable. ${e.canaux_det.length} paramètre(s) coché(s) : environ ${e.cadence} mesure(s) par seconde.</p>` : ""}
+        ${e.manquants.length ? `<p class="st">Absent sur cette connexion : ${e.manquants.join(", ")}</p>` : ""}
+        <p><b>Conduite :</b> ${e.conduite}</p>
+        ${e.impossible ? `<p class="st">⛔ ${e.impossible}</p>` : ""}
+        ${f && f.confirmes && f.confirmes.length ? `<p class="ok">Identifiée(s) : ${f.confirmes.map(lib).join(", ")}</p>` : ""}
+        ${f && f.a_valider && f.a_valider.length ? `<p class="st">À valider à la main (onglet Stages) : ${f.a_valider.join(" ; ")}</p>` : ""}
+        <div class="ligne-form"><label>Nom du log <input data-nom value="${e.nom_log}" style="width:240px"></label> ${bouton}</div></details>`;
+    }).join("");
+  }
+  $("#lsCorps").innerHTML = h;
+  $$("#lsCorps [data-log]").forEach(b => b.onclick = async () => {
+    const carte = b.closest(".ps-log");
+    const canaux = [...carte.querySelectorAll("[data-canal]")].filter(x => x.checked).map(x => x.dataset.canal);
+    occupe(b, true);
+    try {
+      await api("/api/log_seul/lancer", {json:{numero:+b.dataset.log, canaux: canaux.length ? canaux : null, nom: carte.querySelector("[data-nom]").value}});
+      toast("Log lancé : roule en suivant la conduite indiquée"); logSeul();
+    } catch (e) { /* message déjà affiché */ }
+    finally { occupe(b, false); }
+  });
+  $$("#lsCorps [data-stop]").forEach(b => b.onclick = async () => {
+    await api("/api/diag/log/arreter", {json:{}}); toast("Log arrêté : analyse automatique en cours"); setTimeout(logSeul, 4000); setTimeout(logSeul, 15000);
+  });
+}
+
 // ---------- banc ----------
 $("#btnBanc").onclick = async e => { occupe(e.target, true); try { afficherBanc(await api("/api/banc")); } finally { occupe(e.target, false); } };
 function afficherBanc(r) {
@@ -674,6 +729,7 @@ function ongletDiag(d) {
   $$("#ongletsDiag button").forEach(x => x.classList.toggle("actif", x.dataset.d === d));
   $$("#v-diag .sous").forEach(s => s.classList.toggle("actif", s.id === "d-" + d));
   if (d === "logs") { chargerLogs(); chargerVehicules(); }
+  if (d === "logseul") logSeul();
   setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
 }
 async function chargerPorts() {

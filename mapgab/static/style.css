@@ -307,3 +307,5 @@ select.langue { width: auto; padding: 4px 6px; font-weight: 600; }
 .menu-vm[hidden]{display:none}
 .menu-vm b{font-size:12px;padding:2px 4px}
 .menu-vm .petit{font-size:11px;color:var(--doux);padding:0 4px}
+
+.ls-cat{margin:14px 0 4px;font-size:15px;color:var(--accent)}

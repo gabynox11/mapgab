@@ -210,7 +210,7 @@
     </div>
     <div class="onglets" id="ongletsDiag">
       <button data-d="connexion" class="actif">Connexion</button><button data-d="tdb">Tableau de bord</button>
-      <button data-d="defauts">Défauts</button><button data-d="logs">Logs</button>
+      <button data-d="defauts">Défauts</button><button data-d="logseul">Log</button><button data-d="logs">Logs</button>
     </div>
 
     <div id="d-connexion" class="sous actif">
@@ -256,6 +256,14 @@
       </div>
       <div id="dModules"></div>
       <div id="dDefauts"><p class="petit">Connecte-toi puis lis les défauts.</p></div>
+    </div>
+
+    <div id="d-logseul" class="sous">
+      <p class="aide">Log seul : identifie les cartes de la carto ouverte par des logs courts, rangés par catégorie. Chaque
+        étape ne lit que les paramètres utiles (déjà cochés) pour garder une lecture rapide. Lance l'étape, roule en suivant
+        la conduite indiquée, puis « Arrêter et analyser » : MapGab reconnaît les cartes tout seul et passe à l'étape suivante.</p>
+      <div class="kv" id="lsContexte"></div>
+      <div id="lsCorps"><p class="petit">Ouvre d'abord la carto de la voiture à loguer.</p></div>
     </div>
 
     <div id="d-logs" class="sous">

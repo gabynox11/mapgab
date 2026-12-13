@@ -3416,6 +3416,71 @@ def _plan_stage(stage):
     return pl
 
 
+def _carburant():
+    """diesel / essence, d'après le profil de la famille du calculateur ouvert (diesel par défaut)."""
+    try:
+        from . import familles as FA
+        d = FA.profil(" ".join(filter(None, [(S.ident or {}).get("verdict", ""),
+                                              ((S.ident or {}).get("universel") or {}).get("famille", "")])))
+        if d and d.get("carburant") == "essence":
+            return "essence"
+    except Exception:  # noqa
+        pass
+    return "diesel"
+
+
+def _plan_seul():
+    from . import identlog
+    connecte = DIAG.session is not None
+    lent = connecte and "KWP" in (getattr(DIAG.session, "nom", "") or "")
+    pl = identlog.plan_seul(_roles_ok(), DIAG.canaux_dispo if connecte else None, lent, _faits(), _carburant())
+    ls = getattr(S, "log_stage", None)
+    pl.update(connecte=connecte, session=getattr(DIAG.session, "nom", "") if connecte else "",
+              en_cours=ls["numero"] if ls and ls.get("stage") == "seul" and getattr(DIAG, "fichier", None) is not None else None,
+              libelles={r: P.ROLES[r][0] for r in P.ROLES}, carburant=_carburant(),
+              fichier=S.nom, logiciel=S.sw or "", calculateur=(S.ident or {}).get("verdict", ""))
+    return pl
+
+
+@app.get("/api/log_seul")
+def log_seul():
+    if S.base is None:
+        return {"ouvert": False}
+    return {"ouvert": True, **_plan_seul()}
+
+
+class LogSeul(BaseModel):
+    numero: int
+    canaux: list[str] | None = None
+    nom: str = ""
+
+
+@app.post("/api/log_seul/lancer")
+def log_seul_lancer(l: LogSeul):
+    S.exige()
+    pl = _plan_seul()
+    if not pl["connecte"]:
+        _auto_connecter()
+        pl = _plan_seul()
+    item = next((e for c in pl["categories"] for e in c["etapes"] if e["numero"] == l.numero), None)
+    if not item:
+        raise HTTPException(400, "Étape inconnue pour ce calculateur")
+    if l.canaux:
+        dispo = {c["id"] for c in DIAG.canaux_dispo}
+        choix = [c for c in l.canaux if c in dispo]
+        if choix:
+            item["canaux"] = choix
+    if not item["canaux"]:
+        raise HTTPException(400, "Cette connexion ne donne aucun des paramètres utiles : " + ", ".join(item["manquants"]))
+    DIAG.choisir(item["canaux"])
+    S.log_stage = {"stage": "seul", "numero": l.numero, "roles": item["roles"], "titre": item["titre"]}
+    nom = re.sub(r"[^\w\-]+", "_", l.nom.strip())[:40] if l.nom.strip() else item["nom_log"]
+    f = _diag(DIAG.demarrer_log, f"stageseul_log{l.numero}_{S.sw or 'fichier'}_{nom}")
+    S.log(f"Log seul, étape {item['ordre']} ({item['titre']}) démarré : {len(item['canaux'])} paramètres. "
+          f"{item['conduite']}", "diag")
+    return {"fichier": f}
+
+
 @app.get("/api/stage/plan")
 def stage_plan(stage: str = "1"):
     S.exige()
@@ -3525,6 +3590,13 @@ def _analyser_log_stage(nom, ls):
         if manquants and not a_voir:
             S.log(f"Log {ls['numero']} : aucune carte ne reproduit le comportement mesuré pour "
                   + ", ".join(P.ROLES[x][0] for x in manquants) + ". Refais-le en suivant bien la conduite indiquée.", "attention")
+        if ls["stage"] == "seul":                     # log seul : on enchaîne sur l'étape suivante
+            ps = _plan_seul()
+            suivant = next((e for c in ps["categories"] for e in c["etapes"] if not e["fait"]), None)
+            annoncer(f"Analyse du log {ls['numero']} terminée."
+                     + (f" Étape suivante : {suivant['titre']}." if suivant else " Toutes les étapes sont faites."))
+            S.log_stage = None
+            return
         reste = _plan_stage(ls["stage"])
         if not reste["manque"]:
             S.log(f"Profil complet : le stage {ls['stage']} peut être appliqué.", "ok")

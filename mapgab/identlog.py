@@ -6,6 +6,8 @@ Pour chaque carte du fichier et chaque combinaison d'entrées du log, MapGab int
 du log et mesure la ressemblance (R²) avec chaque consigne. Les échelles (brut calculateur ↔ unités du log)
 sont trouvées automatiquement ; la comparaison ne dépend pas de l'échelle des valeurs.
 Une carte n'est retenue que si elle explique la consigne nettement mieux qu'une simple combinaison des entrées."""
+import re
+
 import numpy as np
 
 # consignes reconnues dans les noms de colonnes -> rôle MapGab (ou étiquette)
@@ -301,7 +303,25 @@ LOGS_PROFIL = [
     {"numero": 5, "titre": "Pression de rail", "roles": ["consigne_rail"],
      "signaux": ["regime", "quantite", "rail_cons", "rail_mes"], "cles": ["rail_cons", "regime"],
      "conduite": "Ralenti 20 s, puis accélérations progressives et pied au plancher de 1300 à 4500 tr/min."},
+    {"numero": 6, "titre": "Masse d'air et EGR (lecture seule)", "roles": ["consigne_air_egr"],
+     "signaux": ["regime", "quantite", "air_cons", "air_mes", "pedale"], "cles": ["air_cons", "regime"],
+     "conduite": "Moteur chaud : ralenti 20 s, puis charges partielles stables (pédale 15 à 40 %) entre 1200 et 3000 tr/min, "
+                 "quelques reprises douces. 3 minutes. (Identifiée pour comprendre la carto : MapGab ne la modifie jamais.)"},
+    {"numero": 7, "titre": "Régime de ralenti", "roles": ["consigne_ralenti"],
+     "signaux": ["regime", "ralenti_cons", "t_moteur"], "cles": ["ralenti_cons", "t_moteur"],
+     "conduite": "Idéalement moteur froid : démarre et laisse tourner au ralenti, sans toucher la pédale, jusqu'à ce que le "
+                 "moteur soit chaud (10 à 15 minutes). Le log suit la baisse du ralenti avec la température."},
 ]
+# « Log seul » : les mêmes logs, rangés par catégorie, pour identifier TOUTES les cartes loggables d'une carto
+CATEGORIES_LOG = [
+    ("Couple et pédale", [1, 3]),
+    ("Pleine charge (limiteurs)", [2]),
+    ("Suralimentation (turbo)", [4]),
+    ("Injection (rail)", [5]),
+    ("Air et EGR", [6]),
+    ("Ralenti", [7]),
+]
+DIESEL_SEUL = {"limiteur_fumee", "couple_vers_quantite"}     # pas de limiteur de fumée sur une essence
 NON_LOGGABLES = {"duree_injection": "la durée d'injection se lit dans le fichier (pas de consigne visible en log) : "
                                      "MapGab la propose d'après la bibliothèque, à valider dans l'onglet Profil"}
 
@@ -340,6 +360,58 @@ def plan_stage(stage, roles_ok, canaux=None, lent=False, faits=None):
         l["ordre"] = i
     return {"stage": str(stage), "manque": manque, "logs": logs,
             "non_loggables": {r: NON_LOGGABLES[r] for r in manque if r in NON_LOGGABLES}}
+
+
+def cadence(n, lent):
+    """Mesures par seconde estimées pour n paramètres (K-line : ~0,25 s par paramètre ; CAN : ~0,05 s)."""
+    return round(1.0 / max(n * (0.25 if lent else 0.05), 0.05), 1) if n else 0.0
+
+
+def plan_seul(roles_ok, canaux=None, lent=False, faits=None, carburant="diesel"):
+    """Tous les logs d'identification, rangés par catégorie. Pour chaque étape : rôles à identifier ou déjà
+    connus, paramètres présélectionnés (cochés) dans la limite qui garde une lecture rapide, conduite à suivre."""
+    faits = faits or {}
+    roles_ok = set(roles_ok or [])
+    limite = MAX_CANAUX_KLINE if lent else MAX_CANAUX
+    par_num = {L["numero"]: L for L in LOGS_PROFIL}
+    cats, ordre = [], 0
+    for titre_cat, nums in CATEGORIES_LOG:
+        etapes = []
+        for num in nums:
+            L = par_num[num]
+            roles = [r for r in L["roles"] if carburant != "essence" or r not in DIESEL_SEUL]
+            if not roles:
+                continue
+            ordre += 1
+            item = {"numero": num, "ordre": ordre, "titre": L["titre"], "categorie": titre_cat, "roles": roles,
+                    "a_identifier": [r for r in roles if r not in roles_ok], "connus": [r for r in roles if r in roles_ok],
+                    "conduite": L["conduite"], "signaux": [SIGNAUX[x][0] for x in L["signaux"]],
+                    "fait": faits.get(str(num)), "canaux": [], "canaux_det": [], "autres": [], "manquants": [],
+                    "possible": True, "nom_log": f"log{num}_{re.sub(r'[^a-z0-9]+', '_', L['titre'].lower()).strip('_')[:30]}"}
+            if canaux is not None:
+                absents = [SIGNAUX[k][0] for k in L["cles"] if not _trouver(k, canaux)]
+                if absents:
+                    item["possible"] = False
+                    item["impossible"] = ("pas faisable avec cette connexion : il manque " + ", ".join(absents)
+                                          + " (essaie le protocole constructeur, le mode Fiat/Alfa/Lancia ou une autre interface)")
+                for s_ in sorted(L["signaux"], key=lambda x: x not in L["cles"]):   # indispensables d'abord
+                    c = _trouver(s_, canaux)
+                    if c and c["id"] not in item["canaux"]:
+                        d = {"id": c["id"], "nom": c["nom"], "signal": SIGNAUX[s_][0], "cle": s_ in L["cles"]}
+                        if len(item["canaux"]) < limite:
+                            item["canaux"].append(c["id"])
+                            item["canaux_det"].append(d)
+                        else:
+                            item["autres"].append(d)          # utile mais décoché : la lecture resterait rapide
+                    elif not c:
+                        item["manquants"].append(SIGNAUX[s_][0])
+                item["cadence"] = cadence(len(item["canaux"]), lent)
+            etapes.append(item)
+        if etapes:
+            cats.append({"titre": titre_cat, "etapes": etapes})
+    tous = [e for c in cats for e in c["etapes"]]
+    return {"categories": cats, "total": len(tous), "faits": sum(1 for e in tous if e["fait"]),
+            "a_identifier": sorted({r for e in tous for r in e["a_identifier"]}), "limite": limite, "lent": lent}
 
 
 def qualite_log(log):
