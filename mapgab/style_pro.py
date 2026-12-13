@@ -286,15 +286,60 @@ def charger():
     return None
 
 
+MIN_FIABLE = 50          # un calculateur précis n'est pris seul qu'avec assez de paires (sinon un seul préparateur)
+
+
 def pour(ecu="", famille=""):
-    """Le style le plus précis disponible pour ce calculateur : calculateur exact, sinon famille, sinon global."""
+    """Le style le plus précis ET fiable pour ce calculateur : calculateur exact (≥ 50 paires), sinon famille,
+    sinon tous calculateurs."""
     s = charger()
     if not s:
         return None, None
     N = s.get("niveaux", {})
     fam = famille or _famille(ecu)
-    for k in (ecu and f"E:{ecu.upper()}", fam and f"F:{fam}", "*"):
-        if k and k in N:
+    for k, mini in ((ecu and f"E:{ecu.upper()}", MIN_FIABLE), (fam and f"F:{fam}", MIN_PAIRES), ("*", MIN_PAIRES)):
+        if k and k in N and N[k].get("paires", 0) >= mini:
             return N[k], k
     return None, None
+
+
+BORNES = {"demande": (0, 35), "limiteur": (0, 45), "turbo": (0, 15), "turbo_max_pct": (0, 15), "rail": (0, 8),
+          "duree": (0, 15), "fumee": (-15, 0)}
+CLES = {"demande": "demande_conducteur", "limiteur": "limiteur_couple", "turbo": "consigne_turbo",
+        "turbo_max_pct": "turbo_max", "rail": "consigne_rail", "duree": "duree_injection", "fumee": "limiteur_fumee"}
+
+
+def recette(stage, ecu="", famille=""):
+    """Recette « style pro » d'un stage : stage 1 = réglage sûr des pros (médiane), stage 2 = réglage poussé
+    (75e centile), palier max n = du poussé vers le maxi constaté (90e centile) en 8 paliers. Gains bornés, et le
+    geste (répartition selon le régime) des pros pour chaque carte. None si aucun style fiable n'existe."""
+    st, niveau = pour(ecu, famille)
+    if not st:
+        return None
+    s = str(stage).lower()
+    R = {"source_style": niveau, "formes": {}}
+    for cle, role in CLES.items():
+        d = (st["roles"].get(role) or {}).get("gain")
+        if not d:
+            R[cle] = 0.0
+            continue
+        bas = role == "limiteur_fumee"                 # la fumée se règle vers le bas
+        med, pou, mx = d["med"], d["p25" if bas else "p75"], d["p10" if bas else "p90"]
+        if s == "1":
+            v = med
+        elif s == "2":
+            v = pou
+        elif s.startswith("max"):
+            n = max(1, min(8, int(s[3:] or 1)))
+            v = pou + (mx - pou) * n / 8
+        else:
+            return None
+        lo, hi = BORNES[cle]
+        R[cle] = round(float(min(max(v, lo), hi)), 1)
+        pr = st["roles"][role].get("profil_regime") or []
+        vals = [x for x in pr if x is not None]
+        if cle != "fumee" and len(vals) >= 5 and np.mean(vals) > 0.5:
+            moy = float(np.mean(vals))
+            R["formes"][role] = [None if x is None else round(max(0.3, min(2.0, x / moy)), 3) for x in pr]
+    return R
 

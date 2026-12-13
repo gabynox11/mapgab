@@ -295,6 +295,10 @@ $("#btnModifier").onclick = async e => {
 };
 
 // ---------- stage ----------
+function styleStage() {     // « mapgab » ou « pro »
+  const r = document.querySelector('input[name="styleStage"]:checked');
+  return r ? r.value : "mapgab";
+}
 function materielS2() {     // matériel déclaré pour le vrai stage 2 (et les paliers max)
   const v = id => document.getElementById(id);
   return {intercooler: !!(v("s2Ic") && v("s2Ic").checked), ligne: !!(v("s2Ligne") && v("s2Ligne").checked),
@@ -313,10 +317,19 @@ async function chargerStages() {
   $$("#cartesStage [data-s]").forEach(b => b.onclick = async () => {
     if (!etat.ouvert) return toast("Ouvre d'abord un fichier", true);
     occupe(b, true);
-    try { const r = await api("/api/stage", {json:{stage:b.dataset.s, materiel:materielS2()}}); afficherBanc(r); vue("banc"); majApresModif(); }
+    try { const r = await api("/api/stage", {json:{stage:b.dataset.s, materiel:materielS2(), style:styleStage()}}); afficherBanc(r); vue("banc"); majApresModif(); }
     catch (e) { planStage(b.dataset.s); $("#planStage").scrollIntoView({behavior:"smooth"}); }
     finally { occupe(b, false); }
   });
+  $("#cartesStage").insertAdjacentHTML("afterbegin", `<div class="stage stage-style"><h2>Style du stage</h2>
+    <label><input type="radio" name="styleStage" value="mapgab" checked> <b>MapGab</b> (recette MapGab, poussée)</label><br>
+    <label><input type="radio" name="styleStage" value="pro"> <b>Style pro</b> (gains et geste appris sur les cartos de
+      pros de la bibliothèque : stage 1 = réglage sûr des pros, stage 2 = réglage poussé)</label>
+    <p id="styleProInfo" class="petit"></p></div>`);
+  api("/api/style_pro").then(sp => {
+    $("#styleProInfo").textContent = sp.style ? `Style pro disponible pour ce calculateur (appris sur ${sp.niveau.replace("F:", "famille ").replace("E:", "calculateur ").replace("*", "tous calculateurs")}, ${sp.style.paires} paires).`
+      : "Style pro pas encore disponible : lance l'analyse « style des pros » de la bibliothèque.";
+  }).catch(() => {});
   $("#cartesStage").insertAdjacentHTML("afterbegin", `<div class="stage stage-propre"><h2>Stage propre (moins de fumée)</h2>
     <p id="niveauStage" class="petit">Niveau de la carto ouverte : —</p>
     <p>Réduit le nuage de fumée à forte charge de la carto ouverte (stage 1, 2… glissé ou appliqué ici) en remontant le
@@ -380,7 +393,7 @@ async function stageMax() {
   if (!n) return;
   $("#smAppliquer").onclick = async e => {
     occupe(e.target, true);
-    try { const x = await api("/api/stage", {json:{stage:"max" + n, materiel:materielS2()}}); afficherBanc(x); vue("banc"); majApresModif(); }
+    try { const x = await api("/api/stage", {json:{stage:"max" + n, materiel:materielS2(), style:styleStage()}}); afficherBanc(x); vue("banc"); majApresModif(); }
     catch (er) {} finally { occupe(e.target, false); }
   };
   $("#smLog").onclick = async e => {
