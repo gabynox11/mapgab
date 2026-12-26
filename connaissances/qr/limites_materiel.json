@@ -1,0 +1,180 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "couple maxi boîte zf 6hp19",
+    "6hp19 couple maxi",
+    "limite 6hp19"
+   ],
+   "r": "La ZF 6HP19 est donnée pour 400 Nm d’entrée. Au-delà, il faut adapter aussi le calculateur de boîte (TCU) et surveiller le glissement.",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation ZF"
+   ],
+   "cles": [
+    "6hp19"
+   ]
+  },
+  {
+   "q": [
+    "couple maxi boîte zf 6hp26",
+    "6hp26 couple maxi",
+    "limite 6hp26"
+   ],
+   "r": "La ZF 6HP26 est donnée pour 600 Nm d’entrée (la 6HP32, plus grosse : 750 Nm).",
+   "niveau": "verifiee",
+   "sources": [
+    "documentation ZF"
+   ],
+   "cles": [
+    "6hp26"
+   ]
+  },
+  {
+   "q": [
+    "couple maxi boîte zf 6hp28",
+    "6hp28 couple maxi"
+   ],
+   "r": "La ZF 6HP28 est donnée pour 700 Nm de couple moteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE 2009-01-0510 (ZF)"
+   ],
+   "cles": [
+    "6hp28"
+   ]
+  },
+  {
+   "q": [
+    "couple maxi boîte zf 8hp45",
+    "8hp45 couple maxi",
+    "limite 8hp45"
+   ],
+   "r": "La ZF 8HP45 est donnée pour 450 Nm d’entrée, jusqu’à 500 Nm selon la version.",
+   "niveau": "verifiee",
+   "sources": [
+    "fiche technique ZF 8HP45",
+    "hpacademy.com"
+   ],
+   "cles": [
+    "8hp45"
+   ]
+  },
+  {
+   "q": [
+    "couple maxi boîte zf 8hp70",
+    "8hp70 couple maxi",
+    "limite 8hp70"
+   ],
+   "r": "La ZF 8HP70 est donnée pour 700 Nm de couple moteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE 2009-01-0510 (ZF)",
+    "hpacademy.com"
+   ],
+   "cles": [
+    "8hp70"
+   ]
+  },
+  {
+   "q": [
+    "couple maxi boîte zf 8hp",
+    "quelle zf 8hp pour quel couple",
+    "8hp50 8hp75 8hp90 couple maxi"
+   ],
+   "r": "Repères constructeur des ZF 8HP : 8HP45 = 450 Nm ; 8HP50 et 8HP51 = 500 Nm ; 8HP70 = 700 Nm ; 8HP75 et 8HP76 = environ 750 Nm ; 8HP90 et 8HP95 = environ 900 à 1000 Nm.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com"
+   ]
+  },
+  {
+   "q": [
+    "combien tient mon turbo",
+    "combien de chevaux peut donner un turbo",
+    "limite de débit d’un turbo",
+    "comment connaître la limite de mon turbo"
+   ],
+   "r": "On ne la devine pas à la référence seule : on la lit sur la carte de compresseur (bord droit = débit maxi).\n1. Estime l’air nécessaire à la puissance visée.\n2. Calcule le rapport de pression (pression absolue de sortie ÷ pression absolue d’entrée).\n3. Le point doit rester à gauche de la limite de débit (choke), à droite de la ligne de pompage (surge).\nEn log, le signe que le turbo est au bout : pilotage en butée et pression réelle qui s’effondre en haut régime malgré la consigne. Dans ce cas, baisse la consigne en haut.",
+   "niveau": "verifiee",
+   "sources": [
+    "garrettmotion.com (Turbo Tech 103)"
+   ]
+  },
+  {
+   "q": [
+    "comment lire une carte de compresseur",
+    "compressor map comment ça se lit",
+    "compressor map",
+    "comment calculer la pression turbo maxi avec la compressor map",
+    "calculer la pression maxi avec la carte de compresseur"
+   ],
+   "r": "Carte de compresseur : en X le débit d’air, en Y le rapport de pression (pressions absolues). À gauche, la ligne de pompage (surge) : fonctionnement instable. À droite, la limite de débit (choke) : le turbo accélère très vite sans donner plus d’air et l’air devient brûlant. Les îlots du milieu sont les zones de meilleur rendement : on y place la pleine charge.",
+   "niveau": "verifiee",
+   "sources": [
+    "garrettmotion.com (Turbo Tech 103)"
+   ]
+  },
+  {
+   "q": [
+    "comment calculer le rapport de pression du turbo",
+    "rapport de pression turbo calcul",
+    "formule rapport de pression"
+   ],
+   "r": "Rapport de pression = pression absolue à la sortie du turbo ÷ pression absolue à l’entrée. Exemple : 2400 mbar absolus au collecteur, plus 100 mbar perdus dans l’échangeur = 2500 ; entrée 980 mbar après le filtre → 2500 ÷ 980 = 2,55. En altitude, l’entrée baisse : pour la même pression au collecteur, le rapport et la vitesse du turbo montent.",
+   "niveau": "verifiee",
+   "sources": [
+    "garrettmotion.com (Turbo Tech 103)"
+   ]
+  },
+  {
+   "q": [
+    "couple maxi embrayage d’origine",
+    "combien de couple tient un embrayage d’origine",
+    "limite embrayage d’origine"
+   ],
+   "r": "Il n’y a pas de valeur universelle, et je n’ai pas de chiffre constructeur fiable par modèle. Repère prudent : l’embrayage est prévu pour le couple d’origine avec une marge qui fond avec l’usure. Le test qui tranche : pleine charge en 4e ou 5e vers 1800–2500 tr/min ; si le régime monte sans que la vitesse suive, il patine et il faut baisser le pic de couple ou monter un embrayage renforcé.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "couple maxi bielles d’origine",
+    "limite bielles d’origine",
+    "quel couple avant de casser les bielles"
+   ],
+   "r": "Je n’ai pas de limite fiable par moteur et je ne l’invente pas. Ce qui tue une bielle, c’est surtout le couple très haut à très bas régime (forte pression dans le cylindre). Donc : pas de gros couple sous 2000 tr/min, montée progressive, plateau plutôt que pic. Pour un chiffre, cherche des casses documentées sur ton code moteur exact.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "limite pompe haute pression",
+    "limite pompe hp",
+    "la pompe hp est à la limite comment le voir",
+    "pompe hp trop petite"
+   ],
+   "r": "La pompe HP est à la limite quand, en pleine charge et haut régime, la pression de rampe réelle passe durablement sous la consigne alors que le doseur (MPROP/IMV) est déjà ouvert au maximum, avec filtre et gavage en bon état et retours d’injecteurs corrects. Remède : baisser la quantité ou la consigne de rampe en haut régime, ou monter une pompe plus grosse.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "injecteurs d’origine à la limite",
+    "comment savoir si les injecteurs sont trop petits",
+    "durée d’injection trop longue"
+   ],
+   "r": "Diesel : les injecteurs sont à la limite quand la durée d’injection devient trop longue pour finir de brûler : EGT qui monte, fumée, plus de gain. Repère courant : garder la fin d’injection principale à moins de 25–30° après le point mort haut. On regarde durée et avance ensemble. Remède : un peu plus de pression de rampe si la pompe suit, sinon de plus gros injecteurs.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  }
+ ]
+}

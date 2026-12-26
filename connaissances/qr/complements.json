@@ -1,0 +1,93 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "quelle est la différence entre un stage 1 et un stage 2",
+    "différence stage 1 stage 2",
+    "stage 1 ou stage 2"
+   ],
+   "r": "Stage 1 : aucune pièce changée, on utilise les marges du moteur d’origine (diesel turbo : souvent +15 à +30 % de puissance). Stage 2 : pièces en plus (échangeur, échappement, admission, souvent embrayage), et une carto adaptée à ces pièces. Stage 2 sans les pièces = turbo et EGT hors limites. Règle : on valide le stage 1 par un log avant de passer au 2.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "c’est quoi un edc16c39",
+    "edc16c39"
+   ],
+   "r": "EDC16C39 : calculateur diesel Bosch, processeur Freescale MPC562, octets gros d’abord (Hi-Lo), fichier de 2 Mo. Monté sur les 1.9 et 2.4 JTDm, les premiers 1.6 et 2.0 Multijet, et des Opel 1.9 CDTI. Logique en couple : demande conducteur → limiteur de couple → couple/quantité → limiteur de fumée → durée d’injection, plus turbo et rampe.",
+   "niveau": "verifiee",
+   "sources": [
+    "Autotuner",
+    "fichiers réels de la bibliothèque MapGab"
+   ]
+  },
+  {
+   "q": [
+    "comment savoir si mon calculateur est tprot",
+    "savoir si un edc17 est tprot",
+    "reconnaître un tprot"
+   ],
+   "r": "L’outil de lecture le dit : à l’identification, il signale un calculateur protégé (TPROT, « locked », « protected ») ou refuse l’écriture par OBD alors que la lecture ou l’identification passe. Certains outils affichent la version de protection. Dans ce cas : bench ou boot avec un outil compatible. N’insiste pas en OBD : une écriture coupée peut bloquer le calculateur.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "calculateur moteur hs symptômes",
+    "symptômes calculateur hs",
+    "comment savoir si le calculateur est mort",
+    "calculateur hs"
+   ],
+   "r": "Un calculateur meurt rarement ; on l’accuse après avoir éliminé le reste.\nSignes : aucune communication à la valise alors que les autres calculateurs répondent, plusieurs capteurs sans 5 V en même temps, injecteur ou actionneur jamais commandé, codes P0601 à P0606.\nAvant de conclure : 1. fusibles et relais d’alimentation ; 2. alimentations et masses mesurées à sa prise, en charge ; 3. un capteur en court-circuit qui écroule le 5 V (débranche-les un par un) ; 4. eau ou oxydation dans la prise. Un remplaçant doit être cloné ou apparié à l’antidémarrage.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "est-ce que la boîte m32 tient 400 nm",
+    "la m32 tient 400 nm",
+    "m32 plus de 320 nm"
+   ],
+   "r": "Non, pas durablement : la M32 est donnée pour 320 Nm. À 400 Nm, les roulements et la 6e souffrent vite. Si tu gardes la M32 : couple plafonné vers 320–350 Nm, montée progressive, pas de gros couple sous 2000 tr/min, huile neuve et roulements contrôlés. Pour 400 Nm, il faut une F40 ou une boîte prévue pour.",
+   "niveau": "probable",
+   "sources": [
+    "donnée constructeur (nom M32 = 320 Nm)",
+    "connaissance métier"
+   ],
+   "cles": [
+    "m32"
+   ]
+  },
+  {
+   "q": [
+    "combien d’air par coup au maximum",
+    "remplissage moteur calcul",
+    "calculer l’air théorique par cylindre"
+   ],
+   "r": "Air théorique par coup (mg) = cylindrée unitaire (cm³) × 1,2 × pression absolue (bar) × 293 ÷ température d’air (K). Exemple : 1910 cm³ / 4 = 477 cm³, 2,4 bar absolus, air à 50 °C (323 K) : 477 × 1,2 × 2,4 × 293/323 ≈ 1246 mg. Le moteur en prend environ 85 à 95 % (remplissage). Si le débitmètre lit nettement moins, il est fatigué ou il y a une fuite.",
+   "niveau": "verifiee",
+   "sources": [
+    "loi des gaz parfaits"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi mon moteur manque de puissance",
+    "manque de puissance",
+    "la voiture n’avance pas"
+   ],
+   "r": "Ordre de recherche :\n1. Codes défaut et mode dégradé.\n2. Log pleine charge en 3e : turbo réel et consigne, rampe réelle et consigne, débit d’air, quantité.\n3. Turbo sous la consigne : fuite, dépression, actionneur, turbo. Rampe sous la consigne : filtre, gavage, pompe, injecteurs. Air trop bas avec turbo correct : débitmètre, EGR ouverte. Tout suit mais la quantité est basse : un limiteur coupe (fumée, couple, température).\n4. Freins qui collent, embrayage qui patine, échappement bouché.\nDonne-moi moteur et codes pour aller plus loin.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  }
+ ]
+}

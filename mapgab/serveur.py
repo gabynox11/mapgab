@@ -3167,6 +3167,20 @@ def chat_flux(c: Chat):
     MapGab (carto ouverte, stage, banc…) passent par le mode complet et arrivent d'un bloc."""
     from fastapi.responses import StreamingResponse
     niveau = ia._niveau(c.message, S.base is not None)
+    # 1) réponse sûre des bases (codes, calculs, véhicules, bibliothèque, questions connues), même avec une carto ouverte,
+    #    sauf si la question porte sur ce fichier ; 2) sinon l'IA, avec ce que les bases savent
+    from . import faits, qr
+    direct = None
+    if not ia.RETIENS.match(c.message) and not (S.base is not None and qr.FICHIER_OUVERT.search(c.message)):
+        direct = faits.repondre(c.message) or qr.reponse_directe(c.message)
+    if direct:
+        S.log(f"Toi : {c.message}", "chat")
+        S.log("IA : réponse immédiate (bases de MapGab)", "ia")
+        rep = direct["r"].replace("**", "") + "\n\n" + qr.badge(direct)
+        src = [x for x in direct.get("sources", []) if x not in ("référence technique",)][:3]
+        rep += (" · source : " + ", ".join(src)) if src else ""
+        ia.noter_echange(c.message, rep)
+        return StreamingResponse(iter([rep]), media_type="text/plain; charset=utf-8")
     if niveau == "complet":
         def bloc():
             rep = chat(c)["reponse"]
@@ -3183,13 +3197,6 @@ def chat_flux(c: Chat):
         ia.retenir(c.message[r.end():])
         S.log("Mémoire de l'IA : noté", "ia")
         return StreamingResponse(iter(["C'est noté, je m'en souviendrai."]), media_type="text/plain; charset=utf-8")
-    from . import qr
-    e = qr.reponse_directe(c.message)
-    if e:                                                       # question déjà connue : réponse vérifiée immédiate
-        S.log("IA : réponse immédiate (base de réponses vérifiées)", "ia")
-        rep = e["r"] + "\n\n" + qr.badge(e)
-        ia.noter_echange(c.message, rep)
-        return StreamingResponse(iter([rep]), media_type="text/plain; charset=utf-8")
     m = ia.modele_adapte(c.message, niveau) if ia.sur_telephone() else ia.MODELE
     S.log(f"IA : {m} pour cette question (réponse en direct" + ("" if ia.sur_telephone() else ", PC") + ")", "ia")
 

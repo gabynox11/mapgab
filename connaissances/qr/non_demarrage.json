@@ -6,13 +6,16 @@
     "moteur ne démarre pas régime reste à 0 au démarreur",
     "le compte-tours reste à zéro quand je lance le démarreur",
     "régime à 0 au démarreur que chercher",
-    "le démarreur tourne mais le régime affiché est 0"
+    "le démarreur tourne mais le régime affiché est 0",
+    "la voiture ne démarre pas et le régime reste à zéro",
+    "ne démarre pas le régime reste à zéro après changement de moteur"
    ],
    "r": "Le calculateur ne voit pas le capteur de vilebrequin : sans régime il ne commande ni pression de rampe ni injection. Contrôler dans l'ordre : tension batterie pendant le démarreur (plus de 9,5–10 V), prise du capteur, alimentation et masse à la prise, entrefer, puis la cible (bague magnétique ou dents). Inutile de changer la pompe HP tant que le régime reste à 0.",
    "niveau": "verifiee",
    "sources": [
     "Pratique d'atelier"
-   ]
+   ],
+   "general": true
   },
   {
    "q": [

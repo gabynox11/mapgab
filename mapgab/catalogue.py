@@ -234,6 +234,56 @@ def _vehicule(data, chemin):
     return ind
 
 
+_CHASSIS = {"E36": "SERIE 3", "E46": "SERIE 3", "E90": "SERIE 3", "E91": "SERIE 3", "E92": "SERIE 3", "E93": "SERIE 3", "F30": "SERIE 3", "F31": "SERIE 3",
+            "E39": "SERIE 5", "E60": "SERIE 5", "E61": "SERIE 5", "F10": "SERIE 5", "F11": "SERIE 5", "E81": "SERIE 1", "E82": "SERIE 1",
+            "E87": "SERIE 1", "E88": "SERIE 1", "F20": "SERIE 1", "F21": "SERIE 1", "E38": "SERIE 7", "E65": "SERIE 7", "F01": "SERIE 7",
+            "E53": "X5", "E70": "X5", "F15": "X5", "E83": "X3", "F25": "X3", "E84": "X1", "E71": "X6",
+            "W168": "CLASSE A", "W169": "CLASSE A", "W176": "CLASSE A", "W202": "CLASSE C", "W203": "CLASSE C", "W204": "CLASSE C", "W205": "CLASSE C",
+            "W210": "CLASSE E", "W211": "CLASSE E", "W212": "CLASSE E", "W163": "CLASSE M", "W164": "CLASSE M", "W220": "CLASSE S", "W221": "CLASSE S"}
+
+
+def modele_du_chemin(marque, chemin):
+    """(modèle, moteur) d'une BMW ou d'une Mercedes lus dans les derniers dossiers et le nom du fichier ; ("", "") si ce
+    n'est pas écrit clairement, ou si deux modèles différents sont cités."""
+    t = " ".join(re.split(r"[\\/]", chemin)[-4:]).upper()
+    t = re.sub(r"STAGE\s*\d|[_\-.]+", " ", t)
+    mods, mot = {_CHASSIS[c] for c in re.findall(r"(?<![A-Z0-9])([EFW]\d{2,3})(?![A-Z0-9])", t) if c in _CHASSIS
+                 and (c[0] == "W") == (marque == "MERCEDES")}, set()
+    if marque == "BMW":
+        for n, k in re.findall(r"(?<![A-Z0-9])([1-7][1-6][0-9])\s?(D|I|TD|TDS|CI|CD|XI|XD)(?![A-Z0-9])", t):
+            mods.add(f"SERIE {n[0]}")
+            mot.add(n + k)
+        mods |= set(re.findall(r"(?<![A-Z0-9])(X[1-6])(?![A-Z0-9])", t))
+    elif marque == "MERCEDES":
+        for c, n in re.findall(r"(?<![A-Z0-9])([ABCES])\s?(\d{3})(?![0-9])", t):
+            if 140 <= int(n) <= 600 and n not in ("203", "204", "210", "211", "212"):
+                mods.add("CLASSE " + c)
+                mot.add(n)
+        mot |= {n + " CDI" for n in re.findall(r"(?<!\d)([1-4]\d{2})\s?CDI", t)}
+        mods |= {m for m in ("SPRINTER", "VITO", "VIANO", "ACTROS", "ATEGO", "AXOR", "SLK", "CLK", "CLS") if re.search(rf"(?<![A-Z]){m}(?![A-Z])", t)}
+        if any(m in mods for m in ("SPRINTER", "VITO", "VIANO")):
+            mods -= {m for m in mods if m.startswith("CLASSE")}
+    else:
+        return "", ""
+    mot = {m for m in mot if not (m.isdigit() and m + " CDI" in mot)}
+    return (mods.pop() if len(mods) == 1 else ""), (mot.pop() if len(mot) == 1 else "")
+
+
+def completer_modeles(db, log=print):
+    """Fichiers BMW et Mercedes déjà classés sans modèle : complétés d'après leur chemin (aucun fichier relu)."""
+    n = 0
+    for i, ma, mo, dos, nom, moteur in db.execute("SELECT id, marque, modele, dossier, nom, moteur FROM catalogue WHERE modele='?' "
+                                                  "AND marque IN ('BMW','MERCEDES')").fetchall():
+        m, e = modele_du_chemin(ma, dos + "\\" + nom)
+        if m:
+            db.execute("UPDATE catalogue SET modele=?, moteur=? WHERE id=?", (m, moteur or e, i))
+            n += 1
+    db.commit()
+    if n:
+        log(f"Catalogue : modèle retrouvé pour {n} fichiers BMW et Mercedes")
+    return n
+
+
 def construire(log=print, tache=None):
     """Classe chaque fichier calculateur de la bibliothèque. Ne relit que ceux pas encore classés."""
     db = biblio._db()
@@ -276,6 +326,7 @@ def construire(log=print, tache=None):
                   WHERE c3.logiciel=catalogue.logiciel AND c3.marque<>'?')""")
     db.execute("UPDATE catalogue SET modele='?' WHERE modele IS NULL")
     db.commit()
+    completer_modeles(db, log)
     exporter_csv()
     log(f"Catalogue à jour : {db.execute('SELECT COUNT(*) FROM catalogue').fetchone()[0]} fichiers classés "
         f"({CSV_F.name} dans bibliotheque)")

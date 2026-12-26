@@ -1,0 +1,1905 @@
+{
+ "note": "Calculateur par véhicule. « verifiee » = vu dans une liste d’outil ou des fichiers réels ; « probable » = à confirmer par l’étiquette ou le fichier.",
+ "entrees": [
+  {
+   "nom": "BMW 320d E90 moteur M47 (163 ch)",
+   "ecu": "Bosch EDC16C31 ou EDC16C35",
+   "motifs": [
+    "\\be9[0-3]\\b",
+    "\\b(318|320) ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2005,
+    2007
+   ],
+   "ch": [
+    110,
+    164
+   ]
+  },
+  {
+   "nom": "BMW 320d E90 moteur N47 (177 ch)",
+   "ecu": "Bosch EDC17CP02",
+   "motifs": [
+    "\\be9[0-3]\\b",
+    "\\b320 ?d\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste BitBox",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2007,
+    2010
+   ],
+   "ch": [
+    165,
+    180
+   ]
+  },
+  {
+   "nom": "BMW 320d E90 moteur N47 modernisé (184 ch)",
+   "ecu": "Bosch EDC17C41 (EDC17C50 sur les dernières)",
+   "motifs": [
+    "\\be9[0-3]\\b",
+    "\\b320 ?d\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites",
+    "liste BitBox"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2010,
+    2013
+   ],
+   "ch": [
+    160,
+    190
+   ]
+  },
+  {
+   "nom": "BMW 318d E90 moteur N47",
+   "ecu": "Bosch EDC17C06 puis EDC17C41",
+   "motifs": [
+    "\\be9[0-3]\\b",
+    "\\b318 ?d\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste BitBox"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2007,
+    2013
+   ]
+  },
+  {
+   "nom": "BMW 330d / 325d E90 moteur M57",
+   "ecu": "Bosch EDC16C35 ou EDC16CP35",
+   "motifs": [
+    "\\be9[0-3]\\b",
+    "\\b(325|330) ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2005,
+    2008
+   ]
+  },
+  {
+   "nom": "BMW 330d / 325d E90 moteur N57",
+   "ecu": "Bosch EDC17CP09",
+   "motifs": [
+    "\\be9[0-3]\\b",
+    "\\b(325|330) ?d\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste BitBox"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2008,
+    2013
+   ]
+  },
+  {
+   "nom": "BMW 335d E90 moteur M57 biturbo",
+   "ecu": "Bosch EDC16CP35",
+   "motifs": [
+    "\\b335 ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2006,
+    2011
+   ],
+   "sauf": "\\bf3"
+  },
+  {
+   "nom": "BMW 335i E90 moteur N54",
+   "ecu": "Siemens/Continental MSD80 ou MSD81",
+   "motifs": [
+    "\\b335 ?i\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab",
+    "liste Autotuner"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2006,
+    2010
+   ],
+   "sauf": "\\bf3"
+  },
+  {
+   "nom": "BMW 335i E90 moteur N55",
+   "ecu": "Bosch MEVD17.2",
+   "motifs": [
+    "\\b335 ?i\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste BitBox"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2010,
+    2013
+   ],
+   "sauf": "\\bf3"
+  },
+  {
+   "nom": "BMW 320d / 318d / 316d F30",
+   "ecu": "Bosch EDC17C50 (EDC17C56 sur certains moteurs B47)",
+   "motifs": [
+    "\\bf3[0-4]\\b",
+    "\\b3(16|18|20) ?d\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2012,
+    2018
+   ]
+  },
+  {
+   "nom": "BMW 118d E87 moteur N47",
+   "ecu": "Bosch EDC17C06",
+   "motifs": [
+    "\\be8[1278]\\b",
+    "\\b118 ?d\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste BitBox"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2007,
+    2011
+   ]
+  },
+  {
+   "nom": "BMW 120d / 123d E87 moteur N47",
+   "ecu": "Bosch EDC17CP02",
+   "motifs": [
+    "\\be8[1278]\\b",
+    "\\b12[03] ?d\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites",
+    "liste BitBox"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2007,
+    2011
+   ]
+  },
+  {
+   "nom": "BMW 120d E87 moteur M47",
+   "ecu": "Bosch EDC16C31 ou EDC16C35",
+   "motifs": [
+    "\\be8[1278]\\b",
+    "\\b12[0] ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2004,
+    2007
+   ]
+  },
+  {
+   "nom": "BMW 320d E46 (136 ch, pompe VP44)",
+   "ecu": "Bosch EDC15 (VP44)",
+   "motifs": [
+    "\\be46\\b",
+    "\\b320 ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    1998,
+    2001
+   ],
+   "ch": [
+    130,
+    140
+   ]
+  },
+  {
+   "nom": "BMW 320d E46 (150 ch, common rail)",
+   "ecu": "Bosch EDC16C31 (EDC15C sur les premières)",
+   "motifs": [
+    "\\be46\\b",
+    "\\b320 ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2001,
+    2006
+   ],
+   "ch": [
+    141,
+    155
+   ]
+  },
+  {
+   "nom": "BMW 330d E46 184 ch",
+   "ecu": "Bosch EDC15C",
+   "motifs": [
+    "\\be46\\b",
+    "\\b330 ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    1999,
+    2003
+   ],
+   "ch": [
+    180,
+    190
+   ]
+  },
+  {
+   "nom": "BMW 330d E46 204 ch",
+   "ecu": "Bosch EDC16C31",
+   "motifs": [
+    "\\be46\\b",
+    "\\b330 ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2003,
+    2006
+   ],
+   "ch": [
+    200,
+    210
+   ]
+  },
+  {
+   "nom": "BMW 330i E46 (M54)",
+   "ecu": "Siemens MS43 (MS45 sur certaines)",
+   "motifs": [
+    "\\be46\\b",
+    "\\b3(20|25|30) ?i\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2000,
+    2006
+   ]
+  },
+  {
+   "nom": "BMW 530d / 525d E60 (M57)",
+   "ecu": "Bosch EDC16C31, puis EDC16C35 ou EDC16CP35",
+   "motifs": [
+    "\\be6[01]\\b",
+    "\\b5(25|30) ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2003,
+    2010
+   ]
+  },
+  {
+   "nom": "BMW 535d E60 (M57 biturbo)",
+   "ecu": "Bosch EDC16C31 ou EDC16CP35",
+   "motifs": [
+    "\\be6[01]\\b",
+    "\\b535 ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2004,
+    2010
+   ]
+  },
+  {
+   "nom": "BMW 530d F10 (N57)",
+   "ecu": "Bosch EDC17CP45",
+   "motifs": [
+    "\\bf1[01]\\b",
+    "\\b530 ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2010,
+    2016
+   ]
+  },
+  {
+   "nom": "BMW 530d E39 (M57)",
+   "ecu": "Bosch EDC15C",
+   "motifs": [
+    "\\be39\\b",
+    "\\b5(25|30) ?d\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    1998,
+    2003
+   ]
+  },
+  {
+   "nom": "BMW X5 E70 3.0d (M57)",
+   "ecu": "Bosch EDC16CP35",
+   "motifs": [
+    "\\be70\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2007,
+    2010
+   ]
+  },
+  {
+   "nom": "BMW X5 E70 3.0d (N57)",
+   "ecu": "Bosch EDC17CP09 ou EDC17CP45",
+   "motifs": [
+    "\\be70\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ],
+   "annees": [
+    2010,
+    2013
+   ]
+  },
+  {
+   "nom": "BMW X3 E83 diesel",
+   "ecu": "Bosch EDC16C31 ou EDC16C35, puis EDC17CP02 sur les 2.0d N47",
+   "motifs": [
+    "\\be83\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "bmw"
+   ]
+  },
+  {
+   "nom": "Mercedes C 200/220 CDI W204 moteur OM646",
+   "ecu": "Bosch EDC16 (famille CP31)",
+   "motifs": [
+    "\\b[ws]204\\b",
+    "\\bc? ?2[02]0\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ],
+   "annees": [
+    2007,
+    2009
+   ]
+  },
+  {
+   "nom": "Mercedes C 200/220/250 CDI W204 moteur OM651",
+   "ecu": "Delphi CRD2 (premiers) ou CRD3",
+   "motifs": [
+    "\\b[ws]204\\b",
+    "\\bc? ?2[025]0\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ],
+   "annees": [
+    2009,
+    2014
+   ]
+  },
+  {
+   "nom": "Mercedes C 320 / 350 CDI W204 (OM642)",
+   "ecu": "Bosch EDC17CP10 ou EDC17CP46",
+   "motifs": [
+    "\\b[ws]204\\b",
+    "\\bc? ?3[25]0\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ]
+  },
+  {
+   "nom": "Mercedes E 200/220 CDI W211 (OM646)",
+   "ecu": "Bosch EDC16C31",
+   "motifs": [
+    "\\bw211\\b",
+    "\\be? ?2[02]0\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ],
+   "annees": [
+    2002,
+    2009
+   ]
+  },
+  {
+   "nom": "Mercedes E 270 CDI W211 (OM647)",
+   "ecu": "Bosch EDC16C31",
+   "motifs": [
+    "\\bw211\\b",
+    "\\be? ?270\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ],
+   "annees": [
+    2002,
+    2006
+   ]
+  },
+  {
+   "nom": "Mercedes E 280/320 CDI W211 6 cylindres en ligne (OM648)",
+   "ecu": "Bosch EDC16C31",
+   "motifs": [
+    "\\bw211\\b",
+    "\\be? ?(28|32)0\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ],
+   "annees": [
+    2002,
+    2005
+   ]
+  },
+  {
+   "nom": "Mercedes E 280/320 CDI W211 V6 (OM642)",
+   "ecu": "Bosch EDC16CP31",
+   "motifs": [
+    "\\bw211\\b",
+    "\\be? ?(28|32)0\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ],
+   "annees": [
+    2005,
+    2009
+   ]
+  },
+  {
+   "nom": "Mercedes E 200/220/250 CDI W212 (OM651)",
+   "ecu": "Delphi CRD2 (vers 2010) puis CRD3",
+   "motifs": [
+    "\\bw212\\b",
+    "\\be? ?2[025]0\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ]
+  },
+  {
+   "nom": "Mercedes E 350 CDI W212 (OM642)",
+   "ecu": "Bosch EDC17CP46",
+   "motifs": [
+    "\\bw212\\b",
+    "\\be? ?350\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "mercedes-benz"
+   ]
+  },
+  {
+   "nom": "Mercedes Sprinter 906 (vers 2006–2011)",
+   "ecu": "Bosch EDC16CP31",
+   "motifs": [
+    "sprinter"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "annees": [
+    2006,
+    2011
+   ]
+  },
+  {
+   "nom": "Mercedes Sprinter 906 V6 récents",
+   "ecu": "Bosch EDC17CP46",
+   "motifs": [
+    "sprinter"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "annees": [
+    2012,
+    2018
+   ]
+  },
+  {
+   "nom": "VAG 1.6 TDI common rail EA189 (CAYA, CAYB, CAYC, CAYD…)",
+   "ecu": "Siemens/Continental PCR2.1",
+   "motifs": [
+    "\\b1\\.6 ?tdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Autotuner",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    2009,
+    2014
+   ],
+   "note": "Jamais un Bosch EDC16 ni EDC17"
+  },
+  {
+   "nom": "VAG 1.6 TDI EA288 (Golf 7 et suivantes)",
+   "ecu": "Bosch EDC17C64 ou EDC17C74",
+   "motifs": [
+    "\\b1\\.6 ?tdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    2012,
+    2020
+   ]
+  },
+  {
+   "nom": "Golf 6 / Polo 5 / A3 8P 1.6 TDI (CAYA, CAYB, CAYC)",
+   "ecu": "Siemens/Continental PCR2.1",
+   "motifs": [
+    "\\b1\\.6 ?tdi\\b",
+    "golf (6|vi)\\b|polo (5|v)\\b|a3 8p|octavia 2|ibiza (4|6j)|\\bcay[abcd]\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Autotuner",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "note": "Jamais un Bosch"
+  },
+  {
+   "nom": "Golf 7 1.6 TDI",
+   "ecu": "Bosch EDC17C64",
+   "motifs": [
+    "\\b1\\.6 ?tdi\\b",
+    "golf (7|vii)\\b|a3 8v|octavia 3|leon 3"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "VAG 1.2 TDI (CFWA)",
+   "ecu": "Siemens/Continental PCR2.1",
+   "motifs": [
+    "\\b1\\.2 ?tdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "VAG 2.0 TDI common rail EA189 (Golf 6, Passat B6/B7, A3 8P…)",
+   "ecu": "Bosch EDC17C46 ou EDC17CP14",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    2008,
+    2014
+   ],
+   "note": "Deux Golf 6 identiques peuvent avoir l’un ou l’autre : lire l’étiquette"
+  },
+  {
+   "nom": "VAG 2.0 TDI pompe-injecteur (BKD, AZV, BMM, BMN)",
+   "ecu": "Bosch EDC16U1, EDC16U31 ou EDC16U34",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    2003,
+    2010
+   ]
+  },
+  {
+   "nom": "VAG 2.0 TDI pompe-injecteur piézo (BKP, BMA, BVE, BWV, BRT, BRD, BVA)",
+   "ecu": "Siemens PPD1.x",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "vis4vag.com",
+    "liste Autotuner"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    2005,
+    2009
+   ]
+  },
+  {
+   "nom": "VAG 2.0 TDI EA288 (Golf 7, A3 8V, Octavia 3…)",
+   "ecu": "Bosch EDC17C64, ou EDC17CP74 / EDC17C74 selon la version",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    2012,
+    2020
+   ]
+  },
+  {
+   "nom": "Golf 6 2.0 TDI common rail",
+   "ecu": "Bosch EDC17C46 ou EDC17CP14",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b",
+    "golf (6|vi)\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "note": "Les deux existent : lire l’étiquette"
+  },
+  {
+   "nom": "Golf 7 2.0 TDI",
+   "ecu": "Bosch EDC17C64",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b",
+    "golf (7|vii)\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "Audi A4 B8 2.0 TDI common rail",
+   "ecu": "Bosch EDC17CP14 ou EDC17C46",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b",
+    "\\ba4 b8\\b|\\ba5\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "Golf 5 2.0 TDI 140 pompe-injecteur (BKD)",
+   "ecu": "Bosch EDC16U1, EDC16U31 ou EDC16U34",
+   "motifs": [
+    "\\b2\\.0 ?tdi\\b",
+    "golf (5|v)\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "VAG 1.9 TDI 90/110 à pompe rotative",
+   "ecu": "Bosch EDC15V",
+   "motifs": [
+    "\\b1\\.9 ?tdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    1996,
+    2001
+   ],
+   "ch": [
+    85,
+    112
+   ]
+  },
+  {
+   "nom": "VAG 1.9 TDI pompe-injecteur (AJM, AUY, ASZ, ARL, AXR)",
+   "ecu": "Bosch EDC15P ou EDC15P+",
+   "motifs": [
+    "\\b1\\.9 ?tdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    1999,
+    2006
+   ]
+  },
+  {
+   "nom": "VAG 1.9 TDI pompe-injecteur 105 ch (BKC, BXE, BLS, BJB)",
+   "ecu": "Bosch EDC16U1, EDC16U31 ou EDC16U34",
+   "motifs": [
+    "\\b1\\.9 ?tdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ],
+   "annees": [
+    2003,
+    2010
+   ],
+   "ch": [
+    90,
+    106
+   ]
+  },
+  {
+   "nom": "Golf 7 GTI (2.0 TSI EA888 gen 3)",
+   "ecu": "Continental Simos 18.1",
+   "motifs": [
+    "golf (7|vii)\\b.*\\bgti\\b|\\bgti\\b.*golf (7|vii)\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "Golf 6 GTI (2.0 TSI)",
+   "ecu": "Bosch MED17.5",
+   "motifs": [
+    "golf (6|vi)\\b.*\\bgti\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "Golf 5 GTI (2.0 TFSI)",
+   "ecu": "Bosch MED9.1 (BWA, AXX), MED17.5 sur les dernières (2008)",
+   "motifs": [
+    "golf (5|v)\\b.*\\bgti\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "liste Abrites",
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 3,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "VAG 1.8T 20V",
+   "ecu": "Bosch ME7.1 ou ME7.5",
+   "motifs": [
+    "\\b1\\.8 ?(t|turbo)\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "Audi / VW V6 2.5 TDI",
+   "ecu": "Bosch EDC15M, EDC15VM ou EDC15V",
+   "motifs": [
+    "\\b2\\.5 ?tdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "volkswagen",
+    "audi",
+    "seat",
+    "skoda"
+   ]
+  },
+  {
+   "nom": "Fiat / Alfa / Lancia 1.9 JTD 8V (avant Multijet)",
+   "ecu": "Bosch EDC15C7 (EDC15C5 sur les plus anciens)",
+   "motifs": [
+    "\\b1\\.9 ?jtd\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste flasheur Fiat/Alfa",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ],
+   "annees": [
+    1998,
+    2005
+   ]
+  },
+  {
+   "nom": "Fiat / Alfa / Lancia 1.9 JTD 16V 140 / 150",
+   "ecu": "Bosch EDC16C8",
+   "motifs": [
+    "\\b1\\.9 ?jtd\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste flasheur Fiat/Alfa",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ],
+   "annees": [
+    2002,
+    2006
+   ],
+   "ch": [
+    136,
+    150
+   ]
+  },
+  {
+   "nom": "Fiat / Alfa / Lancia 1.9 JTDm (8V et 16V, 115 à 170 ch)",
+   "ecu": "Bosch EDC16C39 (EDC16C8 sur les premiers)",
+   "motifs": [
+    "\\b1\\.9 ?(jtdm|multijet|mjet|jtdm?)\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste flasheur Fiat/Alfa",
+    "evc.de",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ],
+   "annees": [
+    2005,
+    2011
+   ]
+  },
+  {
+   "nom": "Alfa GT / 147 1.9 JTDm",
+   "ecu": "Bosch EDC16C39 (EDC16C8 sur les premières GT, 2003–2005)",
+   "motifs": [
+    "\\b1\\.9\\b",
+    "\\b(gt|147|156)\\b",
+    "jtdm"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste flasheur Fiat/Alfa",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 3,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ]
+  },
+  {
+   "nom": "Alfa 156 / 166 / 159 2.4 JTD(m)",
+   "ecu": "Bosch EDC15C5/C7 (10V), EDC16C8 puis EDC16C39 (20V)",
+   "motifs": [
+    "\\b2\\.4 ?(jtdm?|multijet)\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste flasheur Fiat/Alfa",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ]
+  },
+  {
+   "nom": "Fiat / Alfa / Lancia 2.0 JTDm / Multijet",
+   "ecu": "Bosch EDC16C39 (premiers, 2008–2011) ou EDC17C49 (suivants)",
+   "motifs": [
+    "\\b2\\.0 ?(16v ?)?(jtdm?|multijet|mjet)\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "evc.de",
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ],
+   "note": "EDC17C69 sur les modèles d’après 2015 (500X, Toro…)"
+  },
+  {
+   "nom": "Fiat / Alfa / Lancia 1.6 Multijet / JTDm",
+   "ecu": "Bosch EDC16C39 (premiers) ou EDC17C49 (vers 2010–2015), EDC17C69 ensuite",
+   "motifs": [
+    "\\b1\\.6 ?(16v ?)?(jtdm?|multijet|mjet)\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites",
+    "liste diagnostic Fiat"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ]
+  },
+  {
+   "nom": "Fiat / Alfa / Lancia 1.3 Multijet / JTDm",
+   "ecu": "Magneti Marelli MJD 6JF ou 6F3, puis 8F2/8F3/8DF",
+   "motifs": [
+    "\\b1\\.3 ?(16v ?)?(jtdm?|multijet|mjet)\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "Autotuner, vendeurs de calculateurs"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ]
+  },
+  {
+   "nom": "Fiat / Alfa / Lancia 1.4 T-Jet",
+   "ecu": "Bosch ME7.9.10",
+   "motifs": [
+    "\\b1\\.4 ?t ?-?jet\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste flasheur Fiat/Alfa",
+    "liste Autotuner"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ]
+  },
+  {
+   "nom": "Fiat / Alfa 1.4 MultiAir",
+   "ecu": "Magneti Marelli 8GMF ou 8GMK",
+   "motifs": [
+    "multiair"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste flasheur Fiat/Alfa",
+    "liste Autotuner"
+   ],
+   "rang": 2,
+   "marques": [
+    "fiat",
+    "alfa romeo",
+    "lancia"
+   ]
+  },
+  {
+   "nom": "PSA 1.6 HDi 16V (DV6TED4, 90 et 110 ch)",
+   "ecu": "Bosch EDC16C34",
+   "motifs": [
+    "\\b1\\.6 ?hdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ],
+   "annees": [
+    2004,
+    2010
+   ]
+  },
+  {
+   "nom": "PSA 1.6 HDi 8V (DV6C / DV6D, 92 et 112/115 ch)",
+   "ecu": "Continental SID807 ou Bosch EDC17C10",
+   "motifs": [
+    "\\b1\\.6 ?hdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "listes calculateurs PSA"
+   ],
+   "rang": 2,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ],
+   "annees": [
+    2009,
+    2015
+   ]
+  },
+  {
+   "nom": "PSA 1.4 HDi 8V",
+   "ecu": "Bosch EDC16C34 ou EDC16C0, ou Siemens SID804/806 selon l’année",
+   "motifs": [
+    "\\b1\\.4 ?hdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ]
+  },
+  {
+   "nom": "PSA 2.0 HDi 90 / 110 (DW10TD, DW10ATED)",
+   "ecu": "Bosch EDC15C2 ou Siemens SID801",
+   "motifs": [
+    "\\b2\\.0 ?hdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "vendeurs de calculateurs",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ],
+   "annees": [
+    1999,
+    2006
+   ],
+   "ch": [
+    85,
+    112
+   ]
+  },
+  {
+   "nom": "PSA 2.0 HDi 136 (DW10BTED4, RHR)",
+   "ecu": "Siemens SID803 ou SID803A",
+   "motifs": [
+    "\\b2\\.0 ?hdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "evc.de",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ],
+   "annees": [
+    2003,
+    2010
+   ],
+   "ch": [
+    130,
+    138
+   ],
+   "note": "Delphi DCM3.4 possible sur les 136/140 ch d’après 2008 environ"
+  },
+  {
+   "nom": "PSA 2.0 HDi 140 (RHF) et 136 tardifs",
+   "ecu": "Delphi DCM3.4 le plus souvent",
+   "motifs": [
+    "\\b2\\.0 ?hdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "vendeurs de calculateurs"
+   ],
+   "rang": 2,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ],
+   "annees": [
+    2008,
+    2012
+   ],
+   "ch": [
+    136,
+    143
+   ]
+  },
+  {
+   "nom": "PSA 2.0 HDi 150 / 163 (DW10C)",
+   "ecu": "Delphi DCM3.5",
+   "motifs": [
+    "\\b2\\.0 ?hdi\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "listes calculateurs PSA"
+   ],
+   "rang": 2,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ],
+   "annees": [
+    2009,
+    2015
+   ],
+   "ch": [
+    144,
+    170
+   ]
+  },
+  {
+   "nom": "Peugeot 407 2.0 HDi 136 (RHR)",
+   "ecu": "Siemens SID803 (SID803A ensuite)",
+   "motifs": [
+    "\\b407\\b",
+    "\\b2\\.0 ?hdi\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "evc.de",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 3,
+   "marques": [
+    "peugeot",
+    "citroen"
+   ],
+   "annees": [
+    2004,
+    2008
+   ],
+   "ch": [
+    130,
+    138
+   ],
+   "note": "Un Delphi DCM3.4 existe aussi sur des 407 2.0 HDi plus récentes : la référence du boîtier tranche"
+  },
+  {
+   "nom": "Ford 1.6 TDCi (moteur PSA DV6)",
+   "ecu": "Bosch EDC16C34",
+   "motifs": [
+    "\\b1\\.6 ?tdci\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "ford"
+   ],
+   "annees": [
+    2004,
+    2011
+   ],
+   "note": "SID807 ou EDC17C10 sur les versions 8V d’après 2010 (à vérifier)"
+  },
+  {
+   "nom": "Ford 1.8 TDCi",
+   "ecu": "Siemens SID206",
+   "motifs": [
+    "\\b1\\.8 ?tdci\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "ford"
+   ],
+   "note": "Delphi DCM3.5 ou DCU sur d’autres années : à vérifier"
+  },
+  {
+   "nom": "Ford 2.0 TDCi 136 (moteur PSA)",
+   "ecu": "Siemens SID803 ou SID803A",
+   "motifs": [
+    "\\b2\\.0 ?tdci\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "ford"
+   ],
+   "annees": [
+    2004,
+    2010
+   ]
+  },
+  {
+   "nom": "Ford 1.4 TDCi",
+   "ecu": "Siemens SID804",
+   "motifs": [
+    "\\b1\\.4 ?tdci\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "ford"
+   ]
+  },
+  {
+   "nom": "Volvo S40 / V50 / C30 2.0D 136 (D4204T, moteur PSA)",
+   "ecu": "Siemens SID803A",
+   "motifs": [
+    "\\b(s40|v50|c30|c70)\\b",
+    "\\b2\\.0 ?d?\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "obdtester.com"
+   ],
+   "rang": 2,
+   "marques": [
+    "volvo"
+   ],
+   "annees": [
+    2004,
+    2010
+   ]
+  },
+  {
+   "nom": "Volvo S40 / V50 / C30 1.6D (D4164T, moteur PSA)",
+   "ecu": "Bosch EDC16C34 (SID807 sur les D4162T de 2011–2012)",
+   "motifs": [
+    "\\b(s40|v50|c30)\\b",
+    "\\b1\\.6 ?d?\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "obdtester.com"
+   ],
+   "rang": 2,
+   "marques": [
+    "volvo"
+   ]
+  },
+  {
+   "nom": "Opel 1.9 CDTI (Z19DT, Z19DTH)",
+   "ecu": "Bosch EDC16C9 ou EDC16C39",
+   "motifs": [
+    "\\b1\\.9 ?cdti\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "vendeurs de calculateurs",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "opel"
+   ]
+  },
+  {
+   "nom": "Opel 1.3 CDTI (Z13DT, Z13DTH)",
+   "ecu": "Magneti Marelli MJD 6JO ou 6O3",
+   "motifs": [
+    "\\b1\\.3 ?cdti\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "vendeurs de calculateurs",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "opel"
+   ],
+   "annees": [
+    2003,
+    2010
+   ]
+  },
+  {
+   "nom": "Opel Astra J 1.3 CDTI",
+   "ecu": "Bosch EDC17C59",
+   "motifs": [
+    "\\b1\\.3 ?cdti\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "opel"
+   ],
+   "annees": [
+    2010,
+    2015
+   ]
+  },
+  {
+   "nom": "Opel 2.0 CDTI Insignia / Astra J / Zafira C",
+   "ecu": "Bosch EDC17C19 (premières Insignia) ou EDC17C59",
+   "motifs": [
+    "\\b2\\.0 ?cdti\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "liste Abrites",
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "opel"
+   ],
+   "annees": [
+    2008,
+    2016
+   ]
+  },
+  {
+   "nom": "Opel 1.7 CDTI (moteur Isuzu)",
+   "ecu": "Denso sur la plupart (Z17DTH, A17DT…), Bosch sur certains",
+   "motifs": [
+    "\\b1\\.7 ?cdti\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "opel"
+   ],
+   "note": "Pour une Astra H, regarder l’étiquette : plusieurs montages"
+  },
+  {
+   "nom": "Renault / Dacia 1.5 dCi 65 à 85 ch (premiers)",
+   "ecu": "Delphi DCM1.2 (ou Lucas/Delphi DDCR sur les plus anciens)",
+   "motifs": [
+    "\\b1\\.5 ?dci\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "vendeurs de calculateurs",
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "renault",
+    "dacia",
+    "nissan"
+   ],
+   "annees": [
+    2001,
+    2010
+   ],
+   "ch": [
+    60,
+    90
+   ]
+  },
+  {
+   "nom": "Renault 1.5 dCi 100 / 105 ch (Megane 2, Clio 3…)",
+   "ecu": "Siemens SID301 (SID305 ensuite)",
+   "motifs": [
+    "\\b1\\.5 ?dci\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab",
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "renault",
+    "dacia",
+    "nissan"
+   ],
+   "annees": [
+    2005,
+    2010
+   ],
+   "ch": [
+    95,
+    106
+   ]
+  },
+  {
+   "nom": "Renault Megane 3 / Scenic 3 1.5 dCi",
+   "ecu": "Continental SID305 ou SID307, ou Delphi DCM3.4",
+   "motifs": [
+    "\\b1\\.5 ?dci\\b",
+    "megane (3|iii)|scenic (3|iii)"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites",
+    "vendeurs de calculateurs"
+   ],
+   "rang": 3,
+   "marques": [
+    "renault"
+   ],
+   "annees": [
+    2008,
+    2016
+   ],
+   "note": "Les trois existent selon la puissance et l’année"
+  },
+  {
+   "nom": "Renault / Dacia 1.5 dCi récents",
+   "ecu": "Continental SID307, SID309 ou SID310, Bosch EDC17C42 ou EDC17C84",
+   "motifs": [
+    "\\b1\\.5 ?dci\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "renault",
+    "dacia",
+    "nissan"
+   ],
+   "annees": [
+    2010,
+    2020
+   ]
+  },
+  {
+   "nom": "Renault 1.9 dCi",
+   "ecu": "Bosch EDC15C3 puis EDC16C3",
+   "motifs": [
+    "\\b1\\.9 ?dci\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "fichiers réels de la bibliothèque MapGab"
+   ],
+   "rang": 2,
+   "marques": [
+    "renault",
+    "nissan"
+   ]
+  },
+  {
+   "nom": "Renault 2.0 dCi (M9R)",
+   "ecu": "Bosch EDC16CP33, puis EDC17CP19 ou EDC17CP58",
+   "motifs": [
+    "\\b2\\.0 ?dci\\b"
+   ],
+   "niveau": "probable",
+   "sources": [
+    "liste Abrites",
+    "connaissance métier, à confirmer par le fichier"
+   ],
+   "rang": 2,
+   "marques": [
+    "renault",
+    "nissan"
+   ]
+  },
+  {
+   "nom": "Renault 1.6 dCi (R9M)",
+   "ecu": "Bosch EDC17C42",
+   "motifs": [
+    "\\b1\\.6 ?dci\\b"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste Abrites"
+   ],
+   "rang": 2,
+   "marques": [
+    "renault",
+    "nissan"
+   ]
+  },
+  {
+   "nom": "Toyota Avensis / Auris / Corolla / RAV4 D-4D (2.0 et 2.2)",
+   "ecu": "Denso",
+   "motifs": [
+    "d ?-?4d"
+   ],
+   "niveau": "verifiee",
+   "sources": [
+    "liste BitEdit Denso"
+   ],
+   "rang": 2,
+   "marques": [
+    "toyota"
+   ],
+   "note": "Références Toyota 89661-xxxxx"
+  }
+ ]
+}

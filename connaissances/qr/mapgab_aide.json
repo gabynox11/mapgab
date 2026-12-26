@@ -1,0 +1,78 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "comment faire un log avec mapgab",
+    "enregistrer un log dans mapgab",
+    "faire un log mapgab"
+   ],
+   "r": "Onglet Diagnostic → Connexion : interface branchée, contact mis, choisis le port et le mode, puis Connecter. Onglet « Log » : les paramètres utiles à la carto ouverte sont déjà cochés ; lance, roule, puis « Arrêter et analyser ». L’analyse se fait toute seule. Pleine charge en 3e ou 4e, de 1500 tr/min au rupteur, moteur chaud, sur route fermée.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  },
+  {
+   "q": [
+    "comment exporter vers winols",
+    "exporter les cartes vers winols",
+    "exporter un mappack",
+    "exporter en xdf"
+   ],
+   "r": "Ouvre la carto, puis onglet Cartes : « Map pack WinOLS (.kp) » ou « XDF » pour TunerPro. Le .kp est aussi écrit tout seul dans fichiers\\definitions après l’expertise. Dans WinOLS : ouvre le même .bin, puis importe le .kp.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  },
+  {
+   "q": [
+    "c’est quoi le banc virtuel de mapgab",
+    "à quoi sert le banc virtuel",
+    "banc virtuel mapgab"
+   ],
+   "r": "Le banc virtuel estime puissance et couple avant et après modification, à partir des cartes (quantité, turbo, limiteurs) et des données du profil moteur, puis signale les points à risque : lambda, pression, rampe, embrayage. C’est une estimation : elle sert à comparer deux versions et à repérer une erreur, pas à annoncer des chevaux. Seuls un vrai banc et un log confirment.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  },
+  {
+   "q": [
+    "comment ajouter une carto",
+    "comment ouvrir un fichier dans mapgab",
+    "importer une carto dans mapgab",
+    "ajouter un fichier"
+   ],
+   "r": "Glisse le fichier dans l’onglet Fichier (.bin, .ori, .hex, .s19…), ou clique « Importer… » en haut. Pour enrichir la bibliothèque, dépose les fichiers dans MapGab\\fichiers, ou ajoute un disque ou un dossier dans l’onglet Bibliothèque. L’original n’est jamais modifié : tu travailles sur une copie, et « Enregistrer » crée un nouveau fichier daté.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  },
+  {
+   "q": [
+    "comment annuler une modification",
+    "revenir à l’origine dans mapgab",
+    "annuler les modifications"
+   ],
+   "r": "« Annuler tout », en haut, remet la carto d’origine. Rien n’est écrit sur le disque sans « Enregistrer », et l’original n’est jamais touché.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  },
+  {
+   "q": [
+    "que sais-tu faire",
+    "quelles questions je peux te poser",
+    "à quoi tu sers"
+   ],
+   "r": "Je réponds tout de suite, sans deviner, sur : codes défaut, calculateur d’une voiture, puissance et couple d’origine, calculs (couple ↔ puissance, lambda, conversions), pannes et tests, méthodes de carto, outils, et le contenu de ta bibliothèque. Avec une carto ouverte, je lis les cartes, je fais l’expertise, j’applique un stage et je lance le banc. Quand je ne suis pas sûr, je le dis et j’indique comment vérifier.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  }
+ ]
+}

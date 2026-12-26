@@ -89,13 +89,16 @@
    "q": [
     "broute en 5e à bas régime après reprog",
     "vibrations en 5e à bas régime",
-    "claquement volant moteur après reprog"
+    "claquement volant moteur après reprog",
+    "ça broute en 5e à bas régime",
+    "broute entre 1500 et 2000 tours en 5e"
    ],
-   "r": "Trop de couple trop bas : le bi-masse encaisse ou l'embrayage patine. Limiter le couple sous environ 1800 tr/min et par rapport engagé, et contrôler le bi-masse.",
+   "r": "Voiture reprogrammée : trop de couple trop bas, le bi-masse encaisse ou l’embrayage patine. Limite le couple sous environ 1800 tr/min, lisse la montée, et vérifie le bi-masse.\nVoiture d’origine : bi-masse usé (vibrations, claquement à l’arrêt), injecteur qui débite mal (corrections par cylindre), EGR qui reste ouverte, débitmètre.\nDans les deux cas : ne fais pas forcer le moteur en 5e sous 1800 tr/min, rétrograde.",
    "niveau": "verifiee",
    "sources": [
     "Pratique d'atelier"
-   ]
+   ],
+   "general": true
   },
   {
    "q": [

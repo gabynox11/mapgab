@@ -81,7 +81,7 @@
     "1.6 tdi CAYC",
     "golf 6 1.6 tdi"
    ],
-   "r": "Le 1.6 TDI common rail (EA189, code CAYC en 105 ch, 250 Nm ; CAYB en 90 ch) équipe Golf 6, Polo 5, A3… Selon la version, calculateur Siemens/Continental PCR2.1 ou Bosch EDC17.",
+   "r": "Le 1.6 TDI common rail EA189 (CAYC 105 ch / 250 Nm, CAYB 90 ch, CAYA 75 ch) équipe Golf 6, Polo 5, A3 8P… avec un calculateur Siemens/Continental PCR2.1. Son successeur EA288 (Golf 7) a un Bosch EDC17C64.",
    "niveau": "probable",
    "sources": [
     "référence technique"
@@ -111,7 +111,7 @@
     "2.0 hdi 136 DW10BTED4",
     "2.0 hdi 150 163"
    ],
-   "r": "Le 2.0 HDi PSA (famille DW10) existe en 90/110 ch (anciens), 136/140 ch (DW10BTED4) puis 150 et 163 ch (DW10C). Calculateurs Bosch EDC16C34 ou Siemens SID selon les versions.",
+   "r": "Le 2.0 HDi PSA (famille DW10) existe en 90/110 ch (anciens), 136/140 ch et environ 320 Nm (DW10BTED4), puis 150 et 163 ch (DW10C). Calculateurs : Siemens SID803/SID803A sur les 136 ch (dont la 407), Delphi DCM3.4 sur certains 136/140 d’après 2008, Delphi DCM3.5 sur les 150/163.",
    "niveau": "probable",
    "sources": [
     "référence technique"
@@ -183,7 +183,7 @@
     "boîte M32 couple maxi",
     "limite M32"
    ],
-   "r": "La M32 est une boîte manuelle 6 vitesses Getrag/Opel (Opel, Fiat, Alfa, Lancia). Son nom vient de son couple maxi d'entrée : 320 Nm. Point faible connu : les roulements (sifflement, jeu du levier en 5e et 6e). En reprog, mieux vaut ne pas trop dépasser 320 Nm et lisser le pic de couple.",
+   "r": "La M32 est une boîte manuelle 6 vitesses GM / Fiat (Opel, Fiat, Alfa, Lancia). Son nom vient de son couple maxi d’entrée : 320 Nm. Point faible connu : les roulements (sifflement, levier qui bouge en 5e et 6e). En reprog, mieux vaut ne pas trop dépasser 320 Nm et lisser le pic de couple.",
    "niveau": "verifiee",
    "sources": [
     "documentation Opel et formation Alfa Romeo"
@@ -197,7 +197,7 @@
     "c'est quoi la boîte M20",
     "boîte M20"
    ],
-   "r": "La M20 est la petite sœur de la M32 (6 vitesses Getrag/Opel), montée avec les petits moteurs comme le 1.3 Multijet/CDTI (Corsa, Punto, MiTo). Mêmes faiblesses de roulements.",
+   "r": "La M20 est la petite sœur de la M32 (6 vitesses GM / Fiat), montée avec les petits moteurs comme le 1.3 Multijet/CDTI (Corsa, Punto, MiTo). Mêmes faiblesses de roulements.",
    "niveau": "probable",
    "sources": [
     "référence technique"
@@ -381,9 +381,12 @@
   {
    "q": [
     "richesse pleine charge essence turbo",
-    "lambda pleine charge essence"
+    "lambda pleine charge essence",
+    "rapport afr pleine charge",
+    "afr pleine charge essence",
+    "quel afr en pleine charge"
    ],
-   "r": "En pleine charge, un essence turbo tourne en général plus riche que lambda 1 (environ 0,78 à 0,85) pour refroidir la chambre et protéger le moteur. Les moteurs récents avec protection de composants pilotent cela eux-mêmes.",
+   "r": "En pleine charge, un essence turbo tourne en général plus riche que lambda 1 (environ 0,78 à 0,85, soit un AFR de 11,5 à 12,5 à l'essence) pour refroidir la chambre et protéger le moteur. Les moteurs récents avec protection de composants pilotent cela eux-mêmes.",
    "niveau": "probable",
    "sources": [
     "référence technique"

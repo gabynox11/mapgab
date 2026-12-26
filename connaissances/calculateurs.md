@@ -1,12 +1,12 @@
 # Quel calculateur sur quel moteur (référence ; en cas de doute, lire l'identification du fichier)
 - VW / Audi / Seat / Skoda 1.6 TDI common rail (CAYA, CAYB, CAYC, CAYD, CLHA ; Golf 6, Polo 5, A3 8P, Octavia 2, Ibiza 6J) : Siemens/Continental SID PCR2.1 (jamais un Bosch EDC16C39).
 - VAG 1.2 TDI CR (CFWA ; Polo 5, Fabia) : Siemens/Continental SID PCR2.1.
-- VAG 2.0 TDI CR (CBAB, CBDB, CFFB, CFHC, CJAA ; Golf 6, Passat B6/B7, A3, A4 B8) : Bosch EDC17C46 (premiers moteurs CBAA/CBBB : Siemens PPD1.x).
+- VAG 2.0 TDI common rail EA189 (CBAA, CBAB, CBBB, CBDB, CFFB, CFGB, CFHC, CJAA ; Golf 6, Passat B6/B7, A3 8P, A4 B8) : Bosch EDC17C46 ou EDC17CP14 (les deux existent). EA288 (Golf 7, 1.6 et 2.0) : EDC17C64.
+- VAG 2.0 TDI pompe-injecteur PIÉZO (BKP, BMA, BVE, BWV, BRT, BRD, BVA) : Siemens PPD1.x. PPD = pompe-injecteur : jamais sur un common rail.
 - VAG 1.9 / 2.0 TDI pompe-injecteur (BKC, BXE, BLS, BKD, AZV) : Bosch EDC16U1 / EDC16U34 ; plus anciens (AXR, ASZ, ARL) : Bosch EDC15P+.
 - Fiat / Alfa Romeo / Lancia 1.9 JTD 8v/16v et 1.9 JTDM (Alfa GT, 147, 156, 159 ; Fiat Stilo, Bravo 2 ; Lancia Delta 3) : Bosch EDC16C8 (avant ~2005) puis EDC16C39.
-- Fiat / Alfa / Lancia 2.0 Multijet 165-170 ch (Delta 3, Bravo, Giulietta) : Bosch EDC16C39 puis EDC17C49.
-- Fiat / Alfa / Lancia 1.6 Multijet : Bosch EDC16C39 puis EDC17C49 ; 1.3 Multijet : Marelli MJD 6F3/6JF ou Bosch EDC16C39 selon l'année.
-- PSA / Ford 1.6 HDi / TDCi (DV6) : Bosch EDC16C34 puis Siemens/Continental SID807 ; 2.0 HDi (DW10) : Bosch EDC16C34 / EDC17C10, ou Siemens SID803.
+- Fiat / Alfa / Lancia 1.6 et 2.0 Multijet : Bosch EDC16C39 (premiers) puis EDC17C49, puis EDC17C69 ; 1.3 Multijet : Marelli MJD 6JF / 6F3 puis 8F2 / 8F3 / 8DF.
+- PSA / Ford / Volvo 1.6 HDi / TDCi 16V (DV6TED4) : Bosch EDC16C34 ; versions 8V suivantes : Continental SID807 ou Bosch EDC17C10. 2.0 HDi 136 (DW10BTED4, RHR ; 407, 307, C4, C5, Focus, V50) : Siemens SID803 / SID803A ; certains 136/140 d’après 2008 : Delphi DCM3.4 ; 150/163 (DW10C) : Delphi DCM3.5.
 - Renault / Dacia / Nissan 1.5 dCi (K9K) : Delphi DCM1.2 / DCM3.5, ou Siemens/Continental SID301/SID305/SID307 selon l'année.
-- Essence VAG 1.4 TSI / 2.0 TFSI : Bosch MED17.5 ; Fiat/Alfa 1.4 T-Jet / MultiAir : Bosch ME7.9.10 puis Marelli IAW / Bosch ME17.3.
+- Essence VAG 1.4 TSI / 2.0 TFSI : Bosch MED17.5 ; Fiat/Alfa 1.4 T-Jet / MultiAir : T-Jet Bosch ME7.9.10, MultiAir Marelli 8GMF / 8GMK.
 - Un même modèle de voiture peut avoir plusieurs calculateurs selon le moteur et l'année : sans le fichier ou le numéro du calculateur, dire « probablement » et non « sûr ».

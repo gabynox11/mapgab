@@ -1,0 +1,134 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "quelle huile pour 2.0 hdi fap",
+    "huile 2.0 hdi 136",
+    "quelle huile pour un 2.0 hdi",
+    "huile 407 2.0 hdi"
+   ],
+   "r": "2.0 HDi avec FAP : une 5W-30 « low SAPS » ACEA C2, norme PSA B71 2290. La norme compte plus que la marque : une huile non adaptée encrasse le FAP. Quantité : environ 5 à 5,5 litres avec filtre, à ajuster à la jauge. À confirmer sur le carnet d’entretien.",
+   "niveau": "probable",
+   "sources": [
+    "norme PSA B71 2290",
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "quelle huile pour 1.6 tdi",
+    "huile 1.6 tdi cayc",
+    "huile golf 6 tdi"
+   ],
+   "r": "1.6 TDI common rail avec FAP : 5W-30 à la norme VW 507.00 (elle couvre 504.00). Quantité : environ 4,3 litres avec filtre, à ajuster à la jauge.",
+   "niveau": "probable",
+   "sources": [
+    "norme VW 507.00",
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "quelle huile pour 1.9 jtdm",
+    "huile 1.9 jtd",
+    "huile alfa gt 1.9 jtdm",
+    "quantité d’huile 1.9 jtd"
+   ],
+   "r": "1.9 JTD / JTDm : avec FAP, une 5W-30 ou 5W-40 low SAPS (ACEA C2/C3, norme Fiat 9.55535-S1 ou S2) ; sans FAP, une 5W-40 ACEA B4 ou C3 convient. Quantité : environ 4,5 litres avec filtre, à ajuster à la jauge. À confirmer sur le carnet d’entretien.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "intervalle distribution 1.6 tdi cayc",
+    "quand changer la courroie de distribution 1.6 tdi",
+    "distribution 1.6 tdi"
+   ],
+   "r": "Les sources se contredisent pour le 1.6 TDI common rail : de 120 000 à 210 000 km, et 5 à 11 ans. Le carnet et le numéro de châssis (concession) font foi. Repère prudent sur une voiture reprogrammée ou au passé inconnu : 150 000 km ou 6 à 8 ans, avec galets et pompe à eau. Une courroie qui casse détruit le moteur.",
+   "niveau": "probable",
+   "sources": [
+    "autodoc.co.uk",
+    "ad.fr",
+    "bymycar.fr"
+   ]
+  },
+  {
+   "q": [
+    "quand changer la courroie de distribution 1.9 jtdm",
+    "intervalle distribution 1.9 jtd",
+    "distribution alfa gt 1.9 jtdm",
+    "courroie de distribution 1.9 multijet"
+   ],
+   "r": "1.9 JTD / JTDm : le constructeur annonce de longs intervalles (souvent 120 000 à 140 000 km selon la version), mais l’usage prudent est 90 000 à 100 000 km ou 5 ans, avec galets, tendeur et pompe à eau. Si tu ne connais pas la date du dernier changement, fais-la maintenant : si elle casse, les soupapes touchent les pistons.",
+   "niveau": "probable",
+   "sources": [
+    "idgarages.com",
+    "forum-auto.matmut.fr"
+   ]
+  },
+  {
+   "q": [
+    "quand changer la courroie de distribution 2.0 hdi 136",
+    "intervalle distribution 2.0 hdi",
+    "distribution 407 2.0 hdi",
+    "courroie distribution 2.0 hdi 136"
+   ],
+   "r": "2.0 HDi 136 : les listes donnent 150 000 km ou 10 ans pour les premiers modèles, 240 000 km ou 10 ans pour ceux d’après 2005. Ces limites sont longues : repère prudent, 150 000 km ou 8 à 10 ans, avec galets et pompe à eau. Le carnet du véhicule fait foi. Après un moteur remplacé, prends l’âge de la courroie du moteur, pas celui de la voiture.",
+   "niveau": "probable",
+   "sources": [
+    "largus.fr",
+    "forum-peugeot.com"
+   ]
+  },
+  {
+   "q": [
+    "couple de serrage culasse",
+    "couple de serrage culasse 1.9 jtdm",
+    "serrage culasse",
+    "couple de serrage",
+    "couple de serrage injecteurs",
+    "couple de serrage volant moteur",
+    "couple de serrage roues",
+    "couple de serrage bougies",
+    "couple de serrage vilebrequin",
+    "couple de serrage turbo",
+    "couple de serrage bielles",
+    "couple de serrage embrayage",
+    "à combien serrer les vis"
+   ],
+   "r": "Je ne donne pas de couple de serrage de mémoire : une erreur casse une vis ou une pièce, ou laisse une fuite. Il faut la valeur de la revue technique pour ton code moteur exact et cette pièce précise. Pour une culasse, en plus : vis neuves si elles sont à élongation (serrage au couple puis à l’angle), filetages propres et secs ou huilés selon la notice, ordre en spirale en partant du centre, et par étapes. Dis-moi le code moteur si tu veux que je cherche une source.",
+   "niveau": "verifiee",
+   "sources": [
+    "principe de sécurité MapGab"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "ordre d’allumage 4 cylindres",
+    "ordre d’injection 4 cylindres",
+    "ordre allumage moteur 4 cylindres"
+   ],
+   "r": "Ordre d’allumage (ou d’injection) d’un 4 cylindres en ligne : 1-3-4-2 dans presque tous les cas (VAG, Fiat, PSA, Renault, BMW, Opel, Ford). Le 5 cylindres : 1-2-4-5-3. Le 6 en ligne : 1-5-3-6-2-4. Attention au sens de numérotation : chez PSA et Renault, le cylindre 1 est en général côté volant moteur.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "pression d’huile normale",
+    "quelle pression d’huile moteur",
+    "pression d’huile au ralenti"
+   ],
+   "r": "Repères moteur chaud (80–100 °C) : au moins 0,8 à 1 bar au ralenti, 3 à 5 bar vers 3000–4000 tr/min. À froid, c’est plus haut. La valeur exacte dépend du moteur. Voyant rouge d’huile allumé en roulant : coupe le moteur tout de suite, contrôle le niveau, et mesure avec un vrai manomètre avant de redémarrer longtemps.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  }
+ ]
+}

@@ -6,7 +6,7 @@
     "quels calculateurs chez Fiat Alfa Lancia",
     "calculateur diesel fiat"
    ],
-   "r": "Diesels Fiat/Alfa/Lancia : Bosch EDC16 (EDC16C39 sur les 1.9 et 2.4 JTD) puis EDC17 ; Magneti Marelli MJD sur le 1.3 Multijet (MJD 6F3, 6JF, 8DF, 8F3, puis 9DF) ; Delphi DCM3.5 sur certains 2.0 JTDm. Essence : surtout Magneti Marelli IAW, et Bosch ME/MED sur les turbos récents.",
+   "r": "Diesels Fiat/Alfa/Lancia : Bosch EDC15C5/C7 (JTD 8V anciens), EDC16C8 puis EDC16C39 (1.9 et 2.4 JTD/JTDm, premiers 1.6 et 2.0), EDC17C49 puis EDC17C69 (1.6 et 2.0 Multijet suivants) ; Magneti Marelli MJD sur le 1.3 Multijet (6JF, 6F3, puis 8F2, 8F3, 8DF). Essence : Magneti Marelli IAW, Bosch ME7 ; ME7.9.10 sur le T-Jet, Marelli 8GMF/8GMK sur le MultiAir.",
    "niveau": "verifiee",
    "sources": [
     "listes diagnostic Fiat et Autotuner"
@@ -33,7 +33,7 @@
     "calculateur HDi",
     "calculateur peugeot citroen diesel"
    ],
-   "r": "Diesels PSA : Bosch EDC16C34 (1.6 HDi 90/110) puis EDC17C10 (1.6 HDi 90 récent) ; Siemens/Continental SID807 (1.6 HDi DV6C) et SID803/803A (2.0 HDi DW10C) ; Delphi DCM3.4 (2.0 HDi 136) et DCM3.5 (2.0 HDi 163/165). Le calculateur dépend de l'année et de la version : vérifie toujours l'étiquette ou l'identification.",
+   "r": "Diesels PSA : Bosch EDC16C34 (1.6 HDi 16V 90/110), puis Continental SID807 ou Bosch EDC17C10 (1.6 HDi 8V) ; Siemens SID803 / SID803A (2.0 HDi 136, moteur DW10B, dont la 407) ; Delphi DCM3.4 (certains 2.0 HDi 136/140 d’après 2008) ; Delphi DCM3.5 (2.0 HDi 150/163, DW10C). Le calculateur dépend de l’année : l’étiquette ou l’identification fait foi.",
    "niveau": "verifiee",
    "sources": [
     "listes calculateurs PSA"
@@ -45,7 +45,7 @@
     "calculateur dci",
     "calculateur 1.5 dci"
    ],
-   "r": "Diesels Renault/Dacia/Nissan : le 1.5 dCi a surtout des Delphi (DCM1.2, DCM3.4) et des Siemens/Continental SID (301, 305, 310) selon les années ; le 2.0 dCi des Bosch EDC16/EDC17. Essence TCe : Continental EMS3150 et Bosch.",
+   "r": "Renault / Dacia / Nissan : 1.5 dCi en Delphi DCM1.2 ou DCM3.4, Siemens/Continental SID301, 305, 307, 310, ou Bosch EDC17C42 / C84 selon l’année ; 1.6 dCi en Bosch EDC17C42 ; 1.9 dCi en EDC15C3 puis EDC16C3 ; 2.0 dCi en EDC16CP33 puis EDC17CP19/CP58. Essence TCe : Continental EMS31xx et autres.",
    "niveau": "probable",
    "sources": [
     "listes calculateurs Renault"
@@ -67,7 +67,7 @@
     "quels calculateurs chez BMW",
     "calculateur bmw diesel essence"
    ],
-   "r": "BMW diesel : Bosch EDC16 puis EDC17 (N47, N57), puis MD1. BMW essence : Siemens MS4x (anciens 6 cylindres), Bosch MEV9/MEVD17 puis MG1.",
+   "r": "BMW diesel : Bosch EDC15 (M47, M57 anciens), EDC16C31/C35/CP35 (M47, M57), EDC17CP02, C06, C41, C50, CP09, CP45 (N47, N57), puis MD1. Essence : Siemens MS41 à MS45 (6 cylindres atmosphériques), MSD80/81 (335i N54), Bosch MEVD17.2 (N55, N20), puis MG1.",
    "niveau": "probable",
    "sources": [
     "référence technique"
@@ -78,7 +78,7 @@
     "quels calculateurs chez Opel",
     "calculateur cdti"
    ],
-   "r": "Opel : Bosch EDC16C9 sur les 1.9 CDTI (base Fiat), EDC17 sur les 2.0 CDTI ; Marelli MJD sur le 1.3 CDTI ; Denso sur certains 1.7 CDTI (moteur Isuzu).",
+   "r": "Opel diesel : Bosch EDC16C9 ou EDC16C39 (1.9 CDTI, base Fiat), EDC17C19 puis EDC17C59 (2.0 CDTI) ; Marelli MJD 6JO / 6O3 (1.3 CDTI), Bosch EDC17C59 sur l’Astra J 1.3 ; Denso sur la plupart des 1.7 CDTI (moteur Isuzu).",
    "niveau": "probable",
    "sources": [
     "référence technique"
@@ -89,7 +89,7 @@
     "quels calculateurs chez Ford",
     "calculateur tdci"
    ],
-   "r": "Ford : Siemens/Continental SID (1.6 TDCi, moteur PSA), Delphi DCM (1.8 TDCi), Bosch EDC16/EDC17 (2.0 TDCi) ; essence EcoBoost : Bosch MED17 puis MG1.",
+   "r": "Ford diesel : Bosch EDC16C34 (1.6 TDCi, moteur PSA), Siemens SID206 ou Delphi (1.8 TDCi), Siemens SID803/803A (2.0 TDCi 136, moteur PSA), SID804 (1.4 TDCi) ; versions récentes en Bosch EDC17, Continental ou Delphi. Essence EcoBoost : Bosch MED17 puis MG1.",
    "niveau": "probable",
    "sources": [
     "référence technique"
@@ -100,7 +100,7 @@
     "c'est quoi un calculateur Delphi DCM",
     "Delphi DCM3.4 DCM3.5"
    ],
-   "r": "Les Delphi DCM sont des calculateurs diesel common rail : DCM3.4 (1.5 dCi, 2.0 HDi 136), DCM3.5 (2.0 HDi 163/165, 2.0 JTDm), DCM6/7 plus récents. Ils se lisent en OBD avec des outils récents.",
+   "r": "Les Delphi DCM sont des calculateurs diesel common rail : DCM1.2 et DCM3.4 (1.5 dCi), DCM3.4 (certains 2.0 HDi 136/140), DCM3.5 (2.0 HDi 150/163), DCM3.7 (Opel Antara 2.2), DCM6/7 plus récents. Leur lecture dépend beaucoup de l’outil.",
    "niveau": "verifiee",
    "sources": [
     "Autotuner"

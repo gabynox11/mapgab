@@ -1,0 +1,907 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "j’ai de la limaille dans le filtre à gazole",
+    "limaille dans le gazole",
+    "limaille dans le filtre à gazole",
+    "pompe hp qui fait de la limaille"
+   ],
+   "r": "Arrête de rouler. De la limaille dans le filtre veut dire que la pompe haute pression se détruit et a envoyé du métal partout. Changer la pompe seule ne suffit pas : il faut nettoyer ou remplacer rampe, tuyaux, injecteurs, régulateur ou doseur, vider et rincer le réservoir et les conduites. Confirme en ouvrant le doseur (MPROP/IMV) : particules brillantes = circuit contaminé. Avant de payer, fais comparer avec un kit complet reconditionné.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment purger le circuit de gazole",
+    "réamorcer le circuit de gazole",
+    "purger le gazole après changement de filtre",
+    "réamorçage gazole diesel"
+   ],
+   "r": "Common rail : 1. remplis le filtre neuf de gazole propre ; 2. pompe électrique : contact mis 10 secondes puis coupé, 5 à 10 fois ; poire manuelle : pompe jusqu’à ce qu’elle durcisse ; 3. démarre par essais de 10 secondes au plus, avec une minute de repos. N’ouvre jamais un tuyau haute pression pour purger : le jet traverse la peau. Si ça ne part pas : la valise peut commander la pompe, et contrôle les raccords (prise d’air).",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve le filtre à gazole",
+    "emplacement filtre à gazole",
+    "où est le filtre à gazole"
+   ],
+   "r": "Le filtre à gazole est le plus souvent dans le compartiment moteur (boîtier rond ou carré avec deux durites et parfois une prise), sinon sous la voiture près du réservoir. Suis les conduites de gazole depuis la pompe haute pression. Change-le moteur froid et réamorce le circuit ensuite.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "le turbo fait un bruit de sirène",
+    "bruit de sirène turbo",
+    "turbo qui hurle",
+    "bruit de sirène de police au turbo"
+   ],
+   "r": "Un bruit de sirène qui monte avec le régime turbo = roues du turbo déséquilibrées ou axe usé. Arrête les pleines charges. Moteur froid et arrêté : durite d’admission déposée, contrôle le jeu de l’axe, les ailettes (ébréchées, qui touchent) et l’huile. Jeu axial sensible ou ailettes touchées : turbo à refaire vite, sinon les morceaux partent dans l’échangeur ou le moteur.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "combien de temps pour changer une distribution",
+    "temps pour faire une distribution",
+    "durée remplacement courroie de distribution"
+   ],
+   "r": "Compte en général 3 à 6 heures pour un habitué, selon la place et le moteur, davantage la première fois. Il faut les piges de calage du moteur et le kit complet (courroie, galets, tendeur, pompe à eau). Tourne le moteur deux tours à la main et recontrôle le calage avant de démarrer. Je n’ai pas le barème constructeur par modèle.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "peut-on mettre du sp95 e10",
+    "sp95 e10 compatible",
+    "mettre du e10 dans mon moteur"
+   ],
+   "r": "E10 (10 % d’éthanol) : la plupart des essences d’après 2000 l’acceptent, mais pas toutes ; certains premiers moteurs à injection directe sont exclus. Regarde l’étiquette de la trappe à carburant ou la liste du constructeur. Si ton moteur est reprogrammé sur du 98, l’indice 95 peut le faire cliqueter : garde du 98.",
+   "niveau": "probable",
+   "sources": [
+    "à vérifier sur la liste du constructeur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "c’est quoi la carte FMTC_trq2qBas",
+    "fmtc_trq2qbas",
+    "c’est quoi FMTC"
+   ],
+   "r": "FMTC_trq2qBas… : chez Bosch, la conversion de base couple → quantité injectée (Nm vers mg/coup) selon le régime. Si le couple demandé dépasse la fin de son axe, la quantité n’augmente plus : c’est une cause classique de stage sans effet.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quels dangers sur le circuit haute pression",
+    "danger circuit common rail",
+    "est-ce dangereux d’ouvrir la rampe"
+   ],
+   "r": "Oui : la rampe dépasse 1000 bar et un jet, même fin comme un cheveu, traverse la peau et injecte du gazole : urgence chirurgicale même si la plaie paraît minuscule. Ne desserre rien moteur tournant, attends plusieurs minutes après l’arrêt, lunettes et gants, ne cherche jamais une fuite avec la main (utilise un carton).",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "le moteur s’emballe tout seul",
+    "emballement moteur diesel",
+    "moteur diesel qui s’emballe",
+    "mon diesel accélère tout seul"
+   ],
+   "r": "DANGER : un diesel qui s’emballe brûle son huile (turbo ou reniflard) et peut exploser. Couper le contact ne suffit souvent pas.\n1. Boîte manuelle : 5e ou 6e engagée, frein à fond, frein à main, et lâche l’embrayage d’un coup pour caler.\n2. Boîte auto : bouche l’entrée d’air avec une planche ou un objet plein, jamais avec la main.\n3. Sinon, éloigne-toi et éloigne tout le monde ; ne te penche pas au-dessus du moteur.\nNe redémarre pas : contrôle turbo, huile dans l’échangeur, reniflard et niveau d’huile (trop haut = gazole dedans).",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "fumée blanche au démarrage le matin",
+    "fumée blanche au démarrage à froid",
+    "fume blanc à froid"
+   ],
+   "r": "Fumée blanche à froid qui disparaît en une ou deux minutes : gazole mal brûlé. Contrôle bougies et boîtier de préchauffage, puis injecteurs (retours, corrections) et compression. Simple vapeur par temps froid : normal. Si elle continue à chaud, sent le sucré et que le liquide baisse : joint de culasse ou échangeur EGR qui fuit, ne roule pas comme ça.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "pourquoi ma consommation a augmenté",
+    "consommation de gazole en hausse",
+    "ma voiture consomme trop"
+   ],
+   "r": "Dans l’ordre : pression des pneus et freins qui collent ; thermostat bloqué ouvert (moteur qui n’atteint pas 85–90 °C) ; filtre à air ; régénérations FAP trop fréquentes ; débitmètre ou EGR ; injecteurs ; fuite de gazole. Après une reprog : une consommation affichée plus basse peut être fausse, le calculateur compte la quantité demandée, pas celle injectée. Mesure au plein.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "mon volant tremble",
+    "le volant tremble à 110",
+    "vibrations dans le volant à vitesse stabilisée"
+   ],
+   "r": "Vibrations dans le volant vers 100–130 km/h : équilibrage ou jante voilée des roues avant dans la plupart des cas. Au freinage seulement : disques voilés. À l’accélération seulement : cardan. À toutes vitesses : pneu déformé, rotule ou roulement. Commence par l’équilibrage et l’état des pneus ; une hernie ou un jeu de direction = ne roule pas.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment tester une pompe à vide",
+    "vérifier une pompe à vide"
+   ],
+   "r": "Branche un vacuomètre directement à la sortie de la pompe, moteur au ralenti : environ −0,8 à −0,95 bar en quelques secondes (moins en altitude). Trop faible ou lent : pompe usée ou joint. Bon à la pompe mais faible au turbo : durite percée, réservoir ou clapet. Attention, la pompe sert aussi au servofrein : une pédale de frein dure est une urgence.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "à quoi sert le capteur de pression différentielle du fap",
+    "à quoi sert le capteur différentiel de fap",
+    "capteur différentiel fap"
+   ],
+   "r": "Il mesure la pression avant et après le FAP. Plus l’écart est grand, plus le filtre est chargé : le calculateur s’en sert pour lancer la régénération. Moteur arrêté, contact mis, il doit lire environ 0 mbar. S’il est faux ou si ses durites sont bouchées, fendues ou inversées, les régénérations se déclenchent trop ou pas du tout.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "qu’est-ce que je risque avec un stage 1",
+    "risques d’un stage 1",
+    "dangers d’une reprog",
+    "risque reprog"
+   ],
+   "r": "Bien fait et sur un moteur sain : usure un peu plus rapide de l’embrayage, du bi-masse et du turbo. Mal fait : patinage, turbo en survitesse, EGT et fumée, FAP qui se colmate, casse moteur. Côté papiers, en France : véhicule non conforme sur route, garantie perdue, assurance qui peut refuser. Pour réduire le risque : moteur contrôlé avant, couple lissé sous 2000 tr/min, log après, origine gardée.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quel kilométrage pour changer les bougies de préchauffage",
+    "quand changer les bougies de préchauffage"
+   ],
+   "r": "Il n’y a en général pas d’intervalle fixe : on les change quand elles sont mortes ou que le démarrage à froid devient difficile, souvent après 100 000 à 150 000 km. Change-les toutes ensemble, moteur tiède, avec un dégrippant : elles cassent facilement dans la culasse.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "tension de charge alternateur",
+    "tension alternateur normale"
+   ],
+   "r": "Moteur tournant : 13,8 à 14,7 V aux bornes de la batterie, phares allumés compris. Sous 13,3 V en permanence : alternateur, courroie, câble ou masse. Au-dessus de 15 V : régulateur en panne, danger pour les calculateurs. Les alternateurs pilotés récents varient davantage, de 12,5 à 15 V par moments : c’est normal.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "est-ce que je peux rouler avec un p0420",
+    "rouler avec p0420"
+   ],
+   "r": "P0420 = efficacité du catalyseur sous le seuil. Tu peux en général rouler prudemment un moment si le voyant est fixe et que la voiture marche normalement, mais elle sera refusée au contrôle technique. Voyant clignotant, perte de puissance, odeur d’œuf ou chaleur anormale : arrête, le catalyseur peut se boucher ou surchauffer. Avant de le changer : fuite d’échappement, sondes lambda, ratés d’allumage.",
+   "niveau": "verifiee",
+   "sources": [
+    "norme SAE J2012 (codes OBD)"
+   ],
+   "cles": [
+    "p0420"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "c’est quoi le pilotage de la géométrie variable",
+    "comment est pilotée la géométrie variable",
+    "pilotage du turbo c’est quoi"
+   ],
+   "r": "C’est l’ordre envoyé à l’actionneur du turbo, en % (rapport cyclique) ou en position. Le calculateur part d’une carte de base (régime × quantité), puis un régulateur corrige selon l’écart entre pression réelle et consigne. En log : pilotage en butée et pression trop basse = turbo ou circuit au bout. Selon la marque, 100 % peut vouloir dire fermé ou ouvert : regarde le sens au ralenti.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "mon moteur ne prend plus ses tours au-dessus de 3000",
+    "ne prend plus ses tours",
+    "le moteur plafonne à 3000 tours",
+    "ma voiture est bloquée à 3000 tours"
+   ],
+   "r": "Moteur bloqué vers 3000 tr/min = mode dégradé dans la plupart des cas. 1. Codes défaut. 2. Coupe le contact 5 minutes et redémarre : si la puissance revient, c’est une protection (souvent turbo ou rampe). 3. Log en charge : turbo et rampe, réel et consigne. 4. Sans code : filtre à gazole, FAP bouché, débitmètre, durite de turbo ouverte.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment régler un turbo hybride",
+    "comment calibrer un turbo hybride",
+    "c’est quoi un turbo hybride"
+   ],
+   "r": "Turbo hybride : carter d’origine avec roues plus grosses. Il se cartographie comme un turbo plus gros : 1. pilotage de base de la géométrie à refaire, car il réagit autrement ; 2. consigne qui monte plus tard et plus doucement ; 3. débitmètre et capteur de pression : vérifier qu’ils ne saturent pas ; 4. limiteurs et SVBL cohérents ; 5. quantité selon l’air mesuré ; 6. montée par paliers avec log. Demande au fabricant la carte de compresseur et la pression maxi.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment lire une carto med9",
+    "lire un med9",
+    "lecture med9"
+   ],
+   "r": "MED9 (essence Bosch, processeur Freescale MPC5xx) : lecture par OBD possible sur certaines versions selon l’outil, sinon calculateur ouvert en BDM. Octets : gros d’abord. Vérifie la taille du fichier et lis deux fois. Les cartes utiles sont celles de la logique ME7/MED : KFPED, KFMIRL, KFMIOP, LDRXN, KFZW, LAMFA.",
+   "niveau": "probable",
+   "sources": [
+    "Autotuner"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "points faibles du n47",
+    "défauts connus du n47",
+    "problèmes n47",
+    "fiabilité n47",
+    "quels sont les points faibles du n47"
+   ],
+   "r": "N47 (BMW 2.0d, 2007–2015) : chaîne de distribution côté boîte, le point majeur (frottement à l’arrière du moteur, surtout avant 2011) ; volets d’admission et EGR encrassés ; turbo ; amortisseur de vilebrequin ; injecteurs piézo sur les 177 et 204 ch. Avant une reprog : écoute la chaîne à froid et vérifie qu’elle a été faite. Un bruit de chaîne = pas de reprog.",
+   "niveau": "probable",
+   "sources": [
+    "retours d’expérience connus sur ce moteur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "points faibles 1.9 jtdm",
+    "défauts connus du 1.9 jtdm",
+    "problèmes 1.9 jtd",
+    "fiabilité 1.9 jtdm 150",
+    "points faibles alfa gt 1.9 jtdm"
+   ],
+   "r": "1.9 JTDm 16V : volets d’admission (swirl) qui prennent du jeu et fuient, EGR encrassée, collecteur d’échappement qui se voile ou fuit, électrovanne de turbo et durites de dépression, débitmètre, bi-masse et embrayage, boîte M32 (roulements), distribution à faire tôt. Avant une reprog : fuites d’air et de collecteur, dépression, débitmètre, embrayage.",
+   "niveau": "probable",
+   "sources": [
+    "retours d’expérience connus sur ce moteur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "point faible 2.0 hdi 136",
+    "défauts connus du 2.0 hdi",
+    "problèmes 2.0 hdi 136",
+    "fiabilité 2.0 hdi 136",
+    "points faibles dw10bted4"
+   ],
+   "r": "2.0 HDi 136 (DW10BTED4) : bi-masse et embrayage, FAP (additif et colmatage), EGR, turbo et ses durites de dépression, injecteurs piézo Siemens (chers, peu réparables), électronique de rampe (doseur, régulateur), cible du capteur de vilebrequin fragile lors d’une distribution. Bloc solide par ailleurs.",
+   "niveau": "probable",
+   "sources": [
+    "retours d’expérience connus sur ce moteur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "points faibles 1.6 hdi",
+    "défauts connus du 1.6 hdi",
+    "problèmes 1.6 hdi 110",
+    "fiabilité 1.6 hdi"
+   ],
+   "r": "1.6 HDi 16V (DV6TED4, 90/110 ch) : le turbo qui casse par manque d’huile, à cause de joints d’injecteurs qui fuient (calamine dans l’huile, crépine et tuyau d’arrivée bouchés). Avant de changer un turbo : joints d’injecteurs, carter et crépine nettoyés, tuyau d’arrivée neuf, huile et filtre. Aussi : FAP, EGR, bi-masse. Vidanges rapprochées, 10 000 à 15 000 km.",
+   "niveau": "probable",
+   "sources": [
+    "retours d’expérience connus sur ce moteur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "points faibles 1.6 tdi cayc",
+    "problèmes 1.6 tdi 105",
+    "fiabilité 1.6 tdi"
+   ],
+   "r": "1.6 TDI EA189 (CAYC) : injecteurs piézo Continental (coûteux), EGR et son refroidisseur, FAP, volet d’admission, capteur de pression différentielle, bi-masse. Le turbo est petit : il s’essouffle vite en haut régime, donc pas de grosse consigne après 3500 tr/min.",
+   "niveau": "probable",
+   "sources": [
+    "retours d’expérience connus sur ce moteur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "points faibles 2.0 tdi",
+    "problèmes 2.0 tdi common rail",
+    "fiabilité 2.0 tdi 140"
+   ],
+   "r": "2.0 TDI pompe-injecteur (BKD, BMM…) : culasses fissurées sur les premiers BKD, entraînement de pompe à huile (hexagone) sur certains longitudinaux et BMN/BMM, bi-masse, injecteurs-pompes. 2.0 TDI common rail (CBAB, CFFB…) : volets d’admission (P2015), EGR et refroidisseur, FAP, pompe haute pression CP4 sur certaines versions, bi-masse.",
+   "niveau": "probable",
+   "sources": [
+    "retours d’expérience connus sur ce moteur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "points faibles 1.5 dci",
+    "problèmes 1.5 dci",
+    "fiabilité 1.5 dci"
+   ],
+   "r": "1.5 dCi (K9K) : coussinets de bielle sur les premières générations (à changer préventivement vers 100 000 à 150 000 km), pompe Delphi qui fait de la limaille, injecteurs Delphi, turbo si les vidanges sont espacées, EGR. Vidange tous les 10 000 à 15 000 km. En reprog : couple doux à bas régime à cause des coussinets.",
+   "niveau": "probable",
+   "sources": [
+    "retours d’expérience connus sur ce moteur"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quelle différence entre edc16c8 et edc16c39",
+    "différence edc16c8 edc16c39",
+    "edc16c8 ou edc16c39"
+   ],
+   "r": "Même famille, même logique en couple, mêmes octets (gros d’abord). EDC16C8 : premiers 1.9/2.4 JTD 16V/20V (vers 2002–2006), fichier de 1 Mo, zone de calibration vers 0x40000. EDC16C39 : JTDm suivants, fichier de 2 Mo, zone vers 0x1C0000, plus de cartes (normes plus sévères). Un fichier ne passe jamais de l’un à l’autre.",
+   "niveau": "verifiee",
+   "sources": [
+    "fiches MapGab vérifiées sur fichiers réels"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "est-ce que je peux mettre la carto d’une 150 dans une 120",
+    "mettre la carto d’une version plus puissante",
+    "mettre une carto d’une autre voiture",
+    "copier la carto d’une autre voiture"
+   ],
+   "r": "Non, pas en copiant le fichier : il faut le même calculateur (HW), le même logiciel (SW) et le même matériel. Une 120 et une 150 diffèrent souvent par le turbo, les injecteurs, la culasse ou les capteurs : la carto de l’une donne à l’autre de mauvaises quantités et pressions, voire un moteur qui ne démarre plus. La carto de la 150 peut servir de repère, mais on modifie le fichier d’origine de TA voiture.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "combien de km peut faire un turbo",
+    "durée de vie d’un turbo"
+   ],
+   "r": "Bien entretenu, un turbo dure souvent autant que le moteur : 200 000 km et plus. Ce qui l’abrège : vidanges espacées, arrêt brutal après un gros effort, fuites d’air, FAP bouché, consigne trop haute. Jeu radial léger normal ; jeu axial sensible, ailettes qui touchent ou huile qui passe : à refaire.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quel log faire pour vérifier la pression de rampe",
+    "vérifier la pression de rampe en log",
+    "log pression rail",
+    "vérifier la pression rail"
+   ],
+   "r": "Log pleine charge en 3e ou 4e, de 1500 tr/min au rupteur : régime, rampe consigne, rampe réelle, quantité injectée, et le pilotage du doseur si possible. Bon : quelques dizaines de bar d’écart au plus, en régime stable. Réel qui passe sous la consigne en haut : filtre, gavage, pompe ou consigne trop haute. Réel qui oscille : régulateur ou doseur. Fais aussi un relevé au ralenti chaud (souvent 250 à 350 bar).",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quelle pression de rampe maxi sur edc16",
+    "pression rail maxi edc16",
+    "pression de rampe maxi edc16c39"
+   ],
+   "r": "Il n’y a pas une limite EDC16 unique : elle vient de la pompe, des injecteurs, du capteur et du limiteur de pression. Repère : les common rail Bosch de cette génération travaillent d’origine vers 1350 à 1600 bar, et les préparateurs montent d’environ 3 à 4 % (10 % d’entre eux dépassent +5,7 %). Regarde la valeur maxi de la carte d’origine de ton fichier : c’est elle ton point de départ.",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur 951 paires EDC16"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quel lambda au ralenti diesel",
+    "lambda au ralenti diesel"
+   ],
+   "r": "Au ralenti, un diesel tourne très pauvre : lambda bien au-dessus de 2, souvent 3 à 6 EGR fermée, moins quand l’EGR s’ouvre (elle remplace une partie de l’air). Ce chiffre ne sert pas à juger une carto : c’est le lambda en pleine charge qui compte (1,2 à 1,3 au minimum).",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "combien coûte un turbo",
+    "prix d’un turbo",
+    "prix turbo échange standard"
+   ],
+   "r": "Je n’ai pas de prix à jour, et ils changent beaucoup selon la référence et neuf, échange standard ou reconditionné. Donne la référence gravée sur le turbo (pas seulement le modèle) à deux ou trois vendeurs. Compte aussi les joints, le tuyau d’arrivée d’huile, l’huile et le filtre : sans eux, la garantie saute souvent.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment changer un embrayage",
+    "étapes pour changer un embrayage",
+    "comment démonter un turbo",
+    "comment changer un turbo",
+    "comment changer l’embrayage d’une voiture"
+   ],
+   "r": "C’est une opération lourde : suis la revue technique de ton modèle, je n’ai pas la procédure pas à pas ni les couples de serrage. Les points qui comptent : batterie débranchée, voiture sur chandelles (jamais sur le cric seul), moteur froid. Embrayage : changer aussi la butée, contrôler le bi-masse et le joint de vilebrequin, centrer le disque. Turbo : pièces d’huile neuves, circuit nettoyé, turbo rempli d’huile avant le premier démarrage, puis ralenti quelques minutes.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve le débitmètre",
+    "emplacement du débitmètre",
+    "où est le débitmètre"
+   ],
+   "r": "Le débitmètre est sur le tuyau d’admission, juste après la boîte du filtre à air et avant le turbo : un petit boîtier avec une prise de 4 à 6 fils, tenu par deux vis. Suis le gros tuyau qui sort du filtre à air.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve le capteur de pression de turbo",
+    "où est le capteur map",
+    "emplacement capteur de pression de suralimentation",
+    "où se trouve le capteur de pression d’admission"
+   ],
+   "r": "Le capteur de pression de suralimentation (MAP) est après l’échangeur : sur le collecteur d’admission, ou sur le tuyau entre l’échangeur et le moteur. Petit boîtier à 3 ou 4 fils, vissé, ou relié par une durite fine sur les plus anciens.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où est le capteur de vilebrequin",
+    "où se trouve le capteur de vilebrequin",
+    "emplacement capteur pmh",
+    "où est le capteur pmh",
+    "où se trouve le capteur de régime"
+   ],
+   "r": "Le capteur de vilebrequin (PMH) est à un bout du vilebrequin : côté boîte, face au volant moteur, ou côté distribution, derrière la poulie. Suis le faisceau : petit capteur vissé, 2 ou 3 fils. Sur beaucoup de diesels PSA, dont le 2.0 HDi, il est côté distribution, au ras du pignon et de sa cible magnétique : à confirmer sur la revue technique de ton moteur.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve le capteur d’arbre à cames",
+    "où est le capteur aac",
+    "emplacement capteur arbre à cames"
+   ],
+   "r": "Le capteur d’arbre à cames est en haut du moteur, face à la poulie ou au bout de l’arbre à cames, souvent près du carter de distribution. En général 3 fils (effet Hall).",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve la vanne egr",
+    "où est la vanne egr",
+    "emplacement vanne egr"
+   ],
+   "r": "La vanne EGR est entre le collecteur d’échappement et l’admission, souvent collée à un échangeur alimenté en liquide de refroidissement. Repère le tuyau métallique qui vient de l’échappement : il y mène.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve l’électrovanne de turbo",
+    "où est l’électrovanne de turbo",
+    "où est la N75",
+    "emplacement électrovanne turbo"
+   ],
+   "r": "Suis la durite fine qui part de la capsule du turbo : elle arrive à l’électrovanne. Souvent sur le tablier, l’aile ou une platine près du moteur, avec trois durites (vide, sortie turbo, filtre) et une prise à 2 fils. Si l’actionneur du turbo est électrique, il n’y en a pas.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve le capteur de pression de rampe",
+    "où est le capteur de pression rail",
+    "emplacement capteur pression rail"
+   ],
+   "r": "Le capteur de pression est vissé au bout ou sur le côté de la rampe commune, avec une prise à 3 fils. Danger : la rampe dépasse 1000 bar ; ne desserre rien moteur tournant, et attends plusieurs minutes après l’arrêt.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve le calculateur moteur",
+    "où est le calculateur moteur",
+    "emplacement calculateur moteur"
+   ],
+   "r": "Le calculateur moteur est le plus souvent dans le compartiment moteur (près de la batterie, du tablier ou dans un bac étanche), parfois sous le pare-brise ou côté passager. C’est un boîtier métallique avec un ou deux gros connecteurs de 50 à 150 broches. Débranche la batterie avant de le déconnecter.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "où se trouve le fap",
+    "où est le filtre à particules",
+    "où se trouve le capteur de pression différentielle"
+   ],
+   "r": "Le FAP est sur la ligne d’échappement, juste derrière le turbo ou sous la voiture. Son capteur de pression différentielle est un peu plus loin, relié par deux durites (avant et après le filtre) : ces durites se bouchent ou fondent souvent, contrôle-les en premier.",
+   "niveau": "probable",
+   "sources": [
+    "général, à confirmer par la revue technique du modèle"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "p0299 après stage 1 que faire",
+    "p0299 après reprog",
+    "défaut p0299 après stage 1"
+   ],
+   "r": "P0299 après un stage 1 : le turbo n’atteint pas la nouvelle consigne.\n1. Remets l’origine : si le défaut reste, c’est mécanique (fuite, dépression, électrovanne, actionneur, turbo).\n2. S’il disparaît, fais un log pleine charge en 3e : consigne, réel, pilotage du turbo, débit d’air.\n3. Pilotage en butée et réel sous la consigne : le turbo est au bout, baisse la consigne dans cette zone (souvent le haut régime).\n4. Pilotage pas en butée : le pilotage de base est à revoir.\n5. Manque seulement sous 1800 tr/min : la consigne monte trop tôt, adoucis-la.\nNe masque jamais le défaut en élargissant la tolérance.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "cles": [
+    "p0299"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "p0234 après stage 1 que faire",
+    "p0234 après reprog",
+    "défaut p0234 après stage 1"
+   ],
+   "r": "P0234 après un stage 1 : la pression dépasse la consigne ou le seuil.\n1. Log : regarde où ça dépasse (prise de charge, passage de rapport, haut régime).\n2. Pic court à la prise de charge : ouvre un peu le pilotage de base dans cette zone, ou adoucis la montée de la consigne.\n3. Dépassement durable : géométrie variable qui colle ou actionneur, à réparer avant de toucher à la carto.\n4. Vérifie que le SVBL ou le maximum turbo est au-dessus de la nouvelle consigne, de 150 à 200 mbar.\nNe supprime pas la surveillance.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "cles": [
+    "p0234"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "p0087 après stage 1 que faire",
+    "p0087 après reprog",
+    "pression rail trop basse après reprog"
+   ],
+   "r": "P0087 après un stage 1 : la rampe ne suit pas la demande de gazole.\n1. Filtre à gazole neuf, pas de prise d’air, gavage correct.\n2. Log : rampe réelle et consigne, régime, quantité.\n3. Ça décroche seulement en haut : la pompe est au bout, baisse la consigne de rampe ou la quantité dans cette zone.\n4. Ça décroche partout : retours d’injecteurs, doseur, régulateur ou pompe.\nMonter la consigne n’arrange jamais ce défaut.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "cles": [
+    "p0087"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "ma consigne turbo est-elle trop haute",
+    "consigne turbo trop haute",
+    "est-ce que ma consigne turbo est trop haute",
+    "quelle consigne turbo maxi pour mon moteur",
+    "2600 mbar c’est trop"
+   ],
+   "r": "Un chiffre seul ne suffit pas à le dire. Compare :\n1. À l’origine de TON fichier : les préparateurs montent en général de 5 à 8 % sur EDC16 ; au-delà de +10 %, tu dépasses 90 % d’entre eux.\n2. À la valeur absolue : 2600 mbar absolus = environ 1,6 bar au manomètre.\n3. Au log : si le réel suit sans pilotage en butée, sans air brûlant ni EGT excessive, le turbo tient ; s’il s’effondre en haut régime, c’est trop.\n4. À l’altitude : à 1000 m, le turbo doit forcer davantage pour la même pression.\nLe SVBL doit rester 150 à 200 mbar au-dessus.",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur 951 paires EDC16",
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quel turbo monter sur mon moteur",
+    "quel turbo plus gros choisir",
+    "quel turbo pour un stage 3",
+    "changer de turbo lequel choisir"
+   ],
+   "r": "Choisis d’après l’air, pas d’après le nom : 1. fixe la puissance visée ; 2. calcule le débit d’air nécessaire et le rapport de pression ; 3. place ces points sur la carte de compresseur : ils doivent tomber dans les îlots de bon rendement ; 4. vérifie bride, sortie, actionneur et arrivée d’huile. Je n’ai pas de liste fiable de turbos compatibles par moteur, donc je ne t’en cite pas. Un turbo plus gros demande injecteurs, embrayage et une carto complète (stage 3).",
+   "niveau": "verifiee",
+   "sources": [
+    "garrettmotion.com (Turbo Tech 103)"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quel embrayage renforcé choisir",
+    "quel embrayage renforcé",
+    "embrayage renforcé lequel"
+   ],
+   "r": "1. Pars du couple visé et prends un kit donné pour au moins 15 à 20 % de plus. 2. Disque organique renforcé : confort proche de l’origine, bon pour un stage 1 ou 2. Disque céramique ou métal fritté : tient plus, mais broute et brusque la boîte. 3. Bi-masse usé : change-le en même temps ; le volant rigide tient mieux mais fait plus de bruit et transmet les vibrations. 4. Vérifie que la boîte supporte ce couple, sinon c’est elle qui cassera. 5. Rodage : environ 500 à 1000 km sans pleine charge. Je n’ai pas de référence vérifiée par modèle : demande au fabricant avec ton code moteur et ta boîte.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "turbo qui siffle à froid",
+    "sifflement à froid",
+    "sifflement au démarrage à froid"
+   ],
+   "r": "Sifflement seulement à froid : 1. fuite d’air qui se referme quand ça chauffe (durite, collier, joint de collecteur d’admission) ; 2. fuite au collecteur ou joint d’échappement, qui se referme en dilatant (plutôt un « tchik-tchik » ou un souffle) ; 3. courroie ou galet d’accessoire (change si tu mets de l’eau dessus) ; 4. huile froide sur un turbo un peu usé. Test : écoute au tuyau, eau savonneuse sur les durites en légère accélération, main loin des pièces mobiles. Un hurlement métallique ou de la fumée bleue : arrête et contrôle le jeu du turbo.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "combien de temps dure une lecture de calculateur",
+    "durée lecture calculateur",
+    "la lecture obd est longue"
+   ],
+   "r": "De 2 à 40 minutes selon le calculateur, la méthode et l’outil : une K-line ancienne (EDC15, EDC16 Fiat) est lente, le CAN est plus rapide. L’écriture prend souvent autant ou un peu moins. Ne coupe jamais, même si la barre semble bloquée quelques minutes, et garde le chargeur branché.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "peut-on reprogrammer un moteur à fort kilométrage",
+    "reprogrammer un moteur à 200 000 km",
+    "reprog fort kilométrage"
+   ],
+   "r": "Oui, si le moteur est sain : l’état compte plus que le compteur. À contrôler avant : codes défaut, turbo (jeu, huile), retours et corrections d’injecteurs, embrayage et bi-masse, distribution à jour, pas de surconsommation d’huile, log d’origine qui suit ses consignes. Reste sur un stage 1 doux et un couple lissé. Un moteur déjà fatigué cassera plus vite.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "une reprog est-elle légale",
+    "reprog et assurance",
+    "reprogrammation légale en france",
+    "reprog contrôle technique"
+   ],
+   "r": "En France, changer la puissance d’un véhicule de route le rend non conforme à son homologation : il faudrait une réception à titre isolé (DREAL) et une carte grise à jour. Sans déclaration, l’assurance peut réduire ou refuser sa garantie après un accident. Sur circuit ou route fermée, avec une voiture non utilisée sur route ouverte, la question ne se pose pas de la même façon. Je ne suis pas juriste : vérifie auprès de ton assureur et de la DREAL.",
+   "niveau": "probable",
+   "sources": [
+    "code de la route (réception des véhicules), à vérifier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "combien coûte une reprog",
+    "prix d’une reprog",
+    "tarif stage 1"
+   ],
+   "r": "Je n’ai pas de tarif à jour. Ce qui fait le prix : fichier sur mesure avec log et banc, ou fichier tout prêt ; calculateur protégé (bench ou boot) ; garantie et retour à l’origine. Un prix très bas veut souvent dire fichier générique sans contrôle.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "c’est quoi hw et sw",
+    "c’est quoi le numéro sw",
+    "différence entre hw et sw calculateur"
+   ],
+   "r": "HW = référence du matériel (le boîtier), par exemple Bosch 0281xxxxxx. SW = version du logiciel et de la calibration, par exemple 1037xxxxxx. Deux voitures identiques peuvent avoir le même HW et un SW différent : une carto ne se transfère que si le SW est le même.",
+   "niveau": "verifiee",
+   "sources": [
+    "numérotation Bosch"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "différence maf et map",
+    "différence entre débitmètre et capteur de pression",
+    "maf ou map"
+   ],
+   "r": "Le MAF (débitmètre) mesure la masse d’air qui entre, avant le turbo. Le MAP mesure la pression dans l’admission, après le turbo et l’échangeur. Sur un diesel, le MAF sert à l’EGR et au limiteur de fumée ; le MAP sert à piloter le turbo.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "c’est quoi une pompe cp3",
+    "c’est quoi la cp1",
+    "différence cp1 cp3 cp4",
+    "limite pompe hp cp3"
+   ],
+   "r": "CP1, CP3 et CP4 sont des pompes haute pression Bosch. CP1 : premiers common rail, environ 1350 à 1600 bar. CP3 : plus gros débit, régulée à l’aspiration, réputée solide, environ 1600 à 1800 bar selon version. CP4 : plus récente, jusqu’à 1800–2000 bar et plus, sensible au gazole pollué ; si elle casse, la limaille détruit tout le circuit. Il n’y a pas un débit maxi unique par famille : la limite se voit au log, quand la rampe réelle passe sous la consigne doseur ouvert.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "coder un injecteur neuf",
+    "codage injecteur ima",
+    "c’est quoi le code ima"
+   ],
+   "r": "Oui sur la plupart des common rail : chaque injecteur porte un code (IMA/ISA chez Bosch, C2I/C3I chez Delphi) qui corrige ses petites différences de débit. Après un remplacement ou un changement de place, entre le code dans le calculateur à la valise. Sinon : ralenti instable, claquement, fumée, parfois mode dégradé.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment nettoyer une vanne egr",
+    "nettoyer la vanne egr"
+   ],
+   "r": "1. Moteur froid, batterie débranchée. 2. Dépose la vanne (et son joint, à remplacer). 3. Nettoie la calamine avec un produit adapté et une brosse douce, sans noyer la partie électrique ni forcer le clapet. 4. Nettoie aussi le conduit et l’entrée du collecteur, sans rien faire tomber dans le moteur. 5. Remonte avec un joint neuf, efface les défauts et fais l’apprentissage des butées à la valise si le modèle le demande. Aère : les nettoyants sont irritants et inflammables.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment faire une régénération du fap",
+    "régénération forcée fap",
+    "lancer une régénération"
+   ],
+   "r": "D’abord sur route : 15 à 20 minutes, moteur chaud, 2000 à 2500 tr/min. À la valise, régénération forcée seulement si : pas de défaut moteur actif, niveau d’huile correct, assez de carburant, charge en suie sous la limite constructeur. Voiture dehors, loin de tout ce qui brûle (l’échappement dépasse 600 °C), sans la quitter. Si elle échoue ou revient trop vite, cherche la cause : injecteur, EGR, durites du capteur, thermostat.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment rouler après un stage 1",
+    "précautions après un stage 1",
+    "entretien après reprog"
+   ],
+   "r": "Moteur chaud avant de charger, pas de pleine charge sous 2000 tr/min en 5e ou 6e, une minute au ralenti après un gros effort. Vidange tous les 10 000 à 15 000 km avec l’huile à la bonne norme, filtres propres. Log de contrôle après 500 km, puis une fois par an. Un nouveau bruit, une odeur d’embrayage ou un voyant : reviens à l’origine et cherche.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "c’est quoi le limiteur de vitesse dans la carto",
+    "supprimer la limite de vitesse",
+    "vmax calculateur",
+    "limiteur vmax"
+   ],
+   "r": "La Vmax est une valeur (ou une petite courbe) de vitesse maxi dans le calculateur ; chez Bosch, un nom comme VSSCD_vMax…. Beaucoup de voitures n’en ont pas d’active : elles sont limitées par leur puissance. Avant d’y toucher : indice de vitesse des pneus, freins et usage sur circuit uniquement.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment nettoyer un débitmètre",
+    "nettoyer le débitmètre"
+   ],
+   "r": "Contact coupé, débranche et dépose le débitmètre. Pulvérise un nettoyant spécial débitmètre ou contacts électroniques, à distance, sans toucher l’élément (il casse au moindre contact) ni souffler à l’air comprimé. Laisse sécher complètement, remonte, efface les défauts. Si le débit reste trop bas en charge, remplace-le.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "pourquoi mon turbo casse",
+    "causes casse turbo",
+    "turbo cassé pourquoi"
+   ],
+   "r": "Un turbo meurt surtout de l’huile : manque (tuyau d’arrivée bouché, crépine colmatée), huile sale ou trop ancienne, retour d’huile bouché ; puis d’un corps étranger (boulon, calamine), d’une survitesse (fuite d’air, consigne trop haute, altitude) ou de chaleur (arrêt brutal après un gros effort). Avant d’en monter un neuf : change tuyau d’arrivée, huile et filtre, nettoie retour et reniflard, vide l’huile de l’échangeur. Sinon le neuf casse aussi.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  }
+ ]
+}

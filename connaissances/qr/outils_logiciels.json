@@ -1,0 +1,116 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "comment lire avec mpps",
+    "lire un calculateur avec mpps",
+    "mpps comment faire une lecture",
+    "utiliser mpps"
+   ],
+   "r": "1. Chargeur de maintien branché, consommateurs coupés, veille du PC désactivée.\n2. Contact mis, moteur arrêté. Dans MPPS, choisis la marque puis le calculateur exact (lis l’identification d’abord).\n3. Lance la lecture, ne touche à rien : elle peut durer de quelques minutes à plus d’une demi-heure.\n4. Enregistre, puis lis une deuxième fois : les deux fichiers doivent être identiques.\n5. Glisse le fichier dans MapGab pour vérifier famille, logiciel et zones vides.\n« Locked » ou lecture refusée : calculateur protégé par OBD ; ne force pas une écriture.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "mpps erreur checksum",
+    "erreur checksum à l’écriture",
+    "checksum error mpps"
+   ],
+   "r": "N’écris pas tant que le checksum n’est pas corrigé. 1. Vérifie la taille du fichier : exactement celle de la lecture. 2. Corrige avec ton outil habituel (LSuite, WinOLS ou ECM) en choisissant la bonne famille. 3. Relance la vérification : zéro erreur. 4. Si l’outil ne reconnaît pas le calculateur, la famille choisie est mauvaise ou le fichier est partiel. Si MPPS propose de corriger lui-même, garde une copie et compare avant/après : seules quelques adresses doivent avoir changé.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "lsuite checksum comment faire",
+    "corriger un checksum avec lsuite",
+    "comment corriger un checksum",
+    "corriger le checksum"
+   ],
+   "r": "1. Garde l’origine à part. 2. Ouvre le fichier modifié dans l’outil (LSuite, WinOLS ou ECM Titanium) et choisis la famille exacte du calculateur. 3. Fais d’abord l’essai sur l’origine : elle doit sortir « OK » sans correction ; sinon l’outil ne gère pas ce logiciel. 4. Corrige le fichier modifié et enregistre-le sous un autre nom (par exemple avec « chk_ok »). 5. Revérifie, puis compare avec la version d’avant : seules quelques adresses doivent changer.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "quel outil pour lire un sid803",
+    "lire un sid803",
+    "comment lire un sid803"
+   ],
+   "r": "SID803 / SID803A (2.0 HDi) : beaucoup d’outils OBD y écrivent la cartographie, mais la lecture par OBD est souvent virtuelle (fichier téléchargé, pas celui de ta voiture). La lecture complète se fait calculateur ouvert, en BDM (processeur Freescale MPC5xx). Pour remplacer un calculateur, il faut cloner aussi la mémoire interne et l’EEPROM (antidémarrage).",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment lire un edc17 en obd",
+    "lire un edc17",
+    "lire edc17 en obd"
+   ],
+   "r": "EDC17 par OBD : possible sur beaucoup de versions avec un outil récent, mais souvent en lecture virtuelle (l’outil télécharge l’origine au lieu de lire la voiture). S’il y a une protection (TPROT), l’écriture par OBD est refusée : il faut le bench ou le boot, calculateur déposé, avec un outil compatible. MPPS n’en gère qu’une partie. Avant tout : chargeur branché et identification notée.",
+   "niveau": "verifiee",
+   "sources": [
+    "Autotuner",
+    "Abrites"
+   ]
+  },
+  {
+   "q": [
+    "kess ou mpps",
+    "différence kess mpps",
+    "quel outil de lecture choisir",
+    "kess mpps lequel choisir"
+   ],
+   "r": "MPPS : peu cher, OBD, surtout les calculateurs d’avant 2010 environ (EDC15, EDC16, certains EDC17), peu de mises à jour. KESS (Alientech) : couverture bien plus large, mises à jour et assistance, bench et boot avec les versions récentes, mais cher et sous abonnement. Les clones KESS/MPPS sont la première cause d’écriture ratée. Pour des EDC16 en OBD, MPPS suffit ; pour des EDC17, MD1 ou des clients réguliers, un outil officiel récent.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "c’est quoi tunerpro",
+    "à quoi sert tunerpro"
+   ],
+   "r": "TunerPro est un éditeur de cartographie gratuit. Il ouvre un fichier .bin avec une définition .xdf qui dit où sont les cartes. MapGab peut lui exporter un .xdf : onglet Cartes, bouton « XDF ». TunerPro ne corrige pas les checksums sans module adapté.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment utiliser multiecuscan",
+    "multiecuscan comment ça marche",
+    "faire un log avec multiecuscan"
+   ],
+   "r": "1. Branche l’interface, contact mis. 2. Choisis marque, modèle, puis calculateur moteur, ou lance la détection. 3. Lis l’identification et les défauts avant d’effacer. 4. Onglet Paramètres : coche peu de lignes (régime, turbo consigne et mesuré, rampe, débit d’air) pour une lecture rapide. 5. Graphe : enregistre, puis exporte en CSV. 6. Mets le CSV dans MapGab (dossier logs_MultiECUScan) : il l’utilise pour l’analyse. Certaines Alfa et Fiat demandent un câble adaptateur pour l’ABS ou l’airbag, pas pour le moteur.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment ouvrir un kp dans winols",
+    "importer un mappack dans winols",
+    "ouvrir un map pack winols",
+    "importer un kp"
+   ],
+   "r": "1. Ouvre d’abord ton fichier .bin dans WinOLS (nouveau projet). 2. Importe le .kp par le menu Projet, « Importer des cartes / map pack » (Import map pack en anglais). 3. WinOLS propose un décalage : garde 0 si le logiciel est le même. 4. Vérifie deux ou trois cartes connues : axes croissants et valeurs plausibles. Si tout est décalé, la version du logiciel est différente. La version de démonstration limite certaines fonctions.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  }
+ ]
+}

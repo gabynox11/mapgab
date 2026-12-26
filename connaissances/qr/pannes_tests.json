@@ -1,0 +1,203 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "comment tester une vanne egr",
+    "tester vanne egr",
+    "vérifier la vanne egr"
+   ],
+   "r": "1. Lis les défauts (P0400 à P0404) et compare à la valise : position EGR demandée et mesurée, débit d’air demandé et mesuré.\n2. Commande la vanne avec le test d’actionneur : la position doit suivre sans accrocher et revenir à zéro.\n3. Au ralenti chaud, quand l’EGR s’ouvre, le débit d’air mesuré doit baisser ; s’il ne bouge pas, vanne bloquée ou conduit bouché.\n4. Démonte et contrôle : calamine, clapet qui ne ferme plus, axe grippé. Vanne à dépression : la membrane doit tenir le vide.\n5. Contrôle alimentation, masse et prise. Après remplacement, fais l’apprentissage des butées si la valise le propose.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment tester un injecteur par le retour de fuite",
+    "test retour injecteur",
+    "test de retour des injecteurs",
+    "retour de fuite injecteur trop important",
+    "comment tester un injecteur retour de fuite"
+   ],
+   "r": "But : comparer ce que chaque injecteur renvoie au réservoir.\n1. Moteur chaud, débranche les retours et mets un flacon gradué identique sur chaque injecteur (bouche le retour côté réservoir).\n2. Laisse tourner au ralenti un temps fixe (par exemple 2 à 3 minutes), puis compare les niveaux.\n3. Celui qui renvoie nettement plus que les autres (deux à trois fois) est usé. Si le moteur ne démarre pas, fais le test au démarreur : un injecteur qui remplit son flacon empêche la pression de monter.\nLa limite exacte est celle du constructeur. Sécurité : jamais de main ni de visage près d’une fuite haute pression, et n’ouvre jamais un tuyau de rampe moteur tournant. Injecteurs piézo : ne débranche jamais leur prise moteur tournant, et leur retour est faible et sous pression : suis la méthode constructeur.",
+   "niveau": "verifiee",
+   "sources": [
+    "picoauto.com",
+    "goldfarbinc.com"
+   ]
+  },
+  {
+   "q": [
+    "comment tester un actionneur de turbo",
+    "tester la géométrie variable",
+    "tester wastegate turbo",
+    "comment tester l’actionneur de turbo"
+   ],
+   "r": "Actionneur à dépression : moteur arrêté, branche une pompe à vide à main sur la capsule. La tige doit bouger progressivement, sans accrocher, tenir le vide, et revenir seule en butée. Si elle ne bouge pas : capsule percée ou ailettes grippées ; débranche la tige et bouge le levier à la main pour savoir lequel des deux.\nActionneur électrique : test d’actionneur à la valise et comparaison position demandée / mesurée ; contrôle alimentation, masse et prise.\nEnsuite, log en charge : pression réelle, consigne et pilotage.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment tester une électrovanne de turbo",
+    "tester la N75",
+    "test électrovanne turbo dépression",
+    "électrovanne de turbo défaillante"
+   ],
+   "r": "1. Vide d’alimentation : au ralenti, la pompe à vide doit donner environ −0,8 à −0,9 bar à l’entrée de l’électrovanne. Sinon : pompe, réservoir ou durite percée.\n2. Sortie vers le turbo : la dépression doit varier quand on accélère, ou quand la valise commande l’électrovanne.\n3. Électrique : prise débranchée, mesure la bobine (souvent 10 à 20 Ω, valeur exacte selon la pièce), puis le 12 V d’alimentation contact mis.\n4. Essai croisé : branche la capsule directement sur le vide. Si le turbo répond, l’électrovanne ou sa commande est en cause.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "débitmètre hs symptômes",
+    "symptômes débitmètre défaillant",
+    "comment savoir si le débitmètre est mort",
+    "comment tester un débitmètre"
+   ],
+   "r": "Symptômes : manque de puissance, à-coups, consommation en hausse, fumée ou au contraire moteur bridé, codes P0100 à P0104.\nTest : 1. filtre à air et durites en bon état ; 2. à la valise, débit mesuré comparé au débit demandé au ralenti chaud, EGR fermée ; 3. pleine charge en 3e : le débit doit monter franchement avec le régime ; 4. débranche-le : si le moteur marche mieux, il est suspect (le calculateur prend une valeur de remplacement et allume un défaut). Un débitmètre fatigué lit trop bas en charge : le limiteur de fumée coupe alors le gazole.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "turbo ne souffle plus",
+    "mon turbo ne souffle plus",
+    "plus de turbo",
+    "plus de pression de turbo"
+   ],
+   "r": "Dans l’ordre, du plus simple au plus cher :\n1. Codes défaut (P0299, P0045, P2563…).\n2. Durites, colliers et échangeur : une fuite s’entend (souffle) et laisse une trace d’huile.\n3. Dépression : pompe à vide, durites fines, électrovanne de turbo.\n4. Actionneur et géométrie variable : la tige doit bouger librement.\n5. Capteur de pression : contact mis moteur arrêté, il doit lire la pression atmosphérique (environ 1000 mbar).\n6. FAP ou catalyseur bouché.\n7. Le turbo lui-même : jeu de l’axe, ailettes touchées, huile. Moteur arrêté et froid.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "voyant préchauffage clignote",
+    "voyant de préchauffage qui clignote",
+    "ressort qui clignote au tableau de bord"
+   ],
+   "r": "Un voyant de préchauffage (ressort) qui clignote en roulant ne parle en général pas des bougies : sur beaucoup de diesels, surtout VAG, il signale un défaut de gestion moteur, souvent avec perte de puissance. Lis les codes défaut. Causes courantes : turbo, EGR, capteur, contacteur de frein. S’il reste allumé fixe trop longtemps à froid, là c’est le circuit de préchauffage.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "voyant fap allumé que faire",
+    "voyant filtre à particules",
+    "fap colmaté que faire"
+   ],
+   "r": "1. Voyant fixe, moteur normal : roule 15 à 20 minutes sur route, moteur chaud, vers 2000–2500 tr/min, sans couper le contact, pour laisser finir la régénération. Contrôle d’abord le niveau d’huile : s’il a monté (gazole dedans), vidange avant.\n2. Voyant clignotant ou mode dégradé : n’insiste pas. Lis les codes, la pression différentielle et la masse de suie.\n3. Régénération forcée à la valise seulement si la cause est réparée et si la suie est sous la limite constructeur : c’est très chaud, fais-la dehors.\n4. Cherche la cause : injecteur qui fuit, EGR, durites du capteur de pression, thermostat bloqué ouvert, trajets courts. Un FAP plein de cendres se nettoie ou se remplace.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "ma voiture cale au ralenti",
+    "moteur qui cale au ralenti",
+    "le moteur cale à l’arrêt"
+   ],
+   "r": "Diesel : 1. codes défaut ; 2. EGR qui reste ouverte (cale surtout à chaud ou à la décélération) ; 3. pression de rampe au ralenti (filtre, prise d’air dans le gazole, régulateur) ; 4. corrections par injecteur ; 5. capteur de régime qui décroche à chaud.\nEssence : prise d’air, papillon encrassé (nettoyage puis apprentissage), bobine ou bougie, sonde lambda, pompe à essence.\nDonne-moi le moteur, à chaud ou à froid, et les codes : j’irai plus loin.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "bruit de claquement moteur diesel à froid",
+    "moteur diesel claque à froid",
+    "claquement diesel à froid"
+   ],
+   "r": "Un diesel claque un peu plus à froid, c’est normal : la combustion démarre brutalement. À surveiller si c’est nouveau ou fort : préchauffage défaillant, injecteur qui fuit ou mal codé, trop d’avance après une reprog, poussoirs hydrauliques (cliquetis en haut du moteur), bi-masse (claquement à l’arrêt ou au ralenti, qui change débrayé). Un cognement sourd qui suit le régime et augmente en charge peut venir d’un coussinet de bielle : arrête le moteur.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "pédale d’embrayage molle",
+    "pédale d’embrayage qui reste au plancher",
+    "embrayage mou"
+   ],
+   "r": "Pédale molle ou qui reste en bas = commande hydraulique dans presque tous les cas : manque de liquide, air dans le circuit, émetteur (à la pédale) ou récepteur/butée qui fuit. Contrôle le niveau (souvent commun avec le frein), cherche une fuite au pédalier et sous la boîte, puis purge. Ce n’est pas un signe d’usure du disque : un disque usé patine. Attention, si le liquide est commun, le frein est aussi concerné : ne roule pas avant d’avoir trouvé la fuite.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "température moteur monte trop",
+    "moteur qui chauffe",
+    "surchauffe moteur"
+   ],
+   "r": "Arrête-toi et coupe le moteur ; n’ouvre jamais le vase d’expansion à chaud (jet brûlant). À froid : 1. niveau et fuites ; 2. ventilateur (se déclenche-t-il ?) ; 3. thermostat (durite du bas froide alors que le moteur est très chaud = bloqué fermé) ; 4. pompe à eau ; 5. radiateur bouché ; 6. joint de culasse : durites dures à froid, niveau qui baisse, bulles, fumée blanche sucrée. Rouler en surchauffe détruit la culasse.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi mon turbo coupe à 4000",
+    "le moteur coupe à 4000 tours",
+    "la puissance coupe en haut régime"
+   ],
+   "r": "Une coupure nette vers un régime précis vient en général d’une protection : pression turbo au-dessus du seuil (P0234), pression de rampe qui décroche (P0087), ou limiteur dans la carto. Sans coupure nette mais avec une puissance qui s’écroule : turbo au bout de son débit, FAP ou échappement bouché, filtre à gazole. Le log qui tranche, pleine charge en 3e jusqu’au rupteur : turbo réel et consigne, rampe réelle et consigne, quantité injectée, débit d’air, puis lecture des codes juste après.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "elm327 ne se connecte pas",
+    "interface obd ne se connecte pas",
+    "vlinker ne se connecte pas",
+    "mapgab ne se connecte pas à la voiture"
+   ],
+   "r": "1. Contact mis (pas seulement la clé). 2. Bluetooth : appaire l’interface dans Windows, puis choisis son port COM dans l’onglet Diagnostic (bouton ↻ pour actualiser). 3. Ferme Multiecuscan, AlfaOBD ou tout logiciel qui tient déjà le port. 4. Essaie le mode « OBD standard », puis « Fiat / Alfa / Lancia » pour une Alfa ou Fiat des années 2000. 5. Débranche et rebranche l’interface 10 secondes. 6. Les clones ELM327 bon marché gèrent mal la K-line : c’est la cause classique d’échec sur les voitures d’avant 2008.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment tester une batterie",
+    "comment tester l’alternateur",
+    "la batterie se vide"
+   ],
+   "r": "Batterie au repos depuis 2 h : 12,6 V et plus = chargée ; 12,2 V = à moitié ; sous 12 V = vide. Au démarreur : elle ne doit pas passer sous 9,5–10 V. Moteur tournant : 13,8 à 14,7 V, sinon alternateur, courroie ou câblage (les alternateurs pilotés peuvent descendre par moments). Décharge à l’arrêt : après 30 à 60 minutes de mise en veille, la consommation doit être de l’ordre de 20 à 50 mA ; au-dessus, retire les fusibles un par un pour trouver le circuit.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment tester une bougie de préchauffage",
+    "tester les bougies de préchauffage"
+   ],
+   "r": "Moteur froid, prise débranchée : mesure la résistance entre la borne de la bougie et la masse. Une bonne bougie fait en général de 0,5 à 2 Ω ; infini = coupée. Contrôle ensuite que le 12 V arrive bien contact mis à froid (sinon relais ou boîtier). N’alimente pas en 12 V direct une bougie basse tension (4 à 7 V, moteurs récents) : elle grille. Au démontage, moteur tiède et dégrippant : elles cassent facilement dans la culasse.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  }
+ ]
+}

@@ -345,13 +345,17 @@
   {
    "q": [
     "pourquoi ça fume noir",
-    "fumée noire diesel"
+    "fumée noire diesel",
+    "fumée noire à l'accélération",
+    "fume noir en accélérant",
+    "fume noir à fond"
    ],
    "r": "La fumée noire vient d'un excès de gazole par rapport à l'air : limiteur de fumée trop haut, turbo qui ne suit pas (fuite, N75), débitmètre fatigué, EGR qui reste ouverte, ou injecteurs abîmés.",
    "niveau": "verifiee",
    "sources": [
     "référence technique"
-   ]
+   ],
+   "general": true
   },
   {
    "q": [
@@ -362,7 +366,8 @@
    "niveau": "verifiee",
    "sources": [
     "référence technique"
-   ]
+   ],
+   "general": true
   },
   {
    "q": [
@@ -373,7 +378,8 @@
    "niveau": "verifiee",
    "sources": [
     "référence technique"
-   ]
+   ],
+   "general": true
   }
  ]
 }

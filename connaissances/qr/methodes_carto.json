@@ -1,0 +1,229 @@
+{
+ "entrees": [
+  {
+   "q": [
+    "comment faire un stage 1 sur edc16",
+    "comment faire un stage 1 edc16c39",
+    "étapes stage 1 edc16",
+    "méthode stage 1 edc16",
+    "comment faire un stage 1 diesel",
+    "méthode stage 1 diesel"
+   ],
+   "r": "Méthode, dans l’ordre (EDC16, logique en couple) :\n1. Lecture d’origine sauvegardée deux fois, puis log d’origine sain (turbo, rampe, débit d’air).\n2. Fixe le but selon le matériel : boîte, embrayage, turbo.\n3. Limiteur de couple : relève-le jusqu’au couple visé.\n4. Demande conducteur : seulement le haut de la pédale.\n5. Couple → quantité : étends la fin de l’axe si le nouveau couple la dépasse.\n6. Limiteur de fumée : à peine, lambda au moins 1,2 à 1,3.\n7. Turbo : consigne +5 à 8 %, son limiteur et le SVBL au-dessus ; redescendre en haut régime.\n8. Rampe +3 à 4 % ; durée d’injection : vérifier que ses axes couvrent la nouvelle quantité.\n9. Banc virtuel, checksum, écriture sous chargeur, log de contrôle, corrections.\nDans MapGab : onglet Stage, puis Banc virtuel. Les pourcentages sont les médianes mesurées sur 951 paires EDC16.",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur 951 paires EDC16"
+   ]
+  },
+  {
+   "q": [
+    "comment faire un stage 2 sur edc16",
+    "comment faire un stage 2 edc16c39",
+    "étapes stage 2 diesel",
+    "méthode stage 2 diesel",
+    "comment faire un stage 2 diesel"
+   ],
+   "r": "Un stage 2 part d’un stage 1 validé par log, avec des pièces : échangeur plus gros, ligne plus libre, embrayage si besoin.\n1. Monte les pièces, puis refais un log avec la carto du stage 1 : tu mesures ce qu’elles apportent (air plus froid, turbo qui force moins).\n2. Consigne turbo : dans la zone de couple d’abord, avec limiteur et SVBL cohérents, sans sortir de la carte de compresseur.\n3. Quantité : seulement ce que l’air mesuré permet, lambda au moins 1,2.\n4. Couple, conversion et durée d’injection : axes assez longs.\n5. Pilotage de la géométrie variable : à revoir, car l’échappement plus libre change la réponse.\n6. Paliers : un cran, un log, on garde ou on revient.\nLe FAP, l’EGR et l’AdBlue restent actifs : MapGab ne propose pas leur suppression.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment faire un stage 1 sur med17",
+    "stage 1 med17",
+    "quelles cartes modifier sur med17",
+    "comment faire un stage 1 essence turbo",
+    "cartes principales med17"
+   ],
+   "r": "Essence turbo Bosch (MED17, logique en couple et en charge) :\n1. Demande de couple (pédale) et limiteurs de couple, y compris celui de la boîte.\n2. Conversion couple → charge et son inverse charge → couple : les garder cohérentes, sinon le papillon se referme.\n3. Charge maxi autorisée, puis pression maxi du turbo.\n4. Avance : ne pas en ajouter d’office ; on suit les corrections de cliquetis par cylindre.\n5. Richesse pleine charge et protection des composants : on ne les désactive pas.\n6. Pression de carburant : vérifier que la pompe haute pression suit.\nLog : charge demandée et réelle, pression réelle et consigne, corrections de cliquetis, lambda, température d’air, pression de carburant. Les axes sont souvent partagés : il faut un A2L, un DAMOS ou un mappack.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com"
+   ]
+  },
+  {
+   "q": [
+    "cartes me7.5 stage 1",
+    "quelles cartes modifier sur me7",
+    "comment faire un stage 1 sur me7",
+    "stage 1 1.8t me7"
+   ],
+   "r": "ME7 turbo (1.8T…) : LDRXN (charge maxi) est le plafond principal ; KFMIRL (couple → charge) et KFMIOP (charge → couple) à garder inverses l’une de l’autre ; KFLDHBN (rapport de pression maxi) ; KFLDRL / KFLDIMX (pilotage de la wastegate) ; KFZW / KFZW2 (avance) selon les corrections de cliquetis ; LAMFA (richesse pleine charge). KFMIZUFIL et KFMIZUOF (couple autorisé, surveillance) doivent rester cohérentes avec KFMIOP : on ne les met pas au maximum pour masquer une incohérence. On logue charge demandée et réelle, cliquetis, lambda, débit d’air et durée d’injection.",
+   "niveau": "probable",
+   "sources": [
+    "ME7Tuner (documentation)"
+   ]
+  },
+  {
+   "q": [
+    "stage 1 sur dcm3.5 quelles cartes",
+    "cartes principales dcm3.5",
+    "quelles cartes modifier sur un delphi dcm"
+   ],
+   "r": "Sur un Delphi DCM, la logique est la même qu’un Bosch récent : demande conducteur, limiteurs de couple (moteur et boîte), couple → quantité, limiteur de fumée, consigne turbo et son maximum, pression de rampe, durée d’injection. Les noms et le rangement sont différents, et plusieurs cartes ont leurs axes ailleurs : sans définition de ce logiciel précis (mappack, driver, A2L), on ne modifie rien. Système très sensible à la pression de rampe : on la monte très peu.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "cartes principales simos 18",
+    "quelles cartes modifier sur simos",
+    "stage 1 simos 18"
+   ],
+   "r": "Sur un Simos (2.0 TSI EA888), on retrouve : demande de couple et limiteurs de couple, conversion couple ↔ charge (air), charge maxi, consigne et limite de pression turbo (rapport de pression), avance de base et corrections, richesse et protection des composants, limites de pression de carburant. Il faut une définition (A2L ou mappack) du logiciel exact. Écriture protégée : outil compatible nécessaire.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment étendre un axe dans winols",
+    "étendre un axe de carte",
+    "changer un axe dans winols",
+    "allonger un axe"
+   ],
+   "r": "On n’ajoute pas de colonnes : la taille de la carte est fixée par le programme. On change les valeurs des points de l’axe.\n1. Affiche l’axe de la carte et note le dernier point (par exemple 60 mg).\n2. Remplace le dernier (ou les deux derniers) par la nouvelle valeur (70 mg), en gardant des valeurs strictement croissantes.\n3. Recalcule les cases de ces colonnes pour que chaque valeur corresponde au nouveau point (on prolonge la pente).\n4. Vérifie que cet axe n’est pas partagé par d’autres cartes : sinon, il faut les recalculer aussi.\n5. Fais pareil sur les copies de la carte.\nContrôle : à un point d’axe non modifié, la valeur doit être identique à l’origine.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment calculer la durée d’injection avec de plus gros injecteurs",
+    "changer d’injecteurs carto",
+    "plus gros injecteurs quelle carte modifier",
+    "carto avec injecteurs plus gros"
+   ],
+   "r": "De plus gros injecteurs se règlent dans la carte de durée (InjVCD_ti… chez Bosch), pas dans les quantités.\nPoint de départ : nouvelle durée = ancienne durée × (débit d’origine ÷ nouveau débit), à la même pression. Exemple : +20 % de débit → durée ÷ 1,2, soit −17 %. Mais les toutes petites quantités (ralenti, pré-injections) ne suivent pas cette règle : l’idéal est la courbe de débit de l’injecteur mesurée au banc.\nEnsuite : ralenti stable, corrections par injecteur proches de zéro, pas de claquement, puis charge partielle, puis pleine charge. La quantité affichée redevient juste, donc le limiteur de fumée aussi.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "lambda mini en stage 2 diesel",
+    "lambda mini diesel pleine charge",
+    "quel lambda mini sur un diesel",
+    "lambda minimum diesel"
+   ],
+   "r": "Repères pleine charge : 1,3 et plus = propre ; 1,2 à 1,3 = légère fumée possible, acceptable en stage poussé ; sous 1,15–1,2 = fumée noire, EGT et usure qui montent. Le stage 2 ne change pas la règle : plus d’air permet plus de gazole au même lambda. Avec un FAP, reste plutôt au-dessus de 1,25.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "quelle avance maxi sur un diesel",
+    "avance maxi soi diesel",
+    "avance maximum injection diesel",
+    "combien d’avance mettre en stage 1 diesel"
+   ],
+   "r": "Je n’ai pas de valeur maxi universelle. Méthode sûre : quand la quantité augmente, l’injection dure plus longtemps ; on avance seulement de quoi garder la fin d’injection au même endroit, soit souvent 1 à 2° en pleine charge. Trop d’avance : claquement, forte pression dans le cylindre, joint de culasse et coussinets en danger. Pas assez : EGT et fumée. Pas d’ajout sous 2000 tr/min.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ],
+   "general": true
+  },
+  {
+   "q": [
+    "comment fonctionne le limiteur de régime",
+    "limiteur de régime comment ça marche",
+    "c’est quoi le rupteur",
+    "monter le rupteur"
+   ],
+   "r": "Le limiteur de régime (rupteur) coupe ou réduit le carburant au-delà d’un régime. Diesel : la quantité ou le couple descend progressivement à zéro dans les dernières lignes des limiteurs, plus un régime maxi. Essence : coupure d’injection, parfois d’allumage. Le monter n’apporte rien si la puissance baisse déjà avant : sur un diesel, le turbo et la combustion sont au bout vers 4500 tr/min. Risques : soupapes, bielles, survitesse du turbo.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "pops and bangs comment ça marche",
+    "c’est quoi les pops and bangs",
+    "pop and bang",
+    "crackle map"
+   ],
+   "r": "Les « pops and bangs » viennent de carburant qui brûle dans l’échappement au lever de pied : on garde un peu d’injection à la décélération avec beaucoup de retard à l’allumage. Ça n’existe que sur essence. Conséquences : catalyseur détruit, turbine et soupapes d’échappement très chaudes, bruit interdit sur route. Sur un diesel, ce n’est pas faisable proprement.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "comment régler le launch control",
+    "launch control comment ça marche",
+    "c’est quoi le launch control"
+   ],
+   "r": "Le launch control limite le régime à l’arrêt (et retarde l’allumage sur essence) pour partir avec de la pression turbo. Il n’est réglable que si le logiciel du calculateur le prévoit : une carte ne suffit pas à le créer. Il use fortement embrayage, transmission et turbo (EGT très haute). À garder pour le circuit, quelques secondes au plus, moteur chaud.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  },
+  {
+   "q": [
+    "qu’est-ce que le e85 change en carto",
+    "carto e85",
+    "passer au e85",
+    "que modifier pour rouler à l’éthanol",
+    "reprog e85"
+   ],
+   "r": "E85, essence seulement :\n- Mélange idéal : environ 9,8 pour 1 au lieu de 14,7 pour 1. Il faut nettement plus de carburant, de l’ordre de 30 à 45 % selon le taux d’éthanol.\n- À vérifier avant : débit des injecteurs (rapport cyclique sous 85 % environ), pompe basse et haute pression.\n- L’E85 résiste mieux au cliquetis : un turbo peut prendre plus d’avance ou de pression, à régler au log de cliquetis.\n- Démarrage à froid : plus d’enrichissement.\n- Le taux réel change selon la saison et la pompe : l’idéal est un capteur d’éthanol.\nEn France, un boîtier E85 doit être homologué et la carte grise modifiée pour rouler sur route.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com",
+    "cobbtuning.com"
+   ]
+  },
+  {
+   "q": [
+    "injecteurs trop petits essence duty cycle",
+    "rapport cyclique injecteur maxi",
+    "duty cycle injecteur calcul",
+    "injecteur essence trop petit"
+   ],
+   "r": "Rapport cyclique (injection indirecte, 4 temps) = temps d’injection (ms) × régime ÷ 1200. Exemple : 15 ms à 6000 tr/min = 75 %. On garde environ 85 % au maximum : au-delà, l’injecteur n’a plus le temps de se fermer et le mélange s’appauvrit en pleine charge. En injection directe, le temps utile est bien plus court : on surveille la pression de rampe et la fin d’injection.",
+   "niveau": "verifiee",
+   "sources": [
+    "physique (formule de référence)",
+    "hpacademy.com"
+   ]
+  },
+  {
+   "q": [
+    "c’est quoi le lspi",
+    "lspi",
+    "pré-allumage à bas régime"
+   ],
+   "r": "Le LSPI (Low Speed Pre-Ignition) est un allumage incontrôlé à bas régime et forte charge, sur les petits essence turbo à injection directe. Il peut casser un piston en quelques cycles. Prévention : pas de gros couple sous 2000–2500 tr/min, huile à la bonne norme (API SP, ou norme constructeur récente), bon indice d’octane, ne pas écraser la pédale en sous-régime.",
+   "niveau": "probable",
+   "sources": [
+    "norme API SP"
+   ]
+  },
+  {
+   "q": [
+    "avance à l’allumage maxi au 98",
+    "combien d’avance au sp98",
+    "quelle avance à l’allumage en sp98"
+   ],
+   "r": "Il n’y a pas de valeur universelle : elle dépend du moteur, de la charge et de la température d’air. On part de l’origine et on ajoute 0,5 à 1° à la fois en pleine charge, en regardant les corrections de cliquetis par cylindre. Dès qu’un cylindre retire régulièrement plus de 2 à 3°, on revient en arrière. Si l’avance n’apporte plus de couple, on s’arrête même sans cliquetis.",
+   "niveau": "probable",
+   "sources": [
+    "connaissance métier"
+   ]
+  }
+ ]
+}
