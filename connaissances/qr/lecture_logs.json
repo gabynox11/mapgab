@@ -1,0 +1,113 @@
+{
+ "theme": "Lire un log",
+ "entrees": [
+  {
+   "q": [
+    "calculer le lambda avec l'air et la quantité injectée",
+    "formule lambda diesel log",
+    "comment calculer lambda diesel"
+   ],
+   "r": "Lambda = air (mg/coup) ÷ (quantité (mg/coup) × 14,5). Exemple : 1000 mg d'air et 50 mg de gazole = 1,38. Au-dessus de 1,3 c'est propre, sous 1,15–1,2 ça fume noir et ça chauffe.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "combien d'air pour ne pas fumer",
+    "air nécessaire par mg de gasoil",
+    "combien d'air par coup pour 60 mg"
+   ],
+   "r": "Air (mg/coup) = quantité × 14,5 × lambda visé. Pour 60 mg/coup à lambda 1,3 : environ 1130 mg d'air par coup.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "estimer le couple avec la quantité injectée",
+    "combien de nm par mg de gasoil",
+    "quantité injectée en couple"
+   ],
+   "r": "Estimation grossière pour un 4 cylindres diesel à pleine charge : 5 à 6 Nm par mg/coup. 60 mg/coup donnent environ 300 à 360 Nm. Seul un banc le confirme.",
+   "niveau": "probable",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "paramètres à logger pour un stage 1",
+    "quoi logger diesel",
+    "quelles voies choisir dans le log"
+   ],
+   "r": "Régime, pédale, pression turbo consigne et réelle, pression rail consigne et réelle, quantité injectée, débit d'air ; si possible températures d'air et d'échappement et pilotage du turbo. Peu de voies à la fois, pour une lecture rapide.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "pression rail réelle sous la consigne pleine charge",
+    "rail qui décroche en charge",
+    "pression rail chute en accélération"
+   ],
+   "r": "Le circuit n'arrive plus à fournir : filtre à gazole, gavage, doseur, pompe HP fatiguée ou retour d'injecteurs trop grand. Ne pas monter la consigne ; la baisser ou réparer, puis refaire le log.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "overboost au passage de vitesse",
+    "pic de turbo au changement de rapport",
+    "régler un overboost"
+   ],
+   "r": "La géométrie variable reste trop fermée quand la charge revient d'un coup. Contrôler d'abord ailettes et électrovanne, puis adoucir la montée de la consigne ou ouvrir un peu le pilotage de base dans cette zone. On ne relève pas le plafond de sécurité.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "la puissance baisse à chaud",
+    "perte de puissance quand il fait chaud",
+    "voiture moins forte après plusieurs accélérations"
+   ],
+   "r": "C'est souvent le calculateur qui réduit : corrections selon la température d'air, d'eau, d'huile ou d'échappement. Regarder ces températures dans le log et la quantité injectée. Le remède est l'échangeur ou le refroidissement, pas la suppression de la protection.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "broute en 5e à bas régime après reprog",
+    "vibrations en 5e à bas régime",
+    "claquement volant moteur après reprog"
+   ],
+   "r": "Trop de couple trop bas : le bi-masse encaisse ou l'embrayage patine. Limiter le couple sous environ 1800 tr/min et par rapport engagé, et contrôler le bi-masse.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "à quoi sert l'onglet Log de MapGab",
+    "log seul mapgab",
+    "comment identifier les cartes avec un log"
+   ],
+   "r": "L'onglet Log propose des essais courts, rangés par catégorie et déjà cochés pour ton calculateur. En roulant, MapGab compare les valeurs du log aux cartes du fichier et confirme lesquelles sont la consigne turbo, le rail, le limiteur de fumée, etc.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  }
+ ]
+}

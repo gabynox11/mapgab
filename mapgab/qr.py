@@ -119,10 +119,31 @@ FICHIER_OUVERT = re.compile(r"\b(montre|affiche|ouvre|augmente|baisse|diminue|re
                             r"mes logs?|ce log|valeurs? de)", re.I)
 
 
+CODE = re.compile(r"\b([pubc][0-3][0-9a-f]{3})\b", re.I)
+
+
+def codes_cites(question):
+    """Entrées des codes défaut cités : ([entrées connues], [codes absents de la base])."""
+    connus, absents = [], []
+    for c in dict.fromkeys(x.lower() for x in CODE.findall(question)):
+        e = next((e for e in charger() if e["_cles"] == [c]), None)
+        connus.append(e) if e else absents.append(c.upper())
+    return connus, absents
+
+
 def reponse_directe(question, seuil=0.62):
     """Réponse validée si la question est assez proche d'une question connue (sinon None)."""
     if len(question.strip()) < 4 or FICHIER_OUVERT.search(question):
         return None
+    connus, absents = codes_cites(question)
+    if len(connus) + len(absents) > 1:    # plusieurs codes : une explication par code, jamais un seul des deux
+        if not connus or len(_mots(question)) > len(connus) + len(absents) + 3:
+            return None
+        r = "\n\n".join(e["r"] for e in connus)
+        if absents:
+            r += "\n\nPas dans ma base : " + ", ".join(absents) + "."
+        return {"q": [question], "r": r, "sources": sorted({s for e in connus for s in e.get("sources", [])}),
+                "niveau": "verifiee" if all(e.get("niveau") == "verifiee" for e in connus) else "probable"}
     r = chercher(question, n=2)
     if not r:
         return None
@@ -142,7 +163,8 @@ def badge(e):
 
 def exemples(question, n=3, seuil=0.25):
     """Questions-réponses sûres les plus proches, à joindre à l'IA comme exemples."""
-    r = [(s, e) for s, e in chercher(question, n=n) if s >= seuil]
+    r = [(1.0, e) for e in codes_cites(question)[0][:4]]      # un code défaut cité est toujours expliqué à l'IA
+    r += [(s, e) for s, e in chercher(question, n=n) if s >= seuil and all(e is not x for _, x in r)]
     if not r:
         return ""
     return "\nRéponses déjà vérifiées sur des questions proches (appuie-toi dessus, ne les contredis pas) :\n" + \

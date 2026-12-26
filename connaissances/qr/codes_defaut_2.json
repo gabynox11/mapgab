@@ -1,0 +1,702 @@
+{
+ "theme": "Codes défaut (suite)",
+ "entrees": [
+  {
+   "q": [
+    "c'est quoi le code P0337",
+    "P0337",
+    "code défaut P0337",
+    "P0337 ça veut dire quoi"
+   ],
+   "r": "P0337 : signal du capteur de vilebrequin trop bas (circuit A). Le calculateur ne lit pas le régime : pas de pression de rampe ni d'injection, le moteur tourne au démarreur sans partir. Contrôler la prise, l'alimentation et la masse du capteur, l'entrefer et la cible (bague magnétique ou dents).",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0337"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0336",
+    "P0336",
+    "code défaut P0336",
+    "P0336 ça veut dire quoi"
+   ],
+   "r": "P0336 : signal du capteur de vilebrequin incohérent (dents manquantes ou parasites). Cible abîmée ou sale, entrefer, faisceau, capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0336"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0338",
+    "P0338",
+    "code défaut P0338",
+    "P0338 ça veut dire quoi"
+   ],
+   "r": "P0338 : signal du capteur de vilebrequin trop haut : fil coupé, court-circuit au plus ou capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0338"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0339",
+    "P0339",
+    "code défaut P0339",
+    "P0339 ça veut dire quoi"
+   ],
+   "r": "P0339 : signal du capteur de vilebrequin intermittent : prise, faisceau qui bouge, capteur qui lâche à chaud.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0339"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0341",
+    "P0341",
+    "code défaut P0341",
+    "P0341 ça veut dire quoi"
+   ],
+   "r": "P0341 : signal d'arbre à cames incohérent avec le vilebrequin : calage de distribution, cible ou capteur d'arbre à cames.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0341"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0190",
+    "P0190",
+    "code défaut P0190",
+    "P0190 ça veut dire quoi"
+   ],
+   "r": "P0190 : circuit du capteur de pression de rampe : prise, faisceau ou capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0190"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0191",
+    "P0191",
+    "code défaut P0191",
+    "P0191 ça veut dire quoi"
+   ],
+   "r": "P0191 : pression de rampe incohérente (plage ou performance) : capteur qui dérive, régulateur, fuite, manque de débit.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0191"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0192",
+    "P0192",
+    "code défaut P0192",
+    "P0192 ça veut dire quoi"
+   ],
+   "r": "P0192 : signal du capteur de pression de rampe trop bas : court-circuit à la masse, pas d'alimentation, ou capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0192"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0193",
+    "P0193",
+    "code défaut P0193",
+    "P0193 ça veut dire quoi"
+   ],
+   "r": "P0193 : signal du capteur de pression de rampe trop haut : fil coupé, court-circuit au plus ou capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0193"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0089",
+    "P0089",
+    "code défaut P0089",
+    "P0089 ça veut dire quoi"
+   ],
+   "r": "P0089 : régulateur de pression de carburant 1, performance : le régulateur ou le doseur ne tient pas la consigne. Limaille, régulateur usé, pompe HP.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0089"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0090",
+    "P0090",
+    "code défaut P0090",
+    "P0090 ça veut dire quoi"
+   ],
+   "r": "P0090 : circuit de commande du régulateur de pression de carburant 1 : prise, faisceau, bobine.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0090"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0201",
+    "P0201",
+    "code défaut P0201",
+    "P0201 ça veut dire quoi"
+   ],
+   "r": "P0201 : circuit de l'injecteur du cylindre 1 (P0202 = cylindre 2, P0203 = 3, P0204 = 4) : prise, faisceau, bobine ou piézo de l'injecteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0201"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0202",
+    "P0202",
+    "code défaut P0202",
+    "P0202 ça veut dire quoi"
+   ],
+   "r": "P0202 : circuit de l'injecteur du cylindre 2 : prise, faisceau, bobine ou piézo de l'injecteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0202"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0203",
+    "P0203",
+    "code défaut P0203",
+    "P0203 ça veut dire quoi"
+   ],
+   "r": "P0203 : circuit de l'injecteur du cylindre 3 : prise, faisceau, bobine ou piézo de l'injecteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0203"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0204",
+    "P0204",
+    "code défaut P0204",
+    "P0204 ça veut dire quoi"
+   ],
+   "r": "P0204 : circuit de l'injecteur du cylindre 4 : prise, faisceau, bobine ou piézo de l'injecteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0204"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0235",
+    "P0235",
+    "code défaut P0235",
+    "P0235 ça veut dire quoi"
+   ],
+   "r": "P0235 : circuit du capteur de pression de suralimentation A : capteur, prise, faisceau.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0235"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0236",
+    "P0236",
+    "code défaut P0236",
+    "P0236 ça veut dire quoi"
+   ],
+   "r": "P0236 : pression de suralimentation incohérente : capteur encrassé, durite du capteur, fuite.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0236"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0237",
+    "P0237",
+    "code défaut P0237",
+    "P0237 ça veut dire quoi"
+   ],
+   "r": "P0237 : signal du capteur de pression de suralimentation trop bas : court-circuit à la masse ou capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0237"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0238",
+    "P0238",
+    "code défaut P0238",
+    "P0238 ça veut dire quoi"
+   ],
+   "r": "P0238 : signal du capteur de pression de suralimentation trop haut : fil coupé, court-circuit au plus, capteur ou pression vraiment excessive.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0238"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0243",
+    "P0243",
+    "code défaut P0243",
+    "P0243 ça veut dire quoi"
+   ],
+   "r": "P0243 : électrovanne de wastegate A : circuit électrique (prise, faisceau, bobine).",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0243"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P2263",
+    "P2263",
+    "code défaut P2263",
+    "P2263 ça veut dire quoi"
+   ],
+   "r": "P2263 : performance du turbo / de la suralimentation : la pression ne suit pas la demande. Fuite, géométrie variable grippée, turbo fatigué, consigne trop haute après reprog.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p2263"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P2562",
+    "P2562",
+    "code défaut P2562",
+    "P2562 ça veut dire quoi"
+   ],
+   "r": "P2562 : capteur de position de l'actionneur de turbo : actionneur électrique ou géométrie variable qui bloque.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p2562"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0102",
+    "P0102",
+    "code défaut P0102",
+    "P0102 ça veut dire quoi"
+   ],
+   "r": "P0102 : débitmètre d'air, signal trop bas : souvent débranché, sinon prise, faisceau ou capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0102"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0103",
+    "P0103",
+    "code défaut P0103",
+    "P0103 ça veut dire quoi"
+   ],
+   "r": "P0103 : débitmètre d'air, signal trop haut : court-circuit, faisceau ou capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0103"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0171",
+    "P0171",
+    "code défaut P0171",
+    "P0171 ça veut dire quoi"
+   ],
+   "r": "P0171 : mélange trop pauvre, banc 1 (essence) : prise d'air, débitmètre, pression d'essence basse.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0171"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0172",
+    "P0172",
+    "code défaut P0172",
+    "P0172 ça veut dire quoi"
+   ],
+   "r": "P0172 : mélange trop riche, banc 1 (essence) : injecteur qui fuit, pression trop haute, débitmètre.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0172"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0325",
+    "P0325",
+    "code défaut P0325",
+    "P0325 ça veut dire quoi"
+   ],
+   "r": "P0325 : circuit du capteur de cliquetis 1. Sur un moteur essence reprogrammé, ne pas rouler en charge : la protection contre le cliquetis ne marche plus.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0325"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0403",
+    "P0403",
+    "code défaut P0403",
+    "P0403 ça veut dire quoi"
+   ],
+   "r": "P0403 : circuit de commande de la vanne EGR.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0403"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0404",
+    "P0404",
+    "code défaut P0404",
+    "P0404 ça veut dire quoi"
+   ],
+   "r": "P0404 : vanne EGR, position incohérente : vanne encrassée ou grippée.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0404"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0471",
+    "P0471",
+    "code défaut P0471",
+    "P0471 ça veut dire quoi"
+   ],
+   "r": "P0471 : capteur de pression d'échappement (contre-pression / FAP) incohérent : durites, capteur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0471"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P2452",
+    "P2452",
+    "code défaut P2452",
+    "P2452 ça veut dire quoi"
+   ],
+   "r": "P2452 : circuit du capteur de pression différentielle du FAP A.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p2452"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0601",
+    "P0601",
+    "code défaut P0601",
+    "P0601 ça veut dire quoi"
+   ],
+   "r": "P0601 : erreur de checksum de la mémoire interne du calculateur. Après une reprog : checksum pas ou mal corrigé, ou écriture incomplète. Réécrire un fichier au checksum corrigé, ou l'origine.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0601"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0602",
+    "P0602",
+    "code défaut P0602",
+    "P0602 ça veut dire quoi"
+   ],
+   "r": "P0602 : erreur de programmation du calculateur : écriture incomplète ou calculateur à coder.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0602"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0605",
+    "P0605",
+    "code défaut P0605",
+    "P0605 ça veut dire quoi"
+   ],
+   "r": "P0605 : erreur de mémoire ROM du calculateur : fichier abîmé ou calculateur en panne. Réécrire l'origine complète d'abord.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0605"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0562",
+    "P0562",
+    "code défaut P0562",
+    "P0562 ça veut dire quoi"
+   ],
+   "r": "P0562 : tension du système trop basse : batterie, alternateur, masses.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0562"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0563",
+    "P0563",
+    "code défaut P0563",
+    "P0563 ça veut dire quoi"
+   ],
+   "r": "P0563 : tension du système trop haute : alternateur / régulateur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0563"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0571",
+    "P0571",
+    "code défaut P0571",
+    "P0571 ça veut dire quoi"
+   ],
+   "r": "P0571 : contacteur de frein A : contacteur ou réglage.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0571"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0638",
+    "P0638",
+    "code défaut P0638",
+    "P0638 ça veut dire quoi"
+   ],
+   "r": "P0638 : commande du papillon A, plage ou performance : papillon encrassé, moteur électrique ou faisceau.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0638"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0480",
+    "P0480",
+    "code défaut P0480",
+    "P0480 ça veut dire quoi"
+   ],
+   "r": "P0480 : circuit de commande du ventilateur 1 : relais, prise, ventilateur.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0480"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P0217",
+    "P0217",
+    "code défaut P0217",
+    "P0217 ça veut dire quoi"
+   ],
+   "r": "P0217 : surchauffe du moteur : arrêter, contrôler liquide, ventilateur, thermostat, pompe à eau.",
+   "niveau": "verifiee",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p0217"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi le code P1693",
+    "P1693",
+    "code défaut P1693",
+    "P1693 ça veut dire quoi"
+   ],
+   "r": "P1693 : code propre au constructeur : son sens dépend de la marque et du calculateur. Il faut le libellé de la valise de la marque, pas une liste générale.",
+   "niveau": "probable",
+   "sources": [
+    "SAE J2012 / ISO 15031-6 (définition du code)",
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "p1693"
+   ]
+  }
+ ]
+}

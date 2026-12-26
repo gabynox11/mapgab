@@ -1,0 +1,212 @@
+{
+ "theme": "Fichiers et calculateurs",
+ "entrees": [
+  {
+   "q": [
+    "ordre des octets EDC16",
+    "sens des octets edc16",
+    "edc16 little ou big endian"
+   ],
+   "r": "EDC16 : gros octet d'abord (big endian, Hi-Lo), processeur Freescale MPC5xx. Vérifié sur 5 lectures réelles (C8, C34, C39).",
+   "niveau": "verifiee",
+   "sources": [
+    "Vérifié sur des lectures réelles"
+   ],
+   "cles": [
+    "edc16"
+   ]
+  },
+  {
+   "q": [
+    "ordre des octets EDC15",
+    "sens des octets edc15",
+    "edc15 little ou big endian"
+   ],
+   "r": "EDC15 : petit octet d'abord (little endian, Lo-Hi), processeur Infineon C167. Vérifié sur des lectures EDC15C7.",
+   "niveau": "verifiee",
+   "sources": [
+    "Vérifié sur des lectures réelles"
+   ],
+   "cles": [
+    "edc15"
+   ]
+  },
+  {
+   "q": [
+    "ordre des octets EDC17",
+    "sens des octets edc17",
+    "edc17 little ou big endian"
+   ],
+   "r": "EDC17 : petit octet d'abord (little endian, Lo-Hi), processeur Infineon TriCore.",
+   "niveau": "verifiee",
+   "sources": [
+    "Vérifié sur des lectures réelles"
+   ],
+   "cles": [
+    "edc17"
+   ]
+  },
+  {
+   "q": [
+    "ordre des octets PCR2.1",
+    "sens des octets pcr2.1",
+    "pcr2.1 little ou big endian"
+   ],
+   "r": "PCR2.1 : petit octet d'abord (little endian, Lo-Hi), processeur Infineon TriCore. Vérifié sur une Golf 6 1.6 TDI (107 cartes sur 107).",
+   "niveau": "verifiee",
+   "sources": [
+    "Vérifié sur des lectures réelles"
+   ],
+   "cles": [
+    "pcr2"
+   ]
+  },
+  {
+   "q": [
+    "ordre des octets SID803",
+    "sens des octets sid803",
+    "sid803 little ou big endian",
+    "quel processeur dans un sid803"
+   ],
+   "r": "SID803 / SID803A : processeur Freescale MPC555 (PowerPC), gros octet d'abord (big endian). Vérifié sur un SID803A de C4 (54 cartes sur 54).",
+   "niveau": "verifiee",
+   "sources": [
+    "Vérifié sur des lectures réelles",
+    "autotuner.com et evc.de (SID803)"
+   ],
+   "cles": [
+    "sid803"
+   ]
+  },
+  {
+   "q": [
+    "quel calculateur sur une 407 2.0 hdi 136",
+    "calculateur peugeot 407 hdi 136 rhr",
+    "407 2.0 hdi quel ecu"
+   ],
+   "r": "Siemens SID803 sur la 407 2.0 HDi 136 ch (moteur DW10BTED4, code RHR). À confirmer par l'étiquette du boîtier : la référence fait foi.",
+   "niveau": "verifiee",
+   "sources": [
+    "autotuner.com et evc.de (SID803)",
+    "Lecture à la valise"
+   ],
+   "cles": [
+    "407"
+   ]
+  },
+  {
+   "q": [
+    "fichier plein de FF",
+    "beaucoup de FF dans le bin",
+    "zones vides ff dans le fichier"
+   ],
+   "r": "Normal pour les secteurs inutilisés de la mémoire : c'est du remplissage. Pas normal si toute la zone de calibration est en FF : la lecture est alors partielle ou virtuelle et il n'y a aucune carte à en tirer.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi une lecture virtuelle",
+    "lecture vr c'est quoi",
+    "virtual read"
+   ],
+   "r": "L'outil lit seulement l'identifiant du calculateur et télécharge un fichier d'origine correspondant depuis une base de données sur un serveur. Pratique, mais ce n'est pas le contenu réel : une modification déjà présente dans la voiture ne se voit pas.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "différence lecture obd bench boot",
+    "bench boot obd différence",
+    "c'est quoi lire en bench"
+   ],
+   "r": "OBD : par la prise diagnostic, rien à démonter, lecture parfois impossible ou partielle. Bench : calculateur déposé, branché par son connecteur, sans l'ouvrir. Boot (ou BDM/JTAG) : calculateur ouvert, accès direct à la mémoire ; le plus complet et utile en secours.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "il manque des cartes dans mon fichier de 2 Mo",
+    "mapgab ne trouve pas toutes les cartes",
+    "pourquoi il manque des cartes"
+   ],
+   "r": "Trois causes : lecture partielle (calibration absente), axes partagés rangés loin des données (EDC17, SID, PCR2.1) que la recherche automatique ne peut pas voir, ou calculateur inconnu. Charger une définition (A2L, DAMOS, mappack) ou lancer l'identification par ECM / WinOLS.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi des axes partagés",
+    "axes partagés dans une carto"
+   ],
+   "r": "Plusieurs cartes utilisent le même axe, rangé une seule fois ailleurs dans le fichier. La carte ne contient plus que ses valeurs : on ne peut pas la reconnaître à sa forme seule, il faut une définition. Fréquent sur EDC17, MD1, SID et PCR2.1.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "mon fichier est crypté",
+    "comment savoir si un fichier est crypté",
+    "fichier crypté que faire"
+   ],
+   "r": "Un fichier crypté ressemble à du bruit partout : aucune carte, aucun texte lisible. MapGab le signale à l'ouverture. Il n'y a rien à modifier dedans : refaire la lecture en clair avec l'outil, ou demander au fournisseur de l'outil le fichier décodé.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "c'est quoi TPROT",
+    "tprot edc17",
+    "tuning protection"
+   ],
+   "r": "TPROT = Tuning Protection : protection des EDC17 qui empêche d'écrire un fichier modifié par la prise OBD. Il faut un outil compatible avec la version, ou passer en bench / boot.",
+   "niveau": "probable",
+   "sources": [
+    "Pratique d'atelier",
+    "evc.de"
+   ],
+   "cles": [
+    "tprot"
+   ]
+  },
+  {
+   "q": [
+    "différence edc17 md1",
+    "md1 ou edc17 pour lire",
+    "md1 protégé"
+   ],
+   "r": "EDC17 : processeur TriCore, signature et parfois TPROT, souvent accessible en OBD ou en boot. MD1 : Infineon Aurix avec module de sécurité matériel (HSM) et démarrage signé ; surtout en bench, parfois après déverrouillage. MD1 est nettement plus protégé.",
+   "niveau": "probable",
+   "sources": [
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "md1"
+   ]
+  },
+  {
+   "q": [
+    "que faire avant de lire en obd",
+    "préparer une lecture de calculateur",
+    "précautions avant d'écrire un calculateur"
+   ],
+   "r": "Chargeur de batterie branché (tension stable autour de 13 V), phares, chauffage et ventilation coupés, PC sur secteur sans mise en veille. Noter HW et SW, lire deux fois et comparer, garder l'origine en deux endroits.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  }
+ ]
+}

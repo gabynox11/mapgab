@@ -1,0 +1,155 @@
+{
+ "theme": "Non-démarrage et capteurs",
+ "entrees": [
+  {
+   "q": [
+    "moteur ne démarre pas régime reste à 0 au démarreur",
+    "le compte-tours reste à zéro quand je lance le démarreur",
+    "régime à 0 au démarreur que chercher",
+    "le démarreur tourne mais le régime affiché est 0"
+   ],
+   "r": "Le calculateur ne voit pas le capteur de vilebrequin : sans régime il ne commande ni pression de rampe ni injection. Contrôler dans l'ordre : tension batterie pendant le démarreur (plus de 9,5–10 V), prise du capteur, alimentation et masse à la prise, entrefer, puis la cible (bague magnétique ou dents). Inutile de changer la pompe HP tant que le régime reste à 0.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "quelle pression de rampe pour démarrer",
+    "quelle pression rail minimum au démarrage",
+    "pression rail au démarreur",
+    "combien de bar pour que le common rail démarre"
+   ],
+   "r": "Environ 150 à 300 bar selon le moteur. Delphi donne au moins 117 bar pour certains 2.0 HDi, avec au moins 2,5 bar de gavage à l'entrée de la pompe. Nettement en dessous : filtre, air, gavage, doseur ou régulateur, fuite d'injecteur, pompe HP.",
+   "niveau": "verifiee",
+   "sources": [
+    "delphiautoparts.com : démarrage difficile 2.0 HDi",
+    "Hella : common rail"
+   ]
+  },
+  {
+   "q": [
+    "comment tester un capteur vilebrequin 3 fils",
+    "tester un capteur de vilebrequin au multimètre",
+    "tester capteur à effet hall",
+    "capteur pmh 3 fils test"
+   ],
+   "r": "Un capteur 3 fils est à effet Hall : il ne se teste pas en ohms. Prise débranchée, contact mis, multimètre en volts continu sur la prise côté faisceau : on doit trouver une alimentation (environ 5 V, parfois 12 V), une masse et un fil de signal. Pas d'alimentation = faisceau ou calculateur. Alimentation bonne et toujours 0 tr/min = capteur, entrefer ou cible.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "comment tester un capteur vilebrequin 2 fils",
+    "résistance capteur de vilebrequin inductif",
+    "capteur pmh 2 fils"
+   ],
+   "r": "Un capteur 2 fils est inductif : contact coupé, mesurer sa résistance (quelques centaines d'ohms à environ 1 kΩ selon le modèle) et l'absence de contact avec la masse. En tournant au démarreur il fournit une petite tension alternative.",
+   "niveau": "probable",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "tension batterie minimum au démarreur",
+    "quelle tension minimum pendant le démarreur",
+    "combien de volts au démarrage"
+   ],
+   "r": "Au moins 9,5 à 10 V pendant que le démarreur tourne. En dessous, le calculateur peut décrocher et les autres mesures ne veulent plus rien dire : charger ou aider la batterie avant de continuer.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "synchronisation arbre à cames vilebrequin non",
+    "capteur arbre à cames et vilebrequin pas synchro",
+    "synchro non à la valise"
+   ],
+   "r": "Le calculateur ne retrouve pas la position du moteur. Causes : un des deux capteurs muet (regarder d'abord si le régime s'affiche), cible abîmée ou mal montée, ou calage de la distribution décalé. Sans synchronisation, pas d'injection.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "ne démarre plus après écriture de la carto",
+    "la voiture ne démarre plus après une reprog",
+    "calculateur mort après écriture",
+    "brick calculateur que faire"
+   ],
+   "r": "Remettre le fichier d'origine complet. Si le calculateur ne répond plus par la prise OBD : mode recovery de l'outil, sinon lecture/écriture en bench ou en boot. Causes fréquentes : checksum faux, écriture coupée par une batterie faible, fichier d'un autre HW/SW.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "ne démarre pas après changement moteur",
+    "moteur remplacé ne démarre pas",
+    "que vérifier après un échange de moteur diesel"
+   ],
+   "r": "Dans l'ordre : tension au démarreur, régime lu par le calculateur, synchronisation arbre à cames / vilebrequin, pression de rampe, antidémarrage. Puis masses moteur, prises inversées, cible de vilebrequin identique à l'ancien moteur, circuit de gazole réamorcé, code moteur et injecteurs identiques.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "antidémarrage calculateur d'occasion psa",
+    "calculateur d'occasion peugeot",
+    "changer le calculateur moteur d'une 407",
+    "antidemarrage bsi"
+   ],
+   "r": "Chez PSA le calculateur moteur est apparié au BSI et à la clé par un code. Un calculateur d'occasion doit être cloné depuis l'ancien, vierge, ou réapparié avec le code de la voiture. Sinon le démarreur tourne mais l'injection reste bloquée.",
+   "niveau": "probable",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "différence régulateur sur la pompe et sur la rampe",
+    "à quoi servent le doseur et le régulateur",
+    "imv mprop drv différence"
+   ],
+   "r": "Le doseur sur la pompe (IMV, MPROP, ZME) règle le débit de gazole qui entre dans la pompe HP. Le régulateur sur la rampe (DRV) laisse repartir le surplus pour ajuster la pression finement. Doseur ou régulateur grippé : pression instable ou qui ne monte pas.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "injecteur piézo ou électrovanne différence",
+    "injecteurs piezo c'est quoi",
+    "différence injecteur piézo solénoïde"
+   ],
+   "r": "L'injecteur à électrovanne s'ouvre avec une bobine ; l'injecteur piézo s'ouvre avec un empilement de cristaux qui se dilate, plus rapide et plus précis. Ils ne sont pas interchangeables, le calculateur les commande autrement.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "faut il coder les injecteurs",
+    "code injecteur après remplacement",
+    "c2i c3i ima"
+   ],
+   "r": "Oui sur la plupart des common rail : le code de correction gravé sur l'injecteur (IMA chez Bosch, C2I/C3I chez Delphi) s'enregistre dans le calculateur, cylindre par cylindre. Sans lui : claquements, fumée, ralenti instable.",
+   "niveau": "verifiee",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  }
+ ]
+}

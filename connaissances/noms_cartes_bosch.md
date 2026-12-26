@@ -1,0 +1,12 @@
+# Noms Bosch des cartes EDC16/EDC17 : à quoi elles servent, axes et facteurs
+- AccPed_trqEng… : demande conducteur (couple, Nm ; axes pédale et régime). Plusieurs exemplaires : par rapport ou par mode de conduite. Celles aux valeurs très basses servent au mode dégradé.
+- CoEng_trqLimAP_MAP (EDC16), EngPrt_trqLim… (EDC17) : limiteur de couple moteur (régime × pression atmosphérique).
+- Tra_trqInMax_C : couple maxi accepté par la boîte de vitesses, valeur unique, souvent une par rapport.
+- FMTC_trq2qBas… , CnvSet_trq2… : conversion couple → quantité injectée (mg/coup).
+- FlMng_rLmbdSmk… : limiteur de fumée (lambda mini selon régime et air).
+- PCR_pBDesBas… / PCR_pDesBas… : consigne turbo (mbar absolus ; régime × quantité). PCR_…Max… : maximum turbo. PCR_rCtlBas… : pilotage de base de la géométrie variable (8192 = 100 %).
+- Rail_pSetPointBase… : consigne de pression rail (régime × quantité ; pas de 0,1 bar le plus souvent : un plateau entre 1200 et 2000 bar confirme le facteur).
+- InjVCD_ti… : durée d'injection (temps d'ouverture de l'injecteur selon la pression rail et la quantité). C'est la traduction quantité → temps de l'injecteur : on l'étend si la quantité dépasse ses axes, on ne l'augmente pas pour faire de la puissance « cachée », car la quantité affichée et le limiteur de fumée deviennent faux.
+- InjCrv_phi… : avance à l'injection (SOI). Des dizaines de variantes (froid, régénération, altitude…).
+- AirCtl_mDes… : masse d'air visée pour l'EGR. VSSCD_vMax… : vitesse maxi.
+- Suffixes : _MAP carte, _CUR courbe, _C valeur unique ; Des ou SetPoint = consigne ; Max / Min / Lim = plafond ; Bas = base ; Rgn = régénération du filtre (ne pas confondre avec la conduite normale).

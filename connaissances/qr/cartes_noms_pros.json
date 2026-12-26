@@ -1,0 +1,218 @@
+{
+ "theme": "Noms des cartes et valeurs des préparateurs",
+ "entrees": [
+  {
+   "q": [
+    "nom bosch de la consigne turbo",
+    "comment s'appelle la carte de consigne turbo chez bosch",
+    "pcr_pbdesbas c'est quoi"
+   ],
+   "r": "PCR_pBDesBas… (parfois PCR_pDesBas…) : consigne de pression turbo, en mbar absolus, selon le régime et la quantité injectée, souvent 16×16. Les versions Max sont les plafonds.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions"
+   ]
+  },
+  {
+   "q": [
+    "nom bosch de la carte de pression rail",
+    "rail_psetpointbase c'est quoi",
+    "nom de la carte rail chez bosch"
+   ],
+   "r": "Rail_pSetPointBase… : consigne de pression rail, selon le régime et la quantité, souvent 16×16. Valeur en hPa : diviser par 1000 pour des bar si l'unité est vraiment hPa, par 10 si le pas est 0,1 bar ; un plateau entre 1200 et 2000 bar confirme le bon facteur.",
+   "niveau": "probable",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions",
+    "Vérifié sur des lectures réelles"
+   ]
+  },
+  {
+   "q": [
+    "InjVCD_ti c'est quoi",
+    "carte injvcd_ti",
+    "nom bosch durée d'injection"
+   ],
+   "r": "InjVCD_ti… : durée d'injection, le temps d'ouverture de l'injecteur selon la pression rail et la quantité. C'est une carte de traduction : on l'étend si la quantité dépasse l'axe, on ne la gonfle pas pour cacher de la puissance.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions"
+   ]
+  },
+  {
+   "q": [
+    "Tra_trqInMax_C c'est quoi",
+    "tra_trqinmax",
+    "limiteur de couple de boîte edc17"
+   ],
+   "r": "Tra_trqInMax_C : couple maximal accepté à l'entrée de la boîte de vitesses. C'est une valeur unique, souvent une par rapport, facile à oublier. Un stage qui ne change rien vient souvent de là. À ne pas monter au-delà de ce que la boîte supporte.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions"
+   ]
+  },
+  {
+   "q": [
+    "facteur du régime edc17",
+    "régime divisé par 2 edc17",
+    "rpm doublé dans edc17"
+   ],
+   "r": "Sur une partie des EDC17, le régime est codé en double : diviser la valeur brute par 2 (facteur 0,5). Contrôle simple : l'axe doit finir entre 4500 et 6000 tr/min sur un diesel.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions",
+    "Vérifié sur des lectures réelles"
+   ],
+   "cles": [
+    "edc17"
+   ]
+  },
+  {
+   "q": [
+    "valeur 8192 dans une carte de correction",
+    "8192 égale combien",
+    "que veut dire 8192 dans une carto"
+   ],
+   "r": "8192 = 100 % (facteur 1,0) : aucune réduction. 7000 = 7000/8192 = 0,85, donc 15 % de moins. Sur une carte de pédale ou de pilotage du turbo, 8192 = 100 % aussi (diviser par 81,92).",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions"
+   ]
+  },
+  {
+   "q": [
+    "facteur de l'avance à l'injection",
+    "injcrv_phi facteur",
+    "échelle soi bosch"
+   ],
+   "r": "Avance à l'injection Bosch : environ brut ÷ 42,7 sur le groupe VAG, autour de ÷ 31 sur d'autres marques. À confirmer : une avance réaliste va d'environ −10 à +35° vilebrequin.",
+   "niveau": "probable",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi mon stage 1 ne change rien",
+    "stage sans effet",
+    "la puissance ne monte pas après reprog"
+   ],
+   "r": "Un limiteur coupe encore. Vérifier : limiteur de couple moteur, limiteur par rapport et couple de boîte, limiteur de fumée, corrections de température, et l'axe de la conversion couple → quantité (s'il s'arrête trop tôt, la quantité ne monte plus). En log, la quantité injectée réelle montre tout de suite si ça coupe.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com : Bosch EDC map definitions",
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "quelles cartes modifier sur un SID803",
+    "stage 1 sid803",
+    "cartes principales sid803"
+   ],
+   "r": "Comme un EDC16 : demande conducteur, limiteurs de couple (moteur et par rapport), couple → quantité, limiteur de fumée, consigne et plafond turbo, consigne de pression rail. Une définition est presque toujours nécessaire car une partie des axes est partagée.",
+   "niveau": "probable",
+   "sources": [
+    "Pratique d'atelier"
+   ],
+   "cles": [
+    "sid803"
+   ]
+  },
+  {
+   "q": [
+    "KFMIRL KFMIOP c'est quoi",
+    "kfmirl et kfmiop",
+    "relation kfmirl kfmiop"
+   ],
+   "r": "KFMIRL donne la charge nécessaire pour un couple demandé ; KFMIOP donne le couple optimal pour une charge. Elles sont l'inverse l'une de l'autre : on les modifie ensemble, sinon le calculateur referme le papillon.",
+   "niveau": "verifiee",
+   "sources": [
+    "ME7Tuner (documentation)"
+   ]
+  },
+  {
+   "q": [
+    "LDRXN c'est quoi",
+    "c'est quoi ldrxn me7",
+    "carte ldrxn"
+   ],
+   "r": "LDRXN : charge maximale autorisée selon le régime sur les ME7 turbo. C'est le plafond principal de la pression turbo. LDRXNZK est la version réduite utilisée quand il y a du cliquetis.",
+   "niveau": "verifiee",
+   "sources": [
+    "ME7Tuner (documentation)"
+   ],
+   "cles": [
+    "ldrxn"
+   ]
+  },
+  {
+   "q": [
+    "KFZWOP c'est quoi",
+    "kfzw kfzwop différence"
+   ],
+   "r": "KFZW : avance à l'allumage de base. KFZWOP : avance optimale, qui sert au calcul du couple. On ne monte pas KFZWOP pour gagner de la puissance : on fausserait le couple calculé.",
+   "niveau": "probable",
+   "sources": [
+    "Pratique d'atelier"
+   ]
+  },
+  {
+   "q": [
+    "de combien les pros montent la consigne turbo edc16",
+    "consigne turbo stage 1 edc16 pourcentage",
+    "combien monter le turbo en stage 1"
+   ],
+   "r": "Sur EDC16 : +5,7 % en médiane, un quart des préparateurs va au-delà de +7,7 %, 10 % au-delà de +10 %. Sur EDC17 : +5 %, +6,2 % et +9,2 %.",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur la bibliothèque (2 278 paires)"
+   ]
+  },
+  {
+   "q": [
+    "de combien les pros montent le limiteur de couple edc16",
+    "limiteur de couple stage 1 pourcentage",
+    "de combien les préparateurs montent le limiteur de couple"
+   ],
+   "r": "Sur EDC16 : +16 % en médiane, +30 % pour les plus poussés. Sur EDC17 : autour de +32 %. Cela ne donne pas autant de couple en plus : le limiteur cesse seulement de couper.",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur la bibliothèque (2 278 paires)"
+   ]
+  },
+  {
+   "q": [
+    "de combien monter la pression rail en stage 1",
+    "pression rail stage 1 pourcentage",
+    "combien on monte le rail"
+   ],
+   "r": "Très peu : +3,3 % en médiane chez les professionnels, +4,1 % pour les plus poussés, 10 % seulement dépassent +5,7 %. La pompe HP et les injecteurs n'aiment pas plus.",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur la bibliothèque (2 278 paires)"
+   ]
+  },
+  {
+   "q": [
+    "de combien monter la demande conducteur",
+    "demande conducteur stage 1 pourcentage"
+   ],
+   "r": "+5,8 % en médiane sur EDC16 et +9,7 % sur EDC17 ; un quart des préparateurs dépasse +10 % (EDC16) ou +13,8 % (EDC17).",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur la bibliothèque (2 278 paires)"
+   ]
+  },
+  {
+   "q": [
+    "de combien monter le limiteur de fumée",
+    "limiteur de fumée stage 1 pourcentage"
+   ],
+   "r": "Presque pas : la médiane des professionnels sur EDC16 est proche de zéro. C'est la quantité d'air en plus qui permet d'injecter plus, pas un lambda plus bas.",
+   "niveau": "verifiee",
+   "sources": [
+    "Mesuré par MapGab sur la bibliothèque (2 278 paires)"
+   ]
+  }
+ ]
+}

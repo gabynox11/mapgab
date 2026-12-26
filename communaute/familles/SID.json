@@ -16,7 +16,7 @@
  ],
  "constructeur": "Siemens/Continental",
  "carburant": "diesel",
- "processeur": "selon la version (ST10 ou TriCore)",
+ "processeur": "Freescale MPC555 (SID803, SID803A) ou Infineon C167 / TriCore selon la version",
  "flash": [
   "1 Mo",
   "2 Mo",
@@ -25,6 +25,7 @@
  "cartes": {
   "formats_16": true,
   "endian": [
+   ">",
    "<"
   ],
   "octets_8": false,
@@ -63,5 +64,5 @@
  },
  "crypte_souvent": false,
  "a_confirmer": true,
- "note": "Profil à confirmer : formats et ordre des octets à vérifier sur des lectures réelles (corrige-le dans bibliotheque/familles_locales/ si besoin)."
+ "note": "SID803/SID803A : gros octet d'abord, vérifié sur une lecture réelle (54 cartes sur 54). Autres versions à confirmer (corrige-le dans bibliotheque/familles_locales/ si besoin)."
 }

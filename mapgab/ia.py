@@ -454,11 +454,6 @@ def disponible():
     return _DISPO["r"]
 
 
-def _kb():
-    return "".join(f"\n## {f.stem}\n{f.read_text(encoding='utf-8')[:3500 if f.stem == 'lexique' else 2000]}"
-                   for f in sorted(CONNAISSANCES.glob("*.md")))
-
-
 # ---- Mémoire durable de l'assistant : ta façon de travailler, ce que tu veux qu'il retienne, vos travaux.
 # Les questions en cours ne sont pas gardées ; seul ce résumé (court) l'est, et il accompagne chaque question.
 MEMOIRE = Path(__file__).resolve().parent.parent / "bibliotheque" / "ia_memoire.md"
@@ -540,29 +535,57 @@ def resumer_echanges(log=print, historique=None):
         log(f"Mémoire de l'IA : {n} point(s) retenu(s) de vos derniers échanges")
 
 
+_PASSAGES = {"cle": None, "l": [], "idf": {}}
+
+
+def _passages():
+    """Fiches de connaissances découpées en passages (une rubrique « ## », ou un paragraphe des longues fiches)."""
+    import math
+    from . import qr
+    fs = sorted(CONNAISSANCES.glob("*.md"))
+    cle = tuple((f.name, f.stat().st_mtime) for f in fs)
+    if _PASSAGES["cle"] == cle:
+        return _PASSAGES["l"], _PASSAGES["idf"]
+    l = []
+    for f in fs:
+        t = f.read_text(encoding="utf-8").replace("\r", "")
+        titre = (re.search(r"^# +(.+)$", t, re.M) or [None, f.stem])[1]
+        for bloc in re.split(r"(?m)^(?=#{2,} )", t):
+            m = re.match(r"#{2,} +(.+)\n", bloc)
+            rub, corps = (m[1], bloc[m.end():]) if m else ("", re.sub(r"(?m)^# .+\n", "", bloc))
+            morceau = ""
+            for ligne in corps.strip().splitlines() + [None]:
+                if morceau and (ligne is None or len(morceau) + len(ligne) > 900):
+                    tete = titre + (" — " + rub if rub else "")
+                    l.append({"tete": tete, "texte": morceau.strip(), "mots": set(qr._mots(morceau)),
+                              "sujet": set(qr._mots(tete + " " + f.stem.replace("_", " ")))})
+                    morceau = ""
+                if ligne:
+                    morceau += ligne[:900] + "\n"
+    df = {}
+    for p in l:
+        for m in p["mots"] | p["sujet"]:
+            df[m] = df.get(m, 0) + 1
+    _PASSAGES.update(cle=cle, l=l, idf={m: math.log(1 + len(l) / c) for m, c in df.items()})
+    return _PASSAGES["l"], _PASSAGES["idf"]
+
+
 def _kb_pertinent(question, maxi=4200):
-    """Sur le téléphone, chaque mot envoyé se paie en secondes : seules les 2 fiches de connaissances les plus
-    proches de la question sont jointes (le lexique d'abord si la question contient de l'argot du métier)."""
-    mots = {m for m in re.findall(r"[a-zà-ÿ0-9]{3,}", question.lower()) if len(m) > 3 or re.search(r"\d", m)}
-    fiches = []
-    ql = question.lower()
-    for f in sorted(CONNAISSANCES.glob("*.md")):
-        t = f.read_text(encoding="utf-8")
-        tl = t.lower()
-        score = sum(1 for m in mots if m in tl)
-        score += 3 * sum(1 for p in re.split(r"[_\W]+", f.stem.lower()) if len(p) > 3 and p in ql)   # fiche du sujet
-        frequence = sum(tl.count(m) for m in mots)                    # départage : la fiche qui en parle le plus
-        fiches.append((score, frequence, f.stem, t))
-    fiches.sort(key=lambda x: (-x[0], -x[1]))
-    out, reste = "", maxi
-    for score, _, nom, t in fiches[:2]:
-        if score == 0 and out:
-            break
-        bout = t[:min(len(t), reste)]
-        out += f"\n## {nom}\n{bout}"
-        reste -= len(bout)
-        if reste < 300:
-            break
+    """Seuls les passages utiles à la question sont joints à l'IA : un mot rare (nom de carte, calculateur) compte
+    plus qu'un mot courant, et le titre de la fiche compte double. La mémoire de l'IA reste libre pour le reste."""
+    from . import qr
+    passages, idf = _passages()
+    mots = set(qr._mots(question))
+    # « edc16c39 » doit aussi trouver « edc16 »
+    mots |= {x for m in mots for x in re.findall(r"edc1[567]|sid80\d|sid20\d|dcm\d|med17|me7|md1|mg1|pcr2", m)}
+    notes = sorted(((sum(idf.get(m, 0) for m in mots & p["mots"]) + 2 * sum(idf.get(m, 0) for m in mots & p["sujet"]),
+                     -i) for i, p in enumerate(passages)), reverse=True)
+    out, haut = "", notes[0][0] if notes else 0
+    for note, i in notes[:8]:
+        p = passages[-i]
+        if note <= 0 or note < 0.3 * haut or len(out) + len(p["texte"]) + len(p["tete"]) + 5 > maxi:
+            continue
+        out += f"\n## {p['tete']}\n{p['texte']}"
     return out
 
 
@@ -916,7 +939,7 @@ def discuter(historique: list, question: str, outils: dict = None, trace=None, m
         outils = {}
         systeme = LEGER
     else:
-        systeme = SYSTEME.format(kb=_kb())
+        systeme = SYSTEME.format(kb=_kb_pertinent(question, 5000))
     fixe = _avec_memoire(systeme)
     msgs = [{"role": "system", "content": fixe + ("\nConnaissances :\n" + _kb_pertinent(question)
                                                   if niveau == "savoir" else "") + _exemples_qr(question)}]

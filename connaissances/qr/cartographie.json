@@ -224,7 +224,7 @@
     "little endian big endian",
     "c'est quoi le format hi-lo lo-hi"
    ],
-   "r": "Les valeurs sur 16 bits peuvent être stockées octet de poids fort en premier (« Hi-Lo », big endian) ou l'inverse (« Lo-Hi », little endian). En général : EDC15/EDC16 (processeurs Motorola/Freescale) en Hi-Lo, EDC17 (Infineon TriCore) en Lo-Hi. Un mauvais choix donne des valeurs incohérentes, d'où l'intérêt de vérifier sur une carte connue.",
+   "r": "Les valeurs sur 16 bits peuvent être stockées octet de poids fort en premier (« Hi-Lo », big endian) ou l'inverse (« Lo-Hi », little endian). En général : EDC16, SID803 et MED9 (processeurs Freescale) en Hi-Lo ; EDC15 et ME7 (Infineon C167), EDC17, MED17 et PCR2.1 (Infineon TriCore) en Lo-Hi. Un mauvais choix donne des valeurs incohérentes, d'où l'intérêt de vérifier sur une carte connue.",
    "niveau": "probable",
    "sources": [
     "référence technique"
@@ -283,7 +283,7 @@
     "référence technique"
    ],
    "cles": [
-    "pcr"
+    "pcr2"
    ]
   },
   {
