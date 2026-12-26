@@ -343,6 +343,19 @@ async function chargerStages() {
     try { const r = await api("/api/stage/propre", {json:{niveau:$("#propreNiv").value}}); afficherBanc(r); vue("banc"); majApresModif(); }
     finally { occupe(e.target, false); }
   };
+  $("#cartesStage").insertAdjacentHTML("afterbegin", `<div class="stage stage-objectif" style="grid-column:1/-1"><h2>Réglage par objectif</h2>
+    <p id="avertOrigine" class="alerte attention" hidden><b></b><span></span></p>
+    <p>MapGab essaie des centaines de réglages au banc virtuel et te propose le meilleur pour ce que tu cherches :
+      puissance, réactif, fiable ou éco. Rien n'est modifié tant que tu n'as pas choisi.</p>
+    <p class="petit">Le matériel coché dans la case « Stage 2 » (échangeur, ligne, embrayage) est pris en compte.</p>
+    <button class="btn principal" id="btnObjectifs">Comparer les 4 réglages</button>
+    <div id="fichesObjectif"></div></div>`);
+  $("#btnObjectifs").onclick = async e => {
+    if (!etat.ouvert) return toast("Ouvre d'abord un fichier", true);
+    occupe(e.target, true);
+    try { afficherObjectifs(await api("/api/objectif/comparer", {json:{objectif:"", materiel:materielS2()}})); }
+    catch (er) {} finally { occupe(e.target, false); }
+  };
   $("#cartesStage").insertAdjacentHTML("beforeend", `<div class="stage stage-vmax"><h2>Vmax (limiteur de vitesse)</h2>
     <p id="vmaxEtat" class="petit">—</p>
     <label><input type="checkbox" id="vmaxCase"> Débrider la Vmax</label>
@@ -369,9 +382,35 @@ async function chargerStages() {
     const lu = (v.cartes || []).map(c => c.vmax_lue).find(x => x);
     if (lu) $("#vmaxAct").placeholder = Math.round(lu);
   }).catch(() => {});
-  if (etat.ouvert) api("/api/stage/niveau").then(n => { $("#niveauStage").textContent = n.texte; }).catch(() => {});
+  if (etat.ouvert) api("/api/stage/niveau").then(n => {
+    $("#niveauStage").textContent = n.texte;
+    $("#avertOrigine").hidden = !n.avertissement;
+    $("#avertOrigine span").textContent = n.avertissement || "";
+  }).catch(() => {});
   if (etat.ouvert) planStage(etat.stagePlan || "4");
   stageMax();
+}
+
+// ---------- réglage par objectif : quatre propositions chiffrées, gains et pertes ----------
+function afficherObjectifs(r) {
+  const col = [["Origine", "origine"], ...(r.fiches[0] && r.fiches[0].ouverte ? [["Ta carto", "ouverte"]] : [])];
+  const cel = (f, c, x) => (f[c] || {})[x] ?? "—";
+  const F = r.fiches, L = [["Puissance maxi (ch)", "puissance_ch"], ["Couple maxi (Nm)", "couple_nm"],
+    ["Lambda mini", "lambda_mini"], ["Échappement maxi (°C)", "echappement_c"]];
+  if (!F.length) { $("#fichesObjectif").innerHTML = "<p>Aucun réglage ne tient dans les limites du profil moteur.</p>"; return; }
+  const lig = (t, g) => `<tr><td>${t}</td>${col.map(([, c]) => `<td>${g(F[0], c)}</td>`).join("")}${F.map(f => `<td><b>${g(f, "nouveau")}</b></td>`).join("")}</tr>`;
+  $("#fichesObjectif").innerHTML = `<div style="overflow-x:auto"><table class="petit"><tr><th></th>${col.map(([t]) => `<th>${t}</th>`).join("")}${F.map(f => `<th>${f.titre}</th>`).join("")}</tr>
+    ${L.map(([t, x]) => lig(t, (f, c) => cel(f, c, x))).join("")}
+    ${[2000, 3000, 4000].map(n => lig(`Couple à ${n} tr/min (Nm)`, (f, c) => ((f[c] || {}).couple || {})[n] ?? "—")).join("")}
+    ${lig("Demande à 40 % de pédale, 2000 tr/min (Nm)", (f, c) => f.pedale_40[c] ?? "—")}</table></div>
+    ${F.map(f => `<p><b>${f.titre}</b> : ${f.but}.${f.pertes.length ? " <i>En échange : " + f.pertes.join(" ; ") + ".</i>" : ""}${f.note ? " " + f.note : ""}<br>
+      <button class="btn" data-obj="${f.objectif}">Appliquer « ${f.titre} »</button></p>`).join("")}
+    <p class="petit">${r.essais} essais. ${r.note}${r.materiel_complet ? "" : " Matériel d'origine : réglages limités (échangeur et ligne non cochés)."}</p>`;
+  $$("#fichesObjectif [data-obj]").forEach(b => b.onclick = async () => {
+    occupe(b, true);
+    try { const x = await api("/api/objectif", {json:{objectif:b.dataset.obj, materiel:materielS2()}}); afficherBanc(x); vue("banc"); majApresModif(); }
+    catch (er) {} finally { occupe(b, false); }
+  });
 }
 
 // ---------- stage max : paliers validés un par un par un log pied au plancher ----------

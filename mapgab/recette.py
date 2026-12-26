@@ -10,8 +10,11 @@ RECETTES = {
           "rail": 4, "pedale_min": 0.6, "regime_min": 1500, "regime_max": 4750},
     # Vrai stage 2 (turbo d'origine poussé à sa limite sûre, avec échangeur renforcé et ligne libérée — FAP, catalyseur
     # et EGR conservés) : ≈ +30–35 % de couple au lieu des +18 % de l'ancien « stage 2 » (qui était un stage 1+).
-    "2": {"demande": 30, "limiteur": 32, "fumee": -12, "lambda_plancher": 1.03, "turbo": 16, "turbo_plus_mbar": 280,
-          "rail": 8, "duree": 10, "pedale_min": 0.5, "regime_min": 1500, "regime_max": 4750},
+    # Le turbo redescend après 3500 tr/min comme sur l'origine (« turbo_haut » : gain maxi à 4500 tr/min) et le lambda reste
+    # à 1,09 : au banc, 2600 mbar tenus jusqu'à 4500 et lambda 1,03 montaient l'échappement à 815 °C pour peu de gain. La
+    # durée d'injection n'est plus rallongée : cela ajoutait du gazole que le calculateur ne voyait pas.
+    "2": {"demande": 30, "limiteur": 32, "fumee": -12, "lambda_plancher": 1.09, "turbo": 16, "turbo_plus_mbar": 280,
+          "turbo_haut": 10, "rail": 8, "pedale_min": 0.5, "regime_min": 1500, "regime_max": 4750},
 }
 # Matériel exigé pour le vrai stage 2 : sans lui, l'air plus chaud et l'échappement freiné font monter l'EGT et la fumée.
 MATERIEL_STAGE2 = {"intercooler": "Échangeur (intercooler) renforcé / plus gros",
@@ -28,8 +31,8 @@ def recette_max(n: int):
     """Palier n du stage max : au-delà du vrai stage 2, +3 % de couple, +2 % / +50 mbar de turbo et +1 % de rail par
     palier, chacun validé par un log sain du palier précédent."""
     n = max(1, min(PALIERS_MAX, int(n)))
-    return {"demande": 30 + 3 * n, "limiteur": 32 + 3 * n, "fumee": -12 - n, "lambda_plancher": max(1.02, 1.03 - 0.002 * n),
-            "turbo": 16 + 2 * n, "turbo_plus_mbar": 280 + 50 * n, "rail": 8 + n, "duree": 10 + n, "pedale_min": 0.5,
+    return {"demande": 30 + 3 * n, "limiteur": 32 + 3 * n, "fumee": -12 - n, "lambda_plancher": round(max(1.05, 1.09 - 0.006 * n), 3),
+            "turbo": 16 + 2 * n, "turbo_plus_mbar": 280 + 50 * n, "turbo_haut": 10 + n, "rail": 8 + n, "pedale_min": 0.5,
             "regime_min": 1250, "regime_max": 4750}
 
 
@@ -186,6 +189,17 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
     for a in P.adresses(profil, "demande_conducteur"):
         c = ok(par[a])
         y0 = int(np.searchsorted(c.axe_y, c.axe_y[-1] * R["pedale_min"]))
+        if "demande_conducteur" not in formes and c.ny > 4:
+            # gain progressif de la mi-pédale au plancher : d'un bloc à partir de 50 %, la réponse faisait une marche
+            u, x = np.array(c.axe_y, float) / max(1.0, float(c.axe_y[-1])), np.array(c.axe_x, float)
+            gu = np.interp(u, [R["pedale_min"] - 0.3, 0.8], [0, 1])
+            rm = R["regime_max"]
+            gx = np.interp(x, [R["regime_min"] - 500, R["regime_min"], R["regime_min"] + 250, rm - 1500, rm - 500, rm - 250, rm],
+                           [0, .6, 1, 1, .7, .55, 0])
+            r = modif.modifier_carte(data, c, ratio=1 + R["demande"] / 100 * np.outer(gu, gx), valeur_max=lim_nm + 300,
+                                     plafond=max(40, R["demande"] + 5))
+            note("demande_conducteur", c, r)
+            continue
         note("demande_conducteur", c, mod("demande_conducteur", c, R["demande"], lignes=(y0, None),
              colonnes=(X(c, R["regime_min"]), X(c, R["regime_max"]) + 1), valeur_max=lim_nm + 300, plafond=max(40, R["demande"] + 5)))
     c = ok(par[P.adresses(profil, "limiteur_couple")[0]])
@@ -202,8 +216,17 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
     c = ok(par[P.adresses(profil, "consigne_turbo")[0]])
     pmax = min(c.lire(bytes(data)).max() + R["turbo_plus_mbar"], M.get("turbo_max_mbar", 2600) / E["turbo"])
     q0 = int(np.searchsorted(c.axe_y, 3500))
-    note("consigne_turbo", c, mod("consigne_turbo", c, R["turbo"], lignes=(q0, None),
-         colonnes=(X(c, 1750), X(c, R["regime_max"] - 250) + 1), valeur_max=pmax))
+    o = c.lire(bytes(data)).astype(float)
+    r = mod("consigne_turbo", c, R["turbo"], lignes=(q0, None),
+            colonnes=(X(c, 1750), X(c, R["regime_max"] - 250) + 1), valeur_max=pmax)
+    if R.get("turbo_haut") and not formes:
+        x = np.array(c.axe_x, float)
+        plafond = o * (1 + np.interp(x, [3500, 4500], [R["turbo"], R["turbo_haut"]]) / 100)
+        m = c.lire(bytes(data)).astype(float)
+        m = np.where(x > 3500, np.minimum(m, np.maximum(plafond, o)), m)
+        data[c.data_offset:c.fin] = c.encoder(m)
+        r |= {"max_apres": int(np.rint(m).max()), "cellules_changees": int((np.rint(m) != o).sum())}
+    note("consigne_turbo", c, r)
     if R.get("turbo_max_pct") and P.adresses(profil, "turbo_max"):     # style pro : SVBL en %
         c = ok(par[P.adresses(profil, "turbo_max")[0]])
         note("turbo_max", c, modif.modifier_carte(data, c, pourcent=R["turbo_max_pct"], plafond=30,

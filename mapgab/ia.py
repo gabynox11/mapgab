@@ -161,6 +161,8 @@ MÉTHODE (toujours dans cet ordre) :
 5. Puissance maxi : stage 1, stage 2, puis paliers « max1 » à « max8 » (stage_max_etat). Un palier n'est permis qu'après un
    log pied au plancher sain du précédent (controler_palier). Au premier défaut (turbo qui ne suit pas ou dépasse, rail qui
    décroche, EGT, air trop chaud, fumée, patinage), on garde le palier précédent : c'est le maximum de ce moteur.
+   Quand il dit ce qu'il cherche (plus vif, plus fiable, plus de chevaux, économique), appelle comparer_objectifs et
+   présente gains ET pertes. Carto déjà modifiée : préviens qu'un stage dessus risque d'être faux, mais ne l'interdis pas.
 6. Après toute modification : banc_virtuel, commente ch, Nm, lambda, EGT et alertes.
 7. Avant écriture : checksum corrigé par WinOLS / ECM Titanium, et toujours garder l'original.
 
@@ -1025,7 +1027,7 @@ def _historique(historique, n, maxi):
 # 46 outils pèsent près de la moitié de la mémoire de travail : on ne donne que ceux que la question peut utiliser
 _BASE_OUTILS = ["fichier_ouvert", "lister_cartes", "voir_carte", "expertise", "croisement_sources", "profil_moteur"]
 _GROUPES = [
-    (r"stage|palier|puissance|chevaux|\bch\b|gagn|pouss|optimi|appliqu|pro\b|mappeur", ["appliquer_stage", "niveau_stage", "stage_propre", "banc_virtuel", "profil_stage",
+    (r"stage|palier|puissance|chevaux|\bch\b|r[ée]acti|\bvi(f|ve)\b|fiab|[ée]co|p[ée]dale|gagn|pouss|optimi|appliqu|pro\b|mappeur", ["comparer_objectifs", "regler_objectif", "appliquer_stage", "niveau_stage", "stage_propre", "banc_virtuel", "profil_stage",
                                                                              "stage_max_etat", "controler_palier", "propositions_bibliotheque", "annuler_tout"]),
     (r"banc|lambda|fum|couple|avant.*apr[eè]s", ["banc_virtuel"]),
     (r"modifi|augment|baiss|mont|%|diminu|corrig|change", ["modifier_carte", "banc_virtuel", "annuler_tout", "corriger_expertise", "affiner_expertise"]),

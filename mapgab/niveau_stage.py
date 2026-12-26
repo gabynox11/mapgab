@@ -103,10 +103,10 @@ def classer(ecarts, moteur):
     return "origine"
 
 
-def detecter(data, profil, cartes):
+def detecter(data, profil, cartes, ori=None, nom=None):
     """{niveau, ecarts, origine (nom), raison}. niveau None = pas d'origine trouvée ou cartes non identifiées."""
     from pathlib import Path
-    ori, chemin = origine(data)
+    ori, chemin = (ori, nom) if ori is not None else origine(data)
     if ori is None:
         return {"niveau": None, "raison": "fichier d'origine du même logiciel absent de la bibliothèque"}
     if ori == bytes(data):

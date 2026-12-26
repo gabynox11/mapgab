@@ -18,9 +18,9 @@ PART_ECHAPPEMENT = 0.33
 
 
 class _Lecteur:
-    def __init__(self, data: bytes):
+    def __init__(self, data: bytes, cartes=None):
         self.data = data
-        self.cartes = trouver_cartes(data, courbes=True)
+        self.cartes = cartes or trouver_cartes(data, courbes=True)
         self.par_entete = {c.offset: c for c in self.cartes}
         self.par_donnees = {c.data_offset: c for c in self.cartes}
 
@@ -55,11 +55,11 @@ def _couple_depuis_quantite(c, v, regime, q_brut):
     return _interp1(qcol[idx], ys[idx], q_brut)
 
 
-def simuler(data: bytes, profil: dict) -> dict:
+def simuler(data: bytes, profil: dict, cartes=None) -> dict:
     manque = P.manquants(profil)
     if manque:
         raise ValueError("Profil incomplet, cartes à assigner : " + ", ".join(P.ROLES[m][0] for m in manque))
-    L, M, E = _Lecteur(data), profil["moteur"], P.ECHELLES
+    L, M, E = _Lecteur(data, cartes), profil["moteur"], P.ECHELLES
     g = lambda role: [L.carte(a) for a in P.adresses(profil, role)]
     dem, lim, fmtc = g("demande_conducteur")[0], g("limiteur_couple")[0], g("couple_vers_quantite")[0]
     fum, tur = g("limiteur_fumee")[0], g("consigne_turbo")[0]
@@ -73,6 +73,8 @@ def simuler(data: bytes, profil: dict) -> dict:
     r_max = min(P.REGIME_MAX_AUTORISE, max(M["regime_max"], P.regime_gain(M)))
     regimes = np.arange(M["regime_min"], r_max + 1, M["pas_regime"])
     eta0 = M.get("rendement_maxi", 0.39)
+    # au bout de l'axe quantité, la carte de durée ne suit plus : l'injecteur ne donne pas un milligramme de plus
+    q_duree = float(duree.axe_y[-1]) if duree is not None and duree.ny > 1 and 4000 <= duree.axe_y[-1] <= 20000 else None
     lignes = []
     for n in regimes:
         dv = V[dem.offset]
@@ -94,6 +96,8 @@ def simuler(data: bytes, profil: dict) -> dict:
                 break
             q = q_nouv
         bride = "fumée" if q_fumee < q_dem else ("limiteur couple" if couple_lim < couple_dem else "demande")
+        if q_duree and q > q_duree:
+            q, bride = q_duree, "durée d'injection"
         couple = _couple_depuis_quantite(fmtc, V[fmtc.offset], n, q) * E["couple"]
         q_mg = q * E["quantite"]
         lam = m_air / (q_mg * STOECH) if q_mg > 0 else 9.99
@@ -115,7 +119,68 @@ def simuler(data: bytes, profil: dict) -> dict:
                        "air_mg": m_air, "lambda": lam, "lambda_mini_carte": lam_min, "egt_c": egt,
                        "rail_bar": r_bar, "angle_injection_deg": angle, "bride_par": bride,
                        "couple_demande_nm": couple_dem * E["couple"], "couple_limite_nm": couple_lim * E["couple"]})
-    return {"points": lignes}
+    return {"points": lignes, "_duree": (duree, V[duree.offset]) if duree and rail else None}
+
+
+def gazole_reel(res, ref):
+    """Durée d'injection changée à quantité égale : l'injecteur donne plus (ou moins) que ce que croit le calculateur.
+    Le lambda et la température sont recalculés sur le gazole réellement injecté."""
+    a, b = res.get("_duree"), (ref or {}).get("_duree")
+    if not a or not b or a[1].shape != b[1].shape or (a[1] == b[1]).all():
+        return
+    for p in res["points"]:
+        if not p["quantite_mg"] or p["rail_bar"] is None:
+            continue
+        x, y = p["rail_bar"] / P.ECHELLES["rail_axe"], p["quantite_mg"] / P.ECHELLES["quantite"]
+        o = _interp2(b[0], b[1], x, y)
+        k = _interp2(a[0], a[1], x, y) / o if o > 0 else 1.0
+        if abs(k - 1) < 0.01:
+            continue
+        p["gazole_reel_pct"] = (k - 1) * 100
+        p["egt_c"] = p["egt_c"] * 1.0 if k <= 1 else (p["egt_c"] - 45) * k * (p["air_mg"] + p["quantite_mg"]) / \
+            (p["air_mg"] + p["quantite_mg"] * k) + 45
+        p["lambda"] = p["lambda"] / k
+
+
+def _plages(regimes, pas=250):
+    """[1750, 2000, 2250, 4000] → « 1750–2250 et 4000 tr/min »"""
+    out = []
+    for r in regimes:
+        if out and r - out[-1][1] <= pas:
+            out[-1][1] = r
+        else:
+            out.append([r, r])
+    t = [f"{a}–{b}" if a != b else f"{a}" for a, b in out]
+    return (", ".join(t[:-1]) + " et " + t[-1] if len(t) > 1 else t[0]) + " tr/min"
+
+
+DEJA = " — déjà présent dans le fichier de référence"
+
+
+def _par_regime(pts, ref, cle, hors, pire, marge):
+    """Sépare les régimes hors limite : ceux que l'origine avait déjà (à la marge près) et ceux créés par la carto."""
+    R = {p["regime"]: p[cle] for p in (ref or {"points": []})["points"]}
+    deja, crees = [], []
+    for p in pts:
+        if hors(p[cle]):
+            o = R.get(p["regime"])
+            (deja if o is not None and hors(o) and not pire(p[cle], o, marge) else crees).append(p)
+    return deja, crees, R
+
+
+def marches(res, ref):
+    """Cassures : entre deux régimes voisins, le couple saute nettement plus que sur l'origine (à-coup au volant)."""
+    if not ref:
+        return []
+    a, b = ({p["regime"]: p["couple_nm"] for p in r["points"]} for r in (res, ref))
+    n = sorted(set(a) & set(b))
+    c, o = [a[x] for x in n], [b[x] for x in n]
+    out = []
+    for i in range(1, len(n)):
+        d, e = c[i] - c[i - 1], o[i] - o[i - 1]
+        if n[i - 1] >= 1500 and n[i] <= 4750 and abs(d) > 1.3 * abs(e) + 30:
+            out.append((n[i - 1], n[i], d))
+    return out
 
 
 def _pic(points, cle):
@@ -131,19 +196,37 @@ def controler(res: dict, M: dict, ref: dict = None) -> list:
         ref = {"points": [p for p in ref["points"] if p["regime"] >= 1500] or ref["points"]}
     def ajoute(niv, txt):
         A.append({"niveau": niv, "texte": txt})
-    deja = lambda cond: " — déjà présent dans le fichier de référence" if ref and cond(ref["points"]) else ""
     lmin = min(p["lambda"] for p in pts)
-    lref = lambda r: min(p["lambda"] for p in r) <= lmin + 0.01
-    if lmin < 1.0:
-        ajoute("danger", f"Lambda mini {lmin:.2f} : fumée noire et EGT élevées assurées" + deja(lref))
-    elif lmin < M["lambda_mini"]:
-        ajoute("attention", f"Lambda mini {lmin:.2f} < {M['lambda_mini']} : risque de fumée" + deja(lref))
-    else:
+    dj, cr, R = _par_regime(pts, ref, "lambda", lambda v: v < M["lambda_mini"] - 0.001, lambda v, o, m: v < o - m, 0.01)
+    for l, suite in ((cr, ""), (dj, DEJA)):
+        if l:
+            m = min(l, key=lambda p: p["lambda"])
+            o = R.get(m["regime"])
+            ajoute("danger" if m["lambda"] < 1.0 else "attention",
+                   f"Lambda {m['lambda']:.2f} à {m['regime']} tr/min (mini conseillé {M['lambda_mini']}), "
+                   + ("fumée noire assurée" if m["lambda"] < 1.0 else "risque de fumée") + f" : {_plages([p['regime'] for p in l])}"
+                   + (suite if suite else f" — créé par la modification (origine {o:.2f})" if o is not None else ""))
+    if not dj and not cr:
         ajoute("ok", f"Lambda mini {lmin:.2f} : combustion propre")
     egt = max(p["egt_c"] for p in pts)
-    eref = lambda r: max(p["egt_c"] for p in r) >= egt - 5
-    ajoute("danger" if egt > M["egt_max_c"] + 50 else "attention" if egt > M["egt_max_c"] else "ok",
-           f"EGT estimée maxi {egt:.0f} °C (limite {M['egt_max_c']} °C)" + (deja(eref) if egt > M["egt_max_c"] else ""))
+    dj, cr, R = _par_regime(pts, ref, "egt_c", lambda v: v > M["egt_max_c"], lambda v, o, m: v > o + m, 5)
+    for l, suite in ((cr, ""), (dj, DEJA)):
+        if l:
+            m = max(l, key=lambda p: p["egt_c"])
+            o = R.get(m["regime"])
+            ajoute("danger" if m["egt_c"] > M["egt_max_c"] + 50 else "attention",
+                   f"Échappement estimé à {m['egt_c']:.0f} °C à {m['regime']} tr/min (limite {M['egt_max_c']} °C) : "
+                   + _plages([p["regime"] for p in l])
+                   + (suite if suite else f" — créé par la modification (origine {o:.0f} °C)" if o is not None else ""))
+    if not dj and not cr:
+        ajoute("ok", f"EGT estimée maxi {egt:.0f} °C (limite {M['egt_max_c']} °C)")
+    gz = [p for p in pts if p.get("gazole_reel_pct", 0) > 3]
+    if gz:
+        m = max(gz, key=lambda p: p["gazole_reel_pct"])
+        ajoute("attention", f"Durée d'injection rallongée : environ {m['gazole_reel_pct']:.0f} % de gazole de plus que ce que "
+               f"croit le calculateur ({_plages([p['regime'] for p in gz])}). Lambda et température en tiennent compte.")
+    for x, y, d in marches(res, ref):
+        ajoute("attention", f"Cassure de couple entre {x} et {y} tr/min ({d:+.0f} Nm d'un coup) : à lisser")
     c, r = _pic(pts, "couple_nm")
     from .expertise import effectif
     Me = effectif(M)                              # limite + tolérance du profil (0 à 10 %)
@@ -165,7 +248,7 @@ def controler(res: dict, M: dict, ref: dict = None) -> list:
         ajoute("attention", f"Consigne turbo bridée par la pression maxi sur {len(bride)} régimes : relever la carte maxi si voulu")
     fum = [p["regime"] for p in pts if p["bride_par"] == "fumée"]
     if fum:
-        ajoute("attention", f"Le limiteur de fumée bride la quantité de {fum[0]} à {fum[-1]} tr/min : le gain y est limité")
+        ajoute("attention", f"Le limiteur de fumée bride la quantité ({_plages(fum)}) : le gain y est limité")
     sat = [p for p in pts if p["quantite_mg"] >= 99.5]
     if sat:
         ajoute("danger", "Quantité au bout de la carte couple→quantité : prolonger la carte")
@@ -180,16 +263,22 @@ def controler(res: dict, M: dict, ref: dict = None) -> list:
     return A
 
 
-def banc(data: bytes, profil: dict, data_ref: bytes = None) -> dict:
-    """Simule le fichier (et la référence si fournie), calibre si la puissance d'origine est connue."""
+def banc(data: bytes, profil: dict, data_ref: bytes = None, data_origine: bytes = None) -> dict:
+    """Simule le fichier (et la référence si fournie), calibre si la puissance d'origine est connue.
+    data_origine : vraie origine quand la référence (ou le fichier seul) est déjà modifiée ; elle sert au calage."""
     M = profil["moteur"]
     res = simuler(data, profil)
     ref = simuler(data_ref, profil) if data_ref else None
+    ori = simuler(data_origine, profil) if data_origine else None
+    for x in (res, ref):
+        if x:
+            gazole_reel(x, ori or ref)
+    tous = [x for x in (res, ref, ori) if x]
     k = 1.0
     if (M.get("puissance_origine_ch") or M.get("couple_origine_nm")) and (ref or not data_ref):
         # Calage sur la fiche technique : le couple d'origine fixe l'échelle au régime du pic de couple, la
         # puissance d'origine celle du pic de puissance ; entre les deux, la correction varie en douceur.
-        base = ref or res
+        base = ori or ref or res
         pts = base["points"]
         pc = max(pts, key=lambda p: p["couple_nm"])
         pp = max(pts, key=lambda p: p["puissance_ch"])
@@ -204,18 +293,18 @@ def banc(data: bytes, profil: dict, data_ref: bytes = None) -> dict:
             if n >= n2:
                 return kp
             return kc + (kp - kc) * (n - n1) / (n2 - n1)
-        for r in filter(None, (res, ref)):
+        for r in tous:
             for p in r["points"]:
                 f = kn(p["regime"])
                 for cle in ("couple_nm", "puissance_ch", "puissance_roue_ch"):
                     p[cle] *= f
         k = kp
-    base = ref or res
+    base = ori or ref or res
     pr0 = max(p["puissance_reelle_ch"] for p in base["points"])
-    cible = M.get("puissance_origine_ch") or (max(p["puissance_ch"] for p in base["points"]) if ref else None)
+    cible = M.get("puissance_origine_ch") or (max(p["puissance_ch"] for p in base["points"]) if ref or ori else None)
     kr = cible / pr0 if cible and pr0 else 1.0
     kr = min(1.25, max(0.8, kr))       # le rendement ne s'écarte pas de plus de 20-25 % du modèle physique
-    for r in filter(None, (res, ref)):
+    for r in tous:
         for p in r["points"]:
             p["puissance_reelle_ch"] *= kr
             p["couple_reel_nm"] *= kr
@@ -242,6 +331,8 @@ def banc(data: bytes, profil: dict, data_ref: bytes = None) -> dict:
     texte = {"ok": "aucun problème détecté", "attention": "points à surveiller", "danger": "risque créé par la modification"}[niv]
     if anciens and niv != "danger":
         texte = f"{len(anciens)} risque(s) déjà présent(s) à l'origine"
+    for x in tous:
+        x.pop("_duree", None)
     return {"modifie": res, "reference": ref, "resume": resume(res), "resume_ref": resume(ref),
             "alertes": alertes, "verdict": niv, "verdict_texte": texte, "calibration": round(k, 3),
             "calibration_reelle": round(kr, 3),

@@ -202,6 +202,29 @@ def _manifeste_signe(local, distant, jeton, journal):
     return json.dumps(m, ensure_ascii=False, indent=0, sort_keys=True).encode("utf-8")
 
 
+def examen():
+    """Avant de publier : l'assistant et les réglages repassent leur examen. Rend le premier échec, ou None."""
+    import os
+    import subprocess
+    import sys
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    py = Path(sys.executable)
+    if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
+        py = py.with_name("python.exe")
+    for nom in ("test_assistant.py", "test_reglages.py"):
+        f = RACINE / "savoir" / "tests" / nom
+        if not f.exists():
+            continue
+        try:
+            r = subprocess.run([str(py), str(f)], cwd=str(RACINE), env=env, capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return f"{nom} : {type(e).__name__}"
+        if r.returncode:
+            return f"{nom} : " + ((r.stdout or r.stderr).strip().splitlines() or ["échec"])[-1][:200]
+    return None
+
+
 def publier(journal=_rien, essai=False):
     if not JETON.exists():
         journal("Publication GitHub : pas de jeton (publication_jeton.txt), rien n'est envoyé.", "attention")
@@ -269,6 +292,10 @@ def publier(journal=_rien, essai=False):
         return []
     if essai:
         return changes + [f"(supprimé) {p}" for p in supprimes]
+    rate = examen() if any(c.endswith((".py", ".json")) and c != MANIFESTE for c in changes) else None
+    if rate:
+        journal(f"Publication GitHub bloquée : l'examen automatique a échoué ({rate}). Rien n'est envoyé.", "danger")
+        return None
 
     entrees = []
     for rel in changes:

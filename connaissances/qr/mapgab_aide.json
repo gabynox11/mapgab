@@ -73,6 +73,31 @@
    "sources": [
     "MapGab"
    ]
+  },
+  {
+   "q": [
+    "c'est quoi le réglage par objectif",
+    "comment utiliser le réglage par objectif",
+    "comment comparer puissance réactif fiable éco"
+   ],
+   "r": "Onglet Stages → « Réglage par objectif » → « Comparer les 4 réglages ». MapGab essaie des centaines de réglages au banc virtuel et propose le meilleur pour : puissance (le plus de chevaux dans les limites), réactif (plus vif à la pédale), fiable (marge sur la chaleur et le turbo), éco (couple en bas, fumée limitée). Chaque proposition montre ses gains et ce qu’elle coûte. Rien n’est modifié tant que tu n’as pas cliqué sur « Appliquer ». Ce sont des estimations : confirme par un log pleine charge.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  },
+  {
+   "q": [
+    "pourquoi mapgab dit carto déjà modifiée",
+    "que veut dire carto déjà modifiée",
+    "peut-on faire un stage sur une carto déjà modifiée",
+    "faire un stage 2 sur un stage 1 déjà modifié"
+   ],
+   "r": "MapGab a comparé ta carto à la lecture d’origine du même logiciel et a trouvé des réglages de puissance changés. Un stage appliqué dessus s’ajoute à celui qui y est déjà : trop de turbo ou de gazole, et des chevaux affichés faux. Ce n’est pas interdit, mais à éviter : ouvre plutôt la lecture d’origine et applique le stage dessus. Le « Réglage par objectif », lui, recalcule les cartes de puissance depuis l’origine quand elle est dans MapGab.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
   }
  ]
 }

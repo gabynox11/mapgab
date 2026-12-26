@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from . import detect, maps, modif, recette, banc, biblio, profils as P, ia, stages, formats, definitions as DF
 from . import universel as U
+from . import origine as OG
 
 RACINE = Path(__file__).resolve().parent.parent
 FICHIERS = RACINE / "fichiers"
@@ -2181,7 +2182,7 @@ def _etiquette_stage(stage_main=None):
     st = S.stage_applique if S.stage_applique and S.journal[:S.n_stage] else None
     if st:
         t = (f"STAGE2_MAX{str(st)[3:]}" if str(st).lower().startswith("max") else
-             "CT_PROPRE" if str(st).lower() == "ct" else f"STAGE{st}")
+             "CT_PROPRE" if str(st).lower() == "ct" else str(st)[9:].upper() if str(st).startswith("objectif_") else f"STAGE{st}")
         return t + ("_PLUS_MANUEL" if len(S.journal) > S.n_stage else "")
     if stage_main and str(stage_main).strip() in "1234" and str(stage_main).strip():
         return f"STAGE{str(stage_main).strip()}"
@@ -2216,6 +2217,81 @@ class Stage(BaseModel):
     stage: str
     materiel: dict | None = None             # vrai stage 2 : {"intercooler": bool, "ligne": bool, "embrayage_nm": int}
     style: str = "mapgab"                    # « mapgab » (recette MapGab, poussée) ou « pro » (appris sur la bibliothèque)
+
+
+def _origine_ouverte():
+    """État de la carto ouverte (origine, modifiée, inconnue…), recalculé si le fichier ou les cartes connues changent."""
+    cle = (S.nom, id(S.base), json.dumps((S.profil or {}).get("cartes", {}), sort_keys=True), len(S.cartes))
+    if getattr(S, "_origine_cle", None) != cle:
+        try:
+            S._origine = OG.analyser(S.base, _chemin(S.nom), S.profil, S.cartes, S.sw, ORIGINE)
+        except Exception as e:  # noqa — jamais bloquant
+            S.log(f"Contrôle de l'origine indisponible : {e}", "attention")
+            S._origine = {"etat": "inconnue", "origine": None, "nom": None, "roles": [], "niveau": None, "texte": ""}
+        S._origine_cle = cle
+    return S._origine
+
+
+class Objectif(BaseModel):
+    objectif: str
+    materiel: dict | None = None
+
+
+def _chercher_objectifs(materiel):
+    from . import objectif as OB
+    S.exige()
+    faibles = _cartes_peu_sures("2")
+    if faibles:
+        raise HTTPException(400, "Réglage refusé par sécurité : ces cartes ne sont que supposées — " + " ; ".join(faibles)
+                            + ". Confirme-les par les logs guidés de l'onglet Identification.")
+    org = _origine_ouverte()
+    ori = org["origine"] or bytes(S.base)
+    with PG.Tache("Essais au banc virtuel", type_="analyse") as t:
+        try:
+            r = OB.chercher(bytes(S.base), ori, S.profil, S.cartes, materiel,
+                            avance=lambda i, n: t.avance(fait=i, total=n, etape=f"Essai {i} / {n}"))
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    return OB, org, ori, r
+
+
+@app.post("/api/objectif/comparer")
+def objectif_comparer(o: Objectif):
+    """Les quatre réglages possibles, avec leurs gains et leurs pertes. Rien n'est modifié."""
+    OB, org, ori, r = _chercher_objectifs(o.materiel)
+    fiches = []
+    for k, g in r["reglages"].items():
+        d = bytearray(S.base)
+        OB.appliquer(d, ori, S.profil, S.cartes, g, r["moteur"], r["R"])
+        fiches.append(OB.fiche(k, d, ori, bytes(S.base) if org["etat"] == "modifiee" else None, S.profil, S.cartes))
+    S.log(f"Réglage par objectif : {r['essais']} essais au banc virtuel, {len(fiches)} proposition(s)", "banc")
+    return json.loads(json.dumps({"fiches": fiches, "essais": r["essais"], "materiel_complet": r["complet"],
+                                  "avertissement": org["texte"] if org["etat"] in OG.AVERTIR else "",
+                                  "note": "Estimations du banc virtuel (± 10 %), à confirmer par un log pleine charge."}, default=_f))
+
+
+@app.post("/api/objectif")
+def objectif_appliquer(o: Objectif):
+    """Applique le réglage choisi sur la copie de travail, puis lance le banc."""
+    from . import objectif as OB
+    k = OB.reconnaitre(o.objectif)
+    if k is None:
+        raise HTTPException(400, "Objectif inconnu : puissance, réactif, fiable ou éco")
+    OB, org, ori, r = _chercher_objectifs(o.materiel)
+    if k not in r["reglages"]:
+        raise HTTPException(400, f"Aucun réglage « {OB.OBJECTIFS[k]['titre']} » ne tient dans les limites du profil moteur.")
+    with S.verrou:
+        S.travail, S.journal, S.n_enregistre = bytearray(S.base), [], 0
+        S.journal += [{**e, "source": f"objectif {OB.OBJECTIFS[k]['titre'].lower()}"} for e in
+                      OB.appliquer(S.travail, ori, S.profil, S.cartes, r["reglages"][k], r["moteur"], r["R"])]
+    S.stage_applique, S.n_stage = f"objectif_{k}", len(S.journal)
+    if org["etat"] == "modifiee":
+        S.log(f"Carto déjà modifiée : les cartes de puissance sont recalculées depuis l'origine « {org['nom']} », le reste du "
+              "fichier est gardé.", "attention")
+    S.log(f"Réglage « {OB.OBJECTIFS[k]['titre']} » appliqué ({len(S.journal)} cartes, {r['essais']} essais). "
+          "Checksum à corriger avant d'écrire.", "ok")
+    threading.Thread(target=auto_expertise, args=("objectif", False), daemon=True).start()
+    return banc_virtuel()
 
 
 @app.get("/api/stages")
@@ -2253,6 +2329,7 @@ def _cartes_peu_sures(stage):
 @app.post("/api/stage")
 def appliquer_stage(s: Stage):
     S.exige()
+    org = _origine_ouverte()
     faibles = _cartes_peu_sures(s.stage)
     if faibles:
         msg = ("Stage refusé par sécurité : ces cartes ne sont que supposées — " + " ; ".join(faibles)
@@ -2262,7 +2339,10 @@ def appliquer_stage(s: Stage):
     with S.verrou:
         S.travail, S.journal, S.n_enregistre = bytearray(S.base), [], 0
         S.log(("Application de la carto Contrôle technique" if str(s.stage).lower() == "ct" else
-               f"Application du stage {s.stage}") + " sur la base d'origine…", "modif")
+               f"Application du stage {s.stage}") + (" par-dessus une carto déjà modifiée…" if org["etat"] in OG.AVERTIR
+                                                     else " sur la base d'origine…"), "modif")
+        if org["etat"] in OG.AVERTIR:
+            S.log("⚠ " + org["texte"], "attention")
         try:
             from . import biblio as _B
             recette.appliquer(S.travail, S.profil, s.stage, S.journal, log=lambda t: S.log(t, "modif"),
@@ -2291,9 +2371,12 @@ def stage_niveau():
     """Quel stage est la carto ouverte (comparée à l'origine du même logiciel trouvée dans la bibliothèque) ?"""
     from . import niveau_stage as NS
     S.exige()
-    d = NS.detecter(S.base, S.profil, S.cartes)
+    org = _origine_ouverte()
+    d = NS.detecter(S.base, S.profil, S.cartes, ori=org["origine"], nom=org["nom"])
+    if org["niveau"]:                      # le journal de MapGab sait quel stage il a appliqué : plus sûr que les écarts
+        d["niveau"] = org["niveau"].replace("stage ", "")
     S.niveau_stage = d
-    return {**d, "texte": NS.texte(d)}
+    return {**d, "texte": NS.texte(d), "etat": org["etat"], "avertissement": org["texte"] if org["etat"] in OG.AVERTIR else ""}
 
 
 @app.post("/api/stage/propre")
@@ -2359,10 +2442,16 @@ def vmax_debrider(v: Vmax):
 def _detecter_niveau_auto():
     try:
         from . import niveau_stage as NS
-        d = NS.detecter(S.base, S.profil, S.cartes)
+        org = _origine_ouverte()
+        d = NS.detecter(S.base, S.profil, S.cartes, ori=org["origine"], nom=org["nom"])
+        if org["niveau"]:
+            d["niveau"] = org["niveau"].replace("stage ", "")
         S.niveau_stage = d
         if d.get("niveau"):
             S.log(NS.texte(d), "ok")
+        if org["etat"] in OG.AVERTIR:
+            S.log("⚠ " + org["texte"], "attention")
+            annoncer("Attention, cette carto n'est pas d'origine. Un stage dessus risque de ne pas être fiable.")
     except Exception as e:  # noqa
         S.log(f"Niveau de stage non déterminé ({e})", "attention")
 
@@ -2691,12 +2780,33 @@ def banc_virtuel():
 
 def _banc_virtuel():
     try:
-        r = banc.banc(bytes(S.travail), S.profil, S.base if S.journal else None)
+        org = _origine_ouverte()
+        # la vraie origine sert de référence dès qu'on l'a : une carto modifiée n'est plus prise pour une origine
+        ref = org["origine"] if org["etat"] in ("modifiee", "proche") else None
+        r = banc.banc(bytes(S.travail), S.profil, ref or (S.base if S.journal else None))
     except ValueError as e:
         raise HTTPException(400, str(e))
     if "EDC16" not in (S.ident or {}).get("verdict", ""):
         r["alertes"].insert(0, {"niveau": "attention", "texte": "Banc étalonné sur EDC16 : pour ce calculateur l'estimation est indicative "
                                 "(vérifie les rôles et unités dans le Profil)"})
+    if ref or S.journal:
+        try:
+            from . import objectif as OB
+            r["alertes"] += [{"niveau": "attention", "texte": t}
+                             for t in OB.cassures_pedale(bytes(S.travail), ref or S.base, S.profil, S.cartes)]
+        except Exception as e:  # noqa — un contrôle en plus ne doit jamais casser le banc
+            S.log(f"Contrôle de douceur indisponible : {e}", "attention")
+    r["origine"] = {"etat": org["etat"], "nom": org["nom"], "texte": org["texte"]}
+    if org["etat"] in OG.AVERTIR:
+        t = org["texte"]
+        if S.journal and str(S.stage_applique).startswith("objectif_") and org["etat"] == "modifiee":
+            t = (f"Carto ouverte déjà modifiée : les cartes de puissance ont été recalculées depuis ton origine « {org['nom']} », "
+                 "les autres zones du fichier sont restées telles quelles.")
+        elif S.journal:
+            t = "Modification faite par-dessus. " + t
+        r["alertes"].insert(0, {"niveau": "attention", "texte": t})
+    if r["verdict"] == "ok" and any(a["niveau"] == "attention" for a in r["alertes"]):
+        r["verdict"], r["verdict_texte"] = "attention", "points à surveiller"
     rs, rr = r["resume"], r["resume_ref"]
     if rr:
         S.log(f"Banc : {rr['puissance_ch']:.0f} ch / {rr['couple_nm']:.0f} Nm → {rs['puissance_ch']:.0f} ch / {rs['couple_nm']:.0f} Nm", "banc")
@@ -2939,7 +3049,22 @@ def _outils():
                             "l'utilisateur l'ait dit",
                             {"stage": "string", "intercooler": "boolean", "ligne": "boolean", "embrayage_nm": "integer",
                              "style": "string"}),
-        "niveau_stage": (lambda: {k: v for k, v in stage_niveau().items() if k in ("niveau", "texte", "ecarts")},
+        "comparer_objectifs": (lambda intercooler=False, ligne=False, embrayage_nm=0: objectif_comparer(Objectif(objectif="",
+                                   materiel={"intercooler": bool(intercooler), "ligne": bool(ligne),
+                                             "embrayage_nm": int(embrayage_nm or 0)})),
+                               "Essaie des centaines de réglages au banc virtuel et donne 4 propositions (puissance, réactif, "
+                               "fiable, éco) avec gains et pertes chiffrés. Ne modifie rien. À utiliser quand l'utilisateur "
+                               "dit ce qu'il cherche (plus vif, plus fiable, économique…)",
+                               {"intercooler": "boolean", "ligne": "boolean", "embrayage_nm": "integer"}),
+        "regler_objectif": (lambda objectif, intercooler=False, ligne=False, embrayage_nm=0:
+                            {k: v for k, v in objectif_appliquer(Objectif(objectif=str(objectif),
+                                materiel={"intercooler": bool(intercooler), "ligne": bool(ligne),
+                                          "embrayage_nm": int(embrayage_nm or 0)})).items()
+                             if k in ("resume", "resume_ref", "verdict", "alertes")},
+                            "Applique sur la copie de travail le réglage « puissance », « reactif », « fiable » ou « eco ». "
+                            "Seulement si l'utilisateur l'a demandé clairement ; ne jamais inventer le matériel",
+                            {"objectif": "string", "intercooler": "boolean", "ligne": "boolean", "embrayage_nm": "integer"}),
+        "niveau_stage": (lambda: {k: v for k, v in stage_niveau().items() if k in ("niveau", "texte", "ecarts", "avertissement")},
                          "Dit si la carto ouverte est d'origine, un stage 1, 2, 3 ou 4 (comparée à l'origine du même "
                          "logiciel dans la bibliothèque)", {}),
         "stage_propre": (lambda niveau="moyen": {k: v for k, v in stage_propre(Propre(niveau=str(niveau))).items()
@@ -3818,7 +3943,7 @@ def diag_tirage(log: str, vehicule: str = "ALFA_GT", rapport: int = 0):
         raise HTTPException(400, r["erreur"])
     if S.base is not None and S.profil and not P.manquants(S.profil):
         try:
-            b = banc.banc(bytes(S.travail), S.profil)
+            b = banc.banc(bytes(S.travail), S.profil, data_origine=_origine_ouverte()["origine"])
             r["banc"] = [{"regime": p["regime"], "ch": round(p["puissance_ch"], 1)} for p in b["modifie"]["points"]]
         except ValueError:
             pass
@@ -4330,7 +4455,7 @@ def avant_apres(maxi: int = 12):
     out.sort(key=lambda x: (not x["role"], -x["cellules"]))
     banc_r = None
     try:                                     # banc sans écrire dans le journal (appelé à chaque rafraîchissement)
-        b = json.loads(json.dumps(banc.banc(trav, S.profil, base), default=_f))
+        b = json.loads(json.dumps(banc.banc(trav, S.profil, base, _origine_ouverte()["origine"]), default=_f))
         pts = lambda k: [{"regime": p["regime"], "ch": p.get("puissance_ch"), "nm": p.get("couple_nm")}
                          for p in ((b.get(k) or {}).get("points") or [])]
         banc_r = {"avant": b.get("resume_ref"), "apres": b.get("resume"), "verdict": b.get("verdict"),
