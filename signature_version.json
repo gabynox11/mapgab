@@ -1,11 +1,11 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-26T23:36:51",
+"date": "2026-12-27T00:41:39",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
-"communaute/catalogue/EDC16/1037395299.json": "1b22e53b69aca53dea8e0433d166248a2934251009558fa553afcca53388d984",
-"communaute/catalogue/EDC16/1037400513.json": "afb253efe1773fee8bfe4bd411c656844a4e775eb42f82d8ec098f1c17089b81",
-"communaute/catalogue/index.json": "9bba313435bbf55667e7c75196e7c2c195390b60b5834c351d75638dd3f34364",
+"communaute/catalogue/EDC16/1037395299.json": "7f75a5956a1fe5cc4d9daee754cc99992c485a87be38ccb35ed53fc96eea9457",
+"communaute/catalogue/EDC16/1037400513.json": "851d2645b4800e68eff04d974b2195c3a69f179689e395dd31c1a2cb17523b41",
+"communaute/catalogue/index.json": "e93171941dcf8f232f84179fd5e6e831fcc107fc9c0472e6440cc94338d05ce7",
 "communaute/familles/DCM.json": "fa40000979313cbcaa3c7c9b7889406fb2593c34b94c559e7770584ca535d068",
 "communaute/familles/Denso.json": "7cfe8b7c742b7bf0c590076bb7607a9c246dda62f76dec25c89d8fcc03685a5c",
 "communaute/familles/EDC15.json": "32504b44dba80ba5063a38070638db76901f433962783d56f316cfa1d69aab67",
@@ -34,9 +34,9 @@
 "communaute/logs/logs_base.json": "762b3c4ec40639436713ce04d47239bf29e8a76d8e1f59699a711bf05932640b",
 "communaute/relais.json": "c79a99c3804ba19687b9409fbede433aed314ae489435b795a8140b69c866cee",
 "communaute/signatures.json": "f051023c782c0cff7415f649a238c00133d64b45101b6d5de187061fe953d368",
-"communaute/stages/tendances_base.json": "e53e0ee432481256a69e774d8138342e17b42e2ee984eeca0d9cbf837e5de2fc",
+"communaute/stages/tendances_base.json": "d429e88c9c3bcfe7ed0c8c4635413224955c96d674aa7081043cca0fc4d52b39",
 "communaute/style_pro.json": "a8c20095ab9f5c4a1f535e0b805e27f63ef567631b36ee61423b4358e609578c",
-"communaute/vehicules/vehicules_base.json": "b1d55cbefa5c0cfc1e400ebe211d4be64fb6d0139b29d61cad8ffcd7523c97e0",
+"communaute/vehicules/vehicules_base.json": "5c1e0020563ac1de66ab8d9c1629e7ac96802187daddc13b6f252103b8a3d6e7",
 "connaissances/PARAMETRES_ECU.md": "36abc6bc404b50dfe6b352859a5c6f469aa09919de4f911bee859842e54e7613",
 "connaissances/PROTOCOLES_FIAT_ALFA.md": "a166fe49b291fc5133c939aebde26a69826159a24d76174ead3ed45bac107334",
 "connaissances/analyse_logs.md": "33d5b2199168afcfc6a3744c969f6633dc1f89aef43e22ca4c9ec6508b893cf3",
@@ -199,5 +199,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "322ff0d71e34420607441a596a4f6821d89c37cf3042ecf2f1f8b8d9e588f071abfc0ce78695d3aa624227fc0701698a266c323e96f7fb0809ac24191f940f04"
+"signature": "3a9bfef63068309fc953775628142461e76375a3bd44c826b3a70261bdd08bb645c79fc79a76d5c7999c07c2785cf602370873d0904a6a68f0d84d85dd01220f"
 }
