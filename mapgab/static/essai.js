@@ -20,6 +20,16 @@
       <div style="height:14px;border-radius:4px;background:${c};border:1px ${x.etat === "ok" ? "solid" : "dashed"} ${x.etat === "ok" ? c : COUL.gris}"></div>
       ${x.de}<br><b>${x.etat === "ok" ? (x.cons !== undefined ? (x.valeur > 0 ? "+" : "") + Math.round(x.valeur) : Math.round(x.valeur)) : "—"}</b></div>`;
   };
+  function ailettes(e, r) {
+    const a = e.ailettes;
+    if (!a || !e.passages) return "";
+    if (a.etat === "attente") return `<p class="petit">${esc(a.texte)}</p>`;
+    if (a.etat !== "pret") return `<div class="alerte ${a.etat === "bon" ? "ok" : "attention"}"><b></b><span>${esc(a.texte)}</span></div>`;
+    if (a.fait) return `<div class="alerte ok"><b></b><span><b>Carto corrigée enregistrée dans « modifiées ».</b> Corrige le checksum, écris-la dans la voiture,
+      ouvre-la ici, puis refais seulement l'essai Turbo.</span></div>`;
+    return `<div class="alerte ok" style="align-items:center"><b></b><span style="flex:1">${esc(a.texte)}</span>
+      <button class="btn principal" data-ailettes="1" ${r.actif ? "disabled" : ""}>Corriger et enregistrer</button></div>`;
+  }
   function carte(e, r) {
     const ok = e.tranches.filter(x => x.etat === "ok").length, n = e.tranches.length, v = e.verdict, enCours = r.actif && r.test === e.test;
     const comp = e.comparaison.map(c => `<tr><td>${esc(c.carto)}</td>${e.tranches.map(x => {
@@ -32,6 +42,7 @@
       <p class="petit">${ok} zones sur ${n} gardées, ${e.passages} accélération(s)${e.cadence_s ? `, une mesure toutes les ${String(e.cadence_s).replace(".", ",")} s` : ""}.
         ${e.unite === "ch" ? "" : `Les nombres sont l'écart mesuré − demandé, en ${e.unite}.`}</p>
       ${v.phrases.map(p => `<div class="alerte ${{rouge: "danger", orange: "attention", vert: "ok"}[p.niveau] || ""}"><b></b><span>${p.texte}</span></div>`).join("")}
+      ${ailettes(e, r)}
       ${ok && ok < n ? `<p class="petit">${e.reste}</p>` : ""}
       ${comp ? `<div style="overflow-x:auto"><table class="petit"><tr><th>Mesuré (${e.unite})</th>${e.tranches.map(x => `<th>${x.de}</th>`).join("")}</tr>
         <tr><td><b>Carto ouverte</b></td>${e.tranches.map(x => `<td><b>${x.etat === "ok" ? Math.round(x.mes ?? x.valeur) : "—"}</b></td>`).join("")}</tr>${comp}</table></div>` : ""}</div>`;
@@ -52,6 +63,11 @@
     if (h !== dernier) {
       dernier = corps.innerHTML = h; dernier = h;
       corps.querySelectorAll("[data-essai]").forEach(b => b.onclick = () => lancer(b.dataset.essai, b));
+      corps.querySelectorAll("[data-ailettes]").forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        try { const x = await appel("/api/essai/ailettes", {}); toast("Carto corrigée enregistrée : " + x.fichier); majApresModif(); }
+        catch (x) {} finally { b.disabled = false; maj(); }
+      });
       corps.querySelectorAll("[data-oublier]").forEach(b => b.onclick = async () => {
         if (!confirm("Oublier les mesures gardées de cet essai ?")) return;
         await appel("/api/essai/effacer", {test: b.dataset.oublier}); maj();

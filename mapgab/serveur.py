@@ -3706,9 +3706,57 @@ def _resultat_essai(test, pts):
     for a in ES.autres(S.sw or "inconnu", _cle(), test):
         comp.append({"carto": a.get("carto") or "autre carto",
                      "tranches": [x for x in ES.tranches(test, a, _vehicule_essai(), a.get("rapport") or 0) if x["etat"] == "ok"]})
-    return {"test": test, "titre": ES.TESTS[test]["titre"], "question": ES.TESTS[test]["question"], "unite": ES.TESTS[test]["unite"],
+    ail = _ailettes(tr, pts) if test == "turbo" else None
+    if ail and ail["etat"] == "pret":                    # un bouton corrige : pas de conseil contraire à la main
+        for p in v["phrases"]:
+            p["texte"] = p["texte"].split(" Baisse la consigne turbo")[0].split(" Il est à sa limite")[0]
+    return {"ailettes": ail, "test": test, "titre": ES.TESTS[test]["titre"], "question": ES.TESTS[test]["question"], "unite": ES.TESTS[test]["unite"],
             "tranches": tr, "verdict": v, "passages": len(m["passages"]), "cadence_s": m.get("cadence_s"),
             "reste": ES.consigne_conduite(tr), "comparaison": comp}
+
+
+def _cartes_ailettes():
+    """Cartes d'ailettes du fichier ouvert, cherchées une seule fois (indépendant des définitions chargées)."""
+    from . import ailettes as AI
+    if getattr(S, "_ailettes_cache", (None,))[0] != _cle():
+        S._ailettes_cache = (_cle(), AI.reconnaitre(S.base, maps.trouver_cartes(bytes(S.base), courbes=True)))
+    return S._ailettes_cache[1]
+
+
+def _ailettes(tr, pts):
+    """Réglage des ailettes proposé après l'essai turbo (jamais bloquant)."""
+    from . import ailettes as AI
+    from .expertise import effectif
+    try:
+        M = effectif({**P.MOTEUR_DEFAUT, **((S.profil or {}).get("moteur") or {})})
+        r = AI.proposer(tr, bytes(S.base), _cartes_ailettes(), _origine_ouverte(), M["turbo_max_mbar"], pts)
+    except Exception as x:  # noqa
+        return {"etat": "doute", "texte": f"Ailettes : calcul impossible ({x}).", "zones": []}
+    if r["etat"] == "pret":
+        r["fait"] = any(e.get("source") == "ailettes (essai turbo)" for e in S.journal[:S.n_enregistre])
+    return r
+
+
+@app.post("/api/essai/ailettes")
+def essai_ailettes():
+    """Un seul clic : corrige les ailettes d'après l'essai et enregistre une nouvelle carto. L'originale n'est jamais touchée."""
+    from . import ailettes as AI, essai as ES
+    S.exige()
+    if ES.SUIVI.get("actif"):
+        raise HTTPException(400, "Termine d'abord l'essai en cours")
+    m = ES.charger(_cle(), "turbo")
+    r = _ailettes(ES.tranches("turbo", m, _vehicule_essai(), m.get("rapport") or 0), _banc_essai())
+    if r["etat"] != "pret":
+        raise HTTPException(400, r["texte"])
+    with S.verrou:
+        S.journal[:] = [e for e in S.journal if e.get("source") != "ailettes (essai turbo)"]
+        lignes = AI.appliquer(S.travail, bytes(S.base), _cartes_ailettes(), r["zones"], _origine_ouverte()["origine"])
+        S.journal += lignes
+    st = re.search(r"stage\s*_?([1-4])", S.nom, re.I)
+    e = enregistrer(Enregistrer(stage=st.group(1) if st else None))
+    S.log(f"Ailettes du turbo corrigées d'après l'essai ({len(lignes)} cartes) : {e['fichier']}. Corrige le checksum, écris-la dans la "
+          "voiture, ouvre-la ici, puis refais seulement l'essai Turbo.", "ok")
+    return {"ok": True, "fichier": e["fichier"], "cartes": len(lignes)}
 
 
 @app.get("/api/essai")
@@ -3784,7 +3832,8 @@ def essai_lancer(d: EssaiLancer):
                     AUTO["logs_vus"].add(ES.exporter(test, e.m, par[test], sw, DG.LOGS))
                 except OSError as x:
                     S.log(f"Log de l'essai non exporté : {x}", "attention")
-            annoncer(f"Essai {r['titre'].lower()} terminé. " + (r["verdict"]["phrases"][0]["texte"].split(". ")[0] + "."))
+            annoncer(f"Essai {r['titre'].lower()} terminé. " + (r["verdict"]["phrases"][0]["texte"].split(". ")[0] + ".")
+                     + (" Une correction automatique est prête, un clic suffit." if (r.get("ailettes") or {}).get("etat") == "pret" else ""))
 
     def travail():
         try:
