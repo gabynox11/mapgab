@@ -1,0 +1,207 @@
+"""Code de marque inconnu : recherche de sa définition sur Internet, puis mémoire (une seule recherche par code et par voiture).
+Beaucoup de sites donnent un même texte pour toutes les marques : une page ne compte que si elle parle de cette marque ET donne un libellé
+juste après le code. Deux pages d'accord sur le même système = « recoupé » ; une seule = « à confirmer » ; pas d'accord = on le dit."""
+import datetime as dt
+import json
+import re
+import threading
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+from .defauts import CODE, GROUPES, groupe, sans_accent
+
+MEMOIRE = Path(__file__).resolve().parents[2] / "bibliotheque" / "codes_web.json"
+RETENTER_J = 30                      # recherche restée sans réponse : nouvel essai après un mois
+# sites « dictionnaire » : le même texte est servi quelle que soit la marque
+DICTIONNAIRES = ("carverif", "auto-doc", "autodoc", "go-parts", "avtotachki", "diagnostictrouble", "ipeindia", "dtcdecode", "engine-codes", "obd-codes", "autocodes", "klavkarr",
+                 "scribd", "pinterest", "youtube", "facebook", "tiktok")
+SYSTEMES = [("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|particulate"), ("ADBLUE", r"adblue|\bscr\b|\buree\b|reductant"), ("NOX", r"\bnox\b"),
+            ("GLOW", r"prechauffage|postchauffage|bougies? de pre|glow plug|preheat"), ("EGR", r"\begr\b|recirculation"),
+            ("TURBO", r"turbo|suraliment|wastegate|geometrie variable|\bboost\b"), ("SWIRL", r"swirl|volets? d.admission|volet collecteur|tubulure"),
+            ("RAIL", r"capteur (de )?(haute )?pression (de )?(rampe|rail|carburant|gasoil|gazole)|rail pressure sensor"),
+            ("REGP", r"haute pression|pression (de |du )?(rampe|rail|carburant|gasoil|gazole)|regulateur (de )?(pression|debit)|fuel pressure|rail pressure"),
+            ("INJ", r"injecteur|injector"), ("FUELPUMP", r"pompe (a |de )?(carburant|essence|gavage)|fuel pump"), ("O2", r"sonde (lambda|a oxygene|o2)|oxygen sensor"),
+            ("CAT", r"catalyseur|catalyst"), ("COIL", r"bobine|allumage|ignition"), ("MISFIRE", r"rates? (de combustion|d.allumage)|misfire"),
+            ("CRANK", r"vilebrequin|crankshaft|regime moteur"), ("CAM", r"arbre a cames|camshaft"), ("MAF", r"debitmetre|debit d.air|air flow"),
+            ("COOLPUMP", r"circuit de refroidissement|by-?pass|liquide de refroidissement|coolant"), ("ECT", r"temperature (d.eau|moteur|du liquide)"),
+            ("THROTTLE", r"papillon|throttle"), ("TPS", r"pedale (d.)?acceler|accelerator"), ("BRAKE", r"contacteur (de )?(frein|stop)|brake switch"),
+            ("CLUTCH", r"contacteur (d.)?embrayage|clutch"), ("CRUISE", r"regulateur de vitesse|cruise"), ("FAN", r"ventilateur|groupe moto|cooling fan"),
+            ("AC", r"climatisation|compresseur de clim|refrigerant"), ("IMMO", r"antidemarrage|immobili"), ("SHIFT", r"boite de vitesses|electrovanne de sequence|gearbox|transmission"),
+            ("VSS", r"vitesse (du )?vehicule|vehicle speed"), ("CAN", r"multiplex|\bcan\b|communication"), ("VOLT", r"tension (batterie|d.alimentation)|battery voltage"),
+            ("ECU", r"calculateur|\becu\b|checksum"), ("EVAP", r"canister|purge|\bevap\b"), ("GEN", r"capteur|circuit|electrovanne|relais|sensor")]
+_verrou = threading.Lock()
+
+
+def systeme(texte):
+    t = sans_accent(texte)
+    return next((k for k, r in SYSTEMES if re.search(r, t)), "")
+
+
+# ---------- mémoire ----------
+def _lire():
+    try:
+        d = json.loads(MEMOIRE.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _ecrire(d):
+    MEMOIRE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = MEMOIRE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(MEMOIRE)
+
+
+def modele_net(m):
+    return " ".join(re.findall(r"[a-z0-9.]+", sans_accent(m)))[:40]
+
+
+def _cle(code, grp, modele):
+    return f"{grp}|{modele_net(modele)}|{code[:5].upper()}"
+
+
+def souvenir(code, marque, modele=""):
+    """Définition gardée pour cette voiture, sinon pour la marque (alors signalée comme trouvée sur un autre modèle)."""
+    grp, d = groupe(marque), _lire()
+    if not grp:
+        return None
+    e = d.get(_cle(code, grp, modele))
+    if e and (e.get("libelle") or e.get("rejete")):
+        return e
+    if e and (dt.date.today() - dt.date.fromisoformat(e["date"])).days < RETENTER_J:
+        return e
+    autres = [v for k, v in d.items() if k.startswith(grp + "|") and k.endswith("|" + code[:5].upper()) and v.get("libelle") and v.get("fiabilite") != "faible"]
+    return {**autres[0], "autre_modele": autres[0].get("modele") or "sans modèle précisé"} if autres else None
+
+
+def noter(code, marque, modele, avis):
+    """Avis de l'utilisateur : « juste » (vérifié à la valise) ou « faux » (oublié et plus jamais proposé tel quel)."""
+    with _verrou:
+        d, k = _lire(), _cle(code, groupe(marque), modele)
+        e = d.get(k) or souvenir(code, marque, modele)
+        if not e:
+            return False
+        e = {x: y for x, y in e.items() if x != "autre_modele"}
+        if avis == "juste":
+            e["fiabilite"] = "confirme"
+        else:
+            e = {"date": f"{dt.date.today()}", "libelle": "", "rejete": True, "modele": modele, "refuses": e.get("refuses", []) + [e.get("libelle", "")]}
+        d[k] = e
+        _ecrire(d)
+    return True
+
+
+# ---------- lecture des résultats ----------
+def _libelles(code, texte):
+    """Ce qui est écrit juste après le code : « P1351 : circuit relais… ». Une phrase ou une question n'est pas un libellé."""
+    out = []
+    for m in re.finditer(rf"\b{code}(?:-?[0-9A-F]{{2}})?\b\s*(?:[:=–—|\-]+|\(|description du d[ée]faut|correspond [àa]|signifie|,)\s*([^\n\r]{{6,220}})", texte, re.I):
+        t = re.split(r"\s(?=[PCBU][0-3][0-9A-F]{3}\b)|\s[-–•|]\s*(?=statut|origine|caract)|(?<=[a-zé])\.\s|\?|;|\)\s", m[1])[0]
+        t = re.sub(r"\s+", " ", t).strip(" .,:-–|()\"'«»")
+        t = " ".join(t.split()[:14])
+        if 8 <= len(t) <= 110 and systeme(t) and not re.search(r"\b(bonjour|merci|quelqu|esque|est-ce|j'ai|je |ma voiture|votre|signifie|que faire)\b", t, re.I):
+            out.append(t[0].upper() + t[1:])
+    return out
+
+
+def analyser(code, marque, modele, resultats):
+    """Résultats de recherche [{titre, url, extrait}] -> {libelle, systeme, fiabilite, sites, autres}"""
+    grp = groupe(marque)
+    mots = [w for w in GROUPES[grp][1].split() if len(w) > 2 and w not in ("land", "benz")]
+    pages, vus = [], set()
+    for x in resultats:
+        site = urlparse(x.get("url", "")).netloc.replace("www.", "")
+        entier = f"{x.get('titre', '')}\n{x.get('extrait', '')}\n{x.get('texte', '')}"
+        contexte = sans_accent(unquote(x.get("url", "")) + " " + entier)
+        if not site or any(d in site for d in DICTIONNAIRES) or not any(re.search(rf"\b{re.escape(w)}\b", contexte) for w in mots):
+            continue
+        l = _libelles(code, entier)
+        if l and x["url"].split("/latest")[0] not in vus:
+            vus.add(x["url"].split("/latest")[0])
+            pages.append({"site": site, "url": x["url"], "libelle": l[0], "systeme": systeme(l[0]),
+                          "modele": bool(modele_net(modele)) and all(w in contexte for w in modele_net(modele).split()[:1])})
+    if not pages:
+        return {"libelle": "", "sites": []}
+    par = {}
+    for p in pages:
+        par.setdefault(p["systeme"], []).append(p)
+    rang = sorted(par.items(), key=lambda z: (z[0] != "GEN", len(z[1]), sum(p["modele"] for p in z[1])), reverse=True)
+    s, l = rang[0]
+    autres = [z[0]["libelle"] for k, z in rang[1:] if k != "GEN"]
+    egal = len(rang) > 1 and rang[1][0] != "GEN" and len(rang[1][1]) >= len(l)
+    fiab = "faible" if egal or s == "GEN" else "recoupe" if len(l) >= 2 else "seule"
+    best = max(l, key=lambda p: (p["modele"], len(p["libelle"])))
+    return {"libelle": best["libelle"], "systeme": s, "fiabilite": fiab, "sites": [{"site": p["site"], "url": p["url"]} for p in l[:4]], "autres": autres[:3]}
+
+
+def chercher(code, marque, modele="", web=None, forcer=False):
+    """Mémoire d'abord, Internet ensuite. {etat: memoire | trouve | rien | hors_ligne | marque}"""
+    if web is None:
+        from .. import web
+    g, grp = CODE.match(str(code).strip().upper()), groupe(marque)
+    if not g or not grp:
+        return {"etat": "marque"}
+    c = g[1]
+    e = None if forcer else souvenir(c, marque, modele)
+    if e and not e.get("autre_modele"):
+        return {"etat": "memoire" if e.get("libelle") else "rien", **e}
+    nom = GROUPES[grp][0].split(" / ")[0] if not modele else ""
+    dit = f"{marque if str(marque).upper() not in GROUPES else GROUPES[grp][0].split(' / ')[0]} {modele}".strip()
+    res, ok = [], False
+    for q in (f"code défaut {c} {dit}", f"{c} {nom or dit} forum valise signification"):
+        r = web.rechercher(q, 10)
+        if isinstance(r, list):
+            ok = True
+            res += [x for x in r if x.get("url") not in [y.get("url") for y in res]]
+            if analyser(c, marque, modele, res).get("fiabilite") == "recoupe":
+                break
+    if not ok:
+        return {"etat": "hors_ligne"}
+    a = analyser(c, marque, modele, res)
+    if a.get("fiabilite") != "recoupe":            # extraits trop courts : lecture des trois meilleures pages
+        mots = [w for w in GROUPES[grp][1].split() if len(w) > 2]
+        cand = [x for x in res if not any(d in x.get("url", "") for d in DICTIONNAIRES) and any(w in sans_accent(x.get("url", "") + x.get("titre", "") + x.get("extrait", "")) for w in mots)]
+        for x in cand[:3]:
+            p = web.lire_page(x["url"], 0, 60000)
+            if isinstance(p, dict) and p.get("texte"):
+                x["texte"] = p["texte"]
+        a = analyser(c, marque, modele, res)
+    with _verrou:
+        d, k = _lire(), _cle(c, grp, modele)
+        refus = (d.get(k) or {}).get("refuses", [])
+        if a.get("libelle") in refus:
+            a = {"libelle": "", "sites": []}
+        d[k] = {"date": f"{dt.date.today()}", "modele": modele, **a, **({"refuses": refus} if refus else {})}
+        _ecrire(d)
+        return {"etat": "trouve" if a.get("libelle") else "rien", **d[k]}
+
+
+def completer(f, base, marque, modele=""):
+    """Fiche inconnue + définition trouvée : le libellé vient d'Internet, les contrôles viennent des codes génériques du même système."""
+    if f.get("niveau") == "sure" or (f.get("niveau") == "probable" and "anglais" not in f["libelle"]):
+        if f.get("niveau") == "probable" and groupe(marque):       # définition de la base, non officielle : recoupée à la demande
+            e = souvenir(f["code"], marque, modele)
+            f["verifiable"] = not e
+            if e and e.get("libelle"):
+                f["sites"] = e.get("sites", [])
+                f["avertissement"] = ("Définition confirmée par toi." if e.get("fiabilite") == "confirme" else "Définition de la base et pages Internet d'accord sur le même système."
+                                      if e["systeme"] == f["composant"] else f"Attention, Internet donne autre chose pour cette marque : « {e['libelle']} ». À vérifier à la valise avant de réparer.")
+            elif e:
+                f["avertissement"] += " Cherché sur Internet : rien de fiable pour la confirmer."
+        return f
+    e = souvenir(f["code"], marque, modele)
+    f["cherchable"] = bool(groupe(marque)) and not e
+    if not e or not e.get("libelle"):
+        f["deja_cherche"] = bool(e)
+        return f
+    C = base._detail(f, e["systeme"], "")
+    fiab = e.get("fiabilite")
+    f.update(libelle=e["libelle"], niveau="internet", causes=list(C.get("causes", [])), sites=e.get("sites", []), fiabilite=fiab, portee=f"Code propre à {GROUPES[groupe(marque)][0]}",
+             avertissement={"confirme": "Définition trouvée sur Internet et confirmée par toi.",
+                            "recoupe": f"Définition trouvée sur Internet, {len(e.get('sites', []))} pages d'accord.",
+                            "seule": "Définition trouvée sur une seule page Internet : à confirmer avant de changer une pièce.",
+                            "faible": "Les pages trouvées ne sont pas d'accord entre elles" + (f" (aussi vu : {' ; '.join(e['autres'])})" if e.get("autres") else "") + " : à vérifier à la valise."}[fiab]
+             + (f" Trouvée pour un autre modèle ({e['autre_modele']})." if e.get("autre_modele") else ""))
+    f.pop("piste", None)
+    return f

@@ -122,7 +122,18 @@ def calcul(question, force=False):
 
 
 # ---------------------------------------------------------------------------------------------- codes défaut
-def _fiche_code(code, long=True):
+_BASE = []
+
+
+def _base():
+    """Base multimarque, chargée une fois."""
+    if not _BASE:
+        from .diag.defauts import BaseDefauts
+        _BASE.append(BaseDefauts())
+    return _BASE[0]
+
+
+def _fiche_code(code, long=True, marque=""):
     code = code.upper()
     e = next((x for x in qr.charger() if x["_cles"] == [code.lower()]), None)
     d = _json("dtc", DTC)
@@ -134,6 +145,9 @@ def _fiche_code(code, long=True):
             if C.get("travaux"):
                 r += "\nContrôles, dans l'ordre :\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(C["travaux"][:4], 1))
         return r, e.get("niveau", PROBABLE), e.get("sources", [])
+    f = _base().fiche(code, marque)
+    if f.get("niveau") in ("sure", "probable"):
+        return _texte_fiche(f, long)
     c = (d.get("codes") or {}).get(code)
     if not c:
         return None
@@ -154,6 +168,27 @@ def _fiche_code(code, long=True):
         if g:
             r += f"\nGravité : {g}"
     return r, SURE, ["base de codes défaut MapGab"]
+
+
+def _texte_fiche(f, long):
+    r = f"{f['code']} : {f['libelle']}."
+    if f["niveau"] == "probable":
+        r += f"\n{f['portee']}. {f['avertissement']}"
+    if long:
+        if f.get("explication"):
+            r += f"\nCe que ça veut dire : {f['explication']}"
+        if f.get("symptomes"):
+            r += "\nCe qu'on remarque : " + " ; ".join(f["symptomes"][:4]) + "."
+        cs = [f"{x['texte']} ({x['proba']})" for x in f.get("causes_classees", [])] or f.get("causes", [])
+        if cs:
+            r += ("\nCauses, de la plus à la moins fréquente : " if f.get("causes_classees") else "\nCauses possibles : ") + " ; ".join(cs[:5]) + "."
+        if f.get("travaux"):
+            r += "\nContrôles, dans l'ordre :\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(f["travaux"][:6], 1))
+        if f.get("gravite"):
+            r += f"\nGravité : {f['gravite']}"
+    if f["niveau"] == "sure":
+        return r, SURE, ["base de codes défaut MapGab (SAE J2012, OBDex)"]
+    return r, PROBABLE, ["base de codes constructeur MapGab"]
 
 
 def _code_inconnu(code):
@@ -181,15 +216,22 @@ def codes(question):
     if reste:
         return None
     out, niv, src = [], SURE, []
+    mots = question.lower().split()
+    marque = next((_MARQUES[m] for m in mots if m in _MARQUES), "") or next((_MODELES[m][0] for m in mots if m in _MODELES), "")
     for c in l[:6]:
-        f = _fiche_code(c, long=len(l) < 4)
+        f = _fiche_code(c, long=len(l) < 4, marque=marque)
         if f:
             out.append(f[0])
             niv = f[1] if f[1] != SURE else niv
             src += f[2]
         else:
-            out.append(_code_inconnu(c))
+            p = _base().piste(_base().fiche(c, marque), l).get("piste")
+            out.append(_code_inconnu(c) + (f"\nPiste générique ({'bonne piste' if p['fiabilite'] == 'bonne' else 'piste large'}, pas la définition) : {p['texte']}\n"
+                                           "Contrôles génériques :\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(p["travaux"][:5], 1)) if p else ""))
             niv = INCONNU if len(l) == 1 else PROBABLE
+    conseil = _base().ensemble(l)
+    if conseil:
+        out.append("Par où commencer : " + conseil)
     return _rep("\n\n".join(out), niv, dict.fromkeys(src))
 
 

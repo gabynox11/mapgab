@@ -4087,8 +4087,65 @@ async def diag_log_importer(f: UploadFile = File(...)):
 
 
 @app.get("/api/diag/defauts")
-def diag_defauts():
-    return _diag(DIAG.defauts)
+def diag_defauts(marque: str = "", essence: bool = False, modele: str = ""):
+    from .diag import codes_web as CW
+    l = _diag(lambda: DIAG.defauts(marque, essence))
+    return [CW.completer(f, DIAG.base_defauts, marque or DIAG.marque(), modele) for f in l]
+
+
+@app.get("/api/diag/codes")
+def diag_codes(q: str = "", marque: str = "", essence: bool = False, modele: str = ""):
+    """Recherche dans la base multimarque, sans voiture branchée : codes (« P0299 P0401 ») ou mots (« pression fap »)."""
+    from .diag import defauts as DF
+    b = DIAG.base_defauts
+    r = b.chercher(q, marque or DIAG.marque(), essence=essence)
+    import re as _re
+    codes = [c for c in _re.split(r"[\s,;/]+", q.upper()) if DF.CODE.match(c)]
+    if codes:
+        from .diag import codes_web as CW
+        r = [CW.completer(f, b, marque or DIAG.marque(), modele) for f in r]
+    return {"resultats": r, "detail": bool(codes), "conseil": b.ensemble(codes)}
+
+
+class CodeWeb(BaseModel):
+    code: str
+    marque: str = ""
+    modele: str = ""
+    forcer: bool = False
+
+
+@app.post("/api/diag/codes/internet")
+def diag_code_internet(d: CodeWeb):
+    """Définition d'un code de marque inconnu, cherchée une seule fois puis gardée en mémoire."""
+    from .diag import codes_web as CW
+    r = CW.chercher(d.code, d.marque or DIAG.marque(), d.modele, forcer=d.forcer)
+    if r["etat"] == "trouve":
+        S.log(f"{d.code} : définition trouvée sur Internet et gardée en mémoire", "diag")
+    return r
+
+
+class AvisCode(BaseModel):
+    code: str
+    marque: str = ""
+    modele: str = ""
+    avis: str
+
+
+@app.post("/api/diag/codes/avis")
+def diag_code_avis(d: AvisCode):
+    from .diag import codes_web as CW
+    if d.avis not in ("juste", "faux"):
+        raise HTTPException(400, "Avis inconnu")
+    return {"ok": CW.noter(d.code, d.marque or DIAG.marque(), d.modele, d.avis)}
+
+
+@app.get("/api/diag/marques")
+def diag_marques():
+    from .diag import defauts as DF
+    b = DIAG.base_defauts
+    m = DIAG.marque() if DIAG.session is not None else ""
+    return {"marques": [{"cle": k, "nom": v[0], "codes": sum(1 for x in b.m.get(k, {}).values() if x[0])} for k, v in DF.GROUPES.items()],
+            "reconnue": DF.groupe(m), "nombre": b.nombre()}
 
 
 class Confirmation(BaseModel):

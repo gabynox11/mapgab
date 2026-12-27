@@ -266,8 +266,16 @@
         <button class="btn" id="dEffDef" style="border-color:var(--danger);color:var(--danger)">Effacer les défauts</button>
         <button class="btn" id="dScan">Scanner tous les modules (K-line)</button>
       </div>
+      <div class="ligne-form">
+        <input id="dCode" placeholder="Code ou mots : P0299, pression fap…" style="min-width:280px">
+        <button class="btn" id="dChercher">Chercher</button>
+        <select id="dMarque"><option value="">Marque : reconnue toute seule</option></select>
+        <input id="dModele" placeholder="Modèle : Clio 3 1.5 dCi" style="min-width:190px">
+        <select id="dCarbu"><option value="diesel">Diesel</option><option value="essence">Essence</option></select>
+        <span class="petit" id="dNbCodes"></span>
+      </div>
       <div id="dModules"></div>
-      <div id="dDefauts"><p class="petit">Connecte-toi puis lis les défauts.</p></div>
+      <div id="dDefauts"><p class="petit">Connecte-toi puis lis les défauts, ou cherche un code sans voiture branchée.</p></div>
     </div>
 
     <div id="d-logseul" class="sous">
@@ -504,7 +512,7 @@
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
 <script src="/static/i18n.js?v=20261204b"></script>
-<script src="/static/app.js?v=20261206v"></script>
+<script src="/static/app.js?v=20261227g"></script>
 <script src="/static/signaler.js?v=20261205a"></script>
 <script src="/static/installateur.js?v=20261205a"></script>
 <script src="/static/logiciels.js?v=20261206b"></script>

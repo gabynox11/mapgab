@@ -12,7 +12,7 @@ web.rechercher = lambda *a, **k: {"erreur": "hors ligne"}
 # question → morceaux qui doivent être dans la réponse immédiate
 ATTENDU = {
     "c'est quoi le code P0337": ["vilebrequin"], "P0672": ["préchauffage cylindre 2"], "P1693 et P0337": ["P1693", "vilebrequin"],
-    "P20EE": ["pas sa définition"], "P0045 et P0299 ensemble": ["P0045", "P0299"],
+    "P20EE": ["SCR"], "P1234": ["pas sa définition"], "code P1557 audi": ["suralimentation", "non officielle"], "P0045 et P0299 ensemble": ["P0045", "P0299"],
     "quel calculateur golf 6 1.6 tdi": ["PCR2.1"], "quel calculateur sur une bmw 320d e90": ["EDC17CP02", "EDC17C41"],
     "quel calculateur peugeot 407 2.0 hdi 136": ["SID803"], "quel calculateur alfa gt 1.9 jtdm 170": ["EDC16C39"],
     "quel ecu mercedes c220 cdi w204": ["CRD"], "quel calculateur sur volvo v50 2.0d": ["SID803A"],

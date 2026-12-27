@@ -409,26 +409,6 @@ class ElmDemo:
 
 
 # ======================================================================
-# Fiches défaut (base AlfaLog dtc_fr.json)
+# Fiches défaut : voir defauts.py (base multimarque)
 # ======================================================================
-class BaseDefauts:
-    def __init__(self):
-        self.d = json.loads((DONNEES / "dtc_fr.json").read_text(encoding="utf-8"))
-
-    def fiche(self, code, vehicule="alfa_19jtdm"):
-        c = self.d["codes"].get(code.upper())
-        f = {"code": code.upper(), "libelle": "Code non répertorié dans la base", "composant": "", "type": ""}
-        if c:
-            lib, comp, typ = (c + [None, None])[:3]
-            f.update(libelle=lib, composant=comp or "", type=typ or "")
-            C = self.d["composants"].get(comp or "", {})
-            T = self.d["types"].get(typ or "", {})
-            f["role"] = C.get("role", "")
-            f["explication"] = T.get("expl", "")
-            f["causes"] = C.get("causes", [])
-            f["travaux"] = (C.get("travaux", []) + [t for t in T.get("travaux", []) if t not in C.get("travaux", [])])[:8]
-            f["gravite"] = self.d["gravite"].get(comp or "", "")
-        v = self.d["vehicules"].get(vehicule, {})
-        if code.upper() in v.get("notes", {}):
-            f["note_vehicule"] = v["notes"][code.upper()]
-        return f
+from .defauts import BaseDefauts, regrouper  # noqa: E402,F401 — base multimarque

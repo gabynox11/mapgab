@@ -112,6 +112,31 @@
    "sources": [
     "MapGab"
    ]
+  },
+  {
+   "q": [
+    "comment chercher un code défaut dans mapgab",
+    "mapgab connaît les codes défaut de quelles marques",
+    "comment savoir quoi réparer avec un code défaut",
+    "pourquoi mapgab dit définition non officielle"
+   ],
+   "r": "Diagnostic > Défauts : tape un code (P0299), plusieurs codes, ou des mots simples (pression fap), avec ou sans voiture branchée. La fiche donne le sens, ce qu’on remarque, les causes de la plus à la moins fréquente, les contrôles et réparations dans l’ordre, la gravité et les codes liés. Les codes génériques ont le même sens sur toutes les marques. Les codes propres à une marque (souvent P1xxx) dépendent de la marque : MapGab la reconnaît par le numéro de châssis, ou tu la choisis dans la liste. Quand la définition n’est pas officielle, il l’écrit « à confirmer » ; quand il ne la connaît pas, il le dit au lieu d’inventer.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  },
+  {
+   "q": [
+    "mapgab cherche-t-il les codes défaut sur internet",
+    "comment confirmer une définition de code trouvée sur internet",
+    "que fait mapgab avec un code de marque inconnu"
+   ],
+   "r": "Pour un code de marque absent de sa base, MapGab cherche une seule fois la définition sur Internet, avec la marque et le modèle, puis la garde en mémoire. Il ne retient que les pages qui parlent de cette marque. Deux pages d’accord : définition recoupée. Une seule page ou des pages en désaccord : il l’écrit. Les contrôles proposés viennent des codes génériques du même système. Les boutons « C’est bon » et « C’est faux » confirment ou effacent la définition. Sans Internet, il donne une piste générique et cherchera la prochaine fois.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
   }
  ]
 }

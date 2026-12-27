@@ -769,6 +769,7 @@ function ongletDiag(d) {
   $$("#v-diag .sous").forEach(s => s.classList.toggle("actif", s.id === "d-" + d));
   if (d === "logs") { chargerLogs(); chargerVehicules(); }
   if (d === "logseul") logSeul();
+  if (d === "defauts") chargerMarques().catch(() => {});
   setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
 }
 async function chargerPorts() {
@@ -848,17 +849,70 @@ $("#dStop").onclick = async () => { await api("/api/diag/log/arreter", {json:{}}
 $("#dLireDef").onclick = async e => {
   occupe(e.target, true);
   try {
-    const l = await api("/api/diag/defauts");
-    $("#dDefauts").innerHTML = l.length ? l.map(d => `<div class="defaut"><h3>${d.code} — ${d.libelle}</h3>
-      <div class="petit">${d.statut} · ${d.source}${d.composant ? " · " + d.composant : ""}</div>
-      ${d.gravite ? `<div class="g">⚠ ${d.gravite}</div>` : ""}
-      ${d.role ? `<p>${d.role}</p>` : ""}${d.explication ? `<p class="petit">${d.explication}</p>` : ""}
-      ${d.note_vehicule ? `<p><b>Sur ce moteur :</b> ${d.note_vehicule}</p>` : ""}
-      ${d.causes && d.causes.length ? `<b>Causes possibles</b><ul>${d.causes.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
-      ${d.travaux && d.travaux.length ? `<b>Contrôles à faire</b><ul>${d.travaux.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}</div>`).join("")
+    const l = await api("/api/diag/defauts" + choixDefaut("?"));
+    const cs = l.map(d => d.code).join(" "), t = l.length > 1 ? await api("/api/diag/codes?q=" + encodeURIComponent(cs)) : {};
+    $("#dDefauts").innerHTML = l.length ? (t.conseil ? `<div class="alerte attention"><b></b><span>${t.conseil}</span></div>` : "") + l.map(ficheDefaut).join("")
       : '<p>✔ Aucun défaut enregistré.</p>';
+    chercherInternet(l, () => $("#dLireDef").click());
   } finally { occupe(e.target, false); }
 };
+// recherche dans la base multimarque, sans voiture branchée
+const choixDefaut = p => `${p}marque=${encodeURIComponent($("#dMarque").value)}&essence=${$("#dCarbu").value === "essence"}&modele=${encodeURIComponent($("#dModele").value.trim())}`;
+async function chercherCode(q) {
+  if (q !== undefined) $("#dCode").value = q;
+  const t = $("#dCode").value.trim(); if (!t) return;
+  const r = await api(`/api/diag/codes?q=${encodeURIComponent(t)}&${choixDefaut("")}`);
+  $("#dDefauts").innerHTML = (r.conseil ? `<div class="alerte attention"><b></b><span>${r.conseil}</span></div>` : "") + (!r.resultats.length
+    ? "<p>Rien trouvé. Essaie un code (P0299) ou des mots simples (pression fap, sonde lambda, capteur roue).</p>"
+    : r.detail ? r.resultats.map(ficheDefaut).join("")
+    : `<p class="petit">${r.resultats.length} code(s). Clique pour ouvrir la fiche.</p>` + r.resultats.map(d => `<div class="defaut" style="cursor:pointer" data-code="${d.code}"><b>${d.code}</b> — ${echap(d.libelle)}</div>`).join(""));
+  if (r.detail) chercherInternet(r.resultats, () => chercherCode());
+}
+// codes de marque inconnus : une recherche Internet, puis la mémoire
+let netEnCours = false;
+async function chercherInternet(l, suite) {
+  const a = l.filter(d => d.cherchable).slice(0, 6); if (!a.length || netEnCours) return;
+  netEnCours = true; let change = false, coupe = false;
+  try {
+    for (const d of a) {
+      const z = $(`#dDefauts [data-net="${d.code}"]`); if (z) z.textContent = "Recherche de la définition sur Internet…";
+      const r = await api("/api/diag/codes/internet", {json: {code: d.code, marque: $("#dMarque").value, modele: $("#dModele").value.trim()}});
+      if (r.etat === "hors_ligne") { coupe = true; if (z) z.textContent = "Pas d'Internet : la définition sera cherchée la prochaine fois."; break; }
+      if (r.etat === "trouve") change = true; else if (z) z.textContent = "Cherché sur Internet : aucune définition fiable pour cette marque.";
+    }
+  } catch (_) { coupe = true; } finally { netEnCours = false; }
+  if (change && !coupe) suite();
+}
+$("#dDefauts").addEventListener("click", async e => {
+  const v = e.target.closest("[data-verif]");
+  if (v) {
+    v.disabled = true; v.textContent = "Recherche…";
+    const r = await api("/api/diag/codes/internet", {json: {code: v.dataset.verif, marque: $("#dMarque").value, modele: $("#dModele").value.trim()}});
+    if (r.etat === "hors_ligne") { v.disabled = false; v.textContent = "Pas d'Internet, réessayer"; return; }
+    return chercherCode(v.dataset.verif);
+  }
+  const b = e.target.closest("[data-avis]"); if (!b) return;
+  await api("/api/diag/codes/avis", {json: {code: b.dataset.pour, avis: b.dataset.avis, marque: $("#dMarque").value, modele: $("#dModele").value.trim()}});
+  toast(b.dataset.avis === "juste" ? "Définition confirmée et gardée" : "Définition oubliée"); chercherCode(b.dataset.pour);
+});
+$("#dDefauts").addEventListener("click", e => { const c = e.target.closest("[data-code]"); if (c) { chercherCode(c.dataset.code); $("#dCode").scrollIntoView({block: "center"}); } });
+$("#dModules").addEventListener("click", e => { const c = e.target.closest("[data-code]"); if (c) chercherCode(c.dataset.code); });
+$("#dChercher").onclick = () => chercherCode();
+$("#dCode").addEventListener("keydown", e => { if (e.key === "Enter") chercherCode(); });
+let marquesVues = false;
+async function chargerMarques() {
+  const r = await api("/api/diag/marques");
+  if (!marquesVues) {
+    marquesVues = true;
+    let garde = ""; try { garde = localStorage.getItem("mapgab_marque") || ""; } catch (_) {}
+    $("#dMarque").innerHTML = '<option value="">Marque : reconnue toute seule</option>' + r.marques.map(m => `<option value="${m.cle}">${m.nom}${m.codes ? ` (${m.codes} codes propres)` : ""}</option>`).join("");
+    $("#dMarque").value = garde;
+    try { $("#dModele").value = localStorage.getItem("mapgab_modele") || ""; } catch (_) {}
+    $("#dModele").onchange = () => { try { localStorage.setItem("mapgab_modele", $("#dModele").value); } catch (_) {} };
+    $("#dMarque").onchange = () => { try { localStorage.setItem("mapgab_marque", $("#dMarque").value); } catch (_) {} };
+    $("#dNbCodes").textContent = `${r.nombre.generiques.toLocaleString("fr-FR")} codes communs à toutes les marques, ${r.nombre.constructeur.toLocaleString("fr-FR")} codes propres à une marque.`;
+  }
+}
 $("#dEffDef").onclick = async () => {
   if (!confirm("Effacer les défauts du calculateur ?\nMoteur arrêté, contact mis. Les défauts encore présents reviendront.")) return;
   const r = await api("/api/diag/defauts/effacer", {json:{confirme:true}});
@@ -907,14 +961,31 @@ $("#ovAff").onclick = async () => {
 };
 
 // ---- scan des modules ----
+const echap = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 function ficheDefaut(d) {
-  return `<div class="defaut"><h3>${d.code} — ${d.libelle}</h3>
-      <div class="petit">${d.statut} · ${d.source}${d.composant ? " · " + d.composant : ""}</div>
-      ${d.gravite ? `<div class="g">⚠ ${d.gravite}</div>` : ""}
-      ${d.role ? `<p>${d.role}</p>` : ""}${d.explication ? `<p class="petit">${d.explication}</p>` : ""}
-      ${d.note_vehicule ? `<p><b>Sur ce moteur :</b> ${d.note_vehicule}</p>` : ""}
-      ${d.causes && d.causes.length ? `<b>Causes possibles</b><ul>${d.causes.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
-      ${d.travaux && d.travaux.length ? `<b>Contrôles à faire</b><ul>${d.travaux.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}</div>`;
+  const liste = (t, l) => l && l.length ? `<b>${t}</b><ul>${l.map(x => `<li>${echap(x)}</li>`).join("")}</ul>` : "";
+  const classe = d.causes_classees && d.causes_classees.length
+    ? `<b>Causes, de la plus à la moins fréquente</b><ul>${d.causes_classees.map(x => `<li>${echap(x.texte)} <span class="petit">— ${x.proba}</span></li>`).join("")}</ul>` : "";
+  const autres = (d.causes || []).filter(x => !(d.causes_classees || []).some(y => y.texte === x));
+  const infos = [d.statut, d.source, d.precision && "précision : " + d.precision, d.difficulte && "réparation : " + d.difficulte, d.mode_degrade && "mode dégradé possible"].filter(Boolean).map(echap).join(" · ");
+  const niveau = {sure: "", probable: '<span class="petit"> (à confirmer)</span>', inconnu: "", internet: '<span class="petit"> (Internet)</span>'}[d.niveau] ?? "";
+  return `<div class="defaut"><h3>${echap(d.code)} — ${echap(d.libelle)}${niveau}</h3>
+      <div class="petit">${infos}</div>
+      ${d.portee ? `<div class="petit">${echap(d.portee)}</div>` : ""}
+      ${d.avertissement ? `<div class="alerte attention"><b></b><span>${echap(d.avertissement)}</span></div>` : ""}
+      ${d.sites && d.sites.length ? `<p class="petit">Pages : ${d.sites.map(x => `<a style="color:var(--accent)" href="${echap(x.url)}" target="_blank" rel="noopener noreferrer">${echap(x.site)}</a>`).join(", ")}
+        <button class="btn discret" data-avis="juste" data-pour="${echap(d.code)}">C'est bon</button> <button class="btn discret" data-avis="faux" data-pour="${echap(d.code)}">C'est faux</button></p>` : ""}
+      ${d.verifiable ? `<p><button class="btn" data-verif="${echap(d.code)}">Vérifier sur Internet</button></p>` : ""}
+      ${d.cherchable || d.deja_cherche ? `<p class="petit" data-net="${echap(d.code)}">${d.deja_cherche ? "Cherché sur Internet : aucune définition fiable pour cette marque." : ""}</p>` : ""}
+      ${d.piste ? `<p><b>Piste générique (${d.piste.fiabilite === "bonne" ? "bonne piste" : "piste large"}, pas la définition du code) :</b> ${echap(d.piste.texte)}</p>` : ""}
+      ${d.gravite ? `<div class="g">⚠ ${echap(d.gravite)}</div>` : ""}
+      ${d.explication ? `<p>${echap(d.explication)}</p>` : ""}${d.role ? `<p class="petit">${echap(d.role)}</p>` : ""}
+      ${d.note_vehicule ? `<p><b>${echap(d.note_nom || "Sur ce moteur")} :</b> ${echap(d.note_vehicule)}</p>` : ""}
+      ${d.symptomes && d.symptomes.length ? `<p><b>Ce qu'on remarque :</b> ${d.symptomes.map(echap).join(", ")}</p>` : ""}
+      ${d.piste ? liste("Contrôles génériques à faire", d.piste.travaux) : ""}
+      ${classe}${liste(d.piste ? "Pour connaître le sens exact" : "Contrôles et réparation, dans l'ordre", d.travaux).replace("<ul>", "<ol>").replace("</ul>", "</ol>")}
+      ${autres.length ? (classe ? `<details><summary class="petit">Autres causes connues sur ce système</summary><ul>${autres.map(x => `<li>${echap(x)}</li>`).join("")}</ul></details>` : liste("Causes possibles", autres)) : ""}
+      ${d.lies && d.lies.length ? `<p class="petit">Codes liés : ${d.lies.map(x => `<button class="btn discret" data-code="${x.code}" title="${echap(x.libelle)}">${x.code}</button>`).join(" ")}</p>` : ""}</div>`;
 }
 $("#dScan").onclick = async e => {
   if (!confirm("Scanner les modules en K-line ?\nLe direct est suspendu pendant le scan (environ 1 minute).")) return;

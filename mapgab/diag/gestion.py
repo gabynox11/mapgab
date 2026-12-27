@@ -7,7 +7,7 @@ import time
 from collections import deque
 from pathlib import Path
 from .elm import Elm, ErreurElm, lister_ports
-from .protocoles import SessionObd2, SessionKwp, ElmDemo, BaseDefauts, charger_ecus, scanner_modules
+from .protocoles import SessionObd2, SessionKwp, ElmDemo, BaseDefauts, regrouper, charger_ecus, scanner_modules
 from . import garde
 
 LOGS = Path(__file__).resolve().parent.parent.parent / "logs"
@@ -218,12 +218,22 @@ class Diagnostic:
                 threading.Thread(target=self.apres_log, args=(Path(nom).name,), daemon=True).start()
 
     # ---------------- défauts ----------------
-    def defauts(self):
+    def marque(self):
+        """Marque de la voiture branchée : numéro de châssis lu, sinon le mode de connexion."""
+        from .constructeur import marque_annee
+        try:
+            m = marque_annee((self.ident or {}).get("VIN"))[0]
+        except Exception:  # noqa — numéro illisible
+            m = None
+        return m or ("FIAT" if self.mode == "fiat" else "")
+
+    def defauts(self, marque="", essence=False):
+        """Codes lus et leur fiche. « marque » choisie par l'utilisateur, sinon reconnue toute seule."""
         if not self.session:
             raise ErreurElm("Pas de connexion")
-        lst = self.session.defauts()
+        lst, m = regrouper(self.session.defauts()), marque or self.marque()
         for d in lst:
-            d.update(self.base_defauts.fiche(d["code"]))
+            d.update(self.base_defauts.piste(self.base_defauts.fiche(d["code"], m, essence), [x["code"] for x in lst], essence=essence))
         self.log(f"Lecture des défauts : {len(lst)} code(s)")
         return lst
 
@@ -260,7 +270,7 @@ class Diagnostic:
             res = scanner_modules(self.elm, self.log, ecu, avance=lambda t: None)
             for m in res:
                 for d in m["defauts"]:
-                    d.update(self.base_defauts.fiche(d["code"]))
+                    d.update(self.base_defauts.fiche(d["code"], self.marque() or "FIAT"))
             self.modules = res
             self.log(f"Scan terminé : {len(res)} module(s) ont répondu")
             return res
