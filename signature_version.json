@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-27T14:09:43",
+"date": "2026-12-27T14:26:31",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "7f75a5956a1fe5cc4d9daee754cc99992c485a87be38ccb35ed53fc96eea9457",
@@ -170,14 +170,14 @@
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/stages.py": "68d0237e8d14a48168494ebdfb08520058dc388b423a9ac2a9d8132b52fc76b6",
-"mapgab/static/app.js": "ce328bc02f2e5bdb364da3e89e4da73121cc425da917a64b13a204dce094a973",
+"mapgab/static/app.js": "be8635e9d24eed9f421f28f3b8528c45fcaf30e8c4cc070e0402c1f14d831704",
 "mapgab/static/avantapres.js": "06236ed7cd24edcb5007c79401c37d3140af733aa31659732f9970725234dd37",
 "mapgab/static/communaute.js": "fb2cf05974894da7438f6a28e1d25075271835ac251f6687195598e95022ca11",
 "mapgab/static/contributions.js": "55c3234fe9caa23e17df61ef026551385c87ed69df08690398a25538d23f9d9f",
 "mapgab/static/essai.js": "34b1aff776ef3ee4ae9fcadc44f58acfdd160433411a32d2a0a10a2834d89e9b",
 "mapgab/static/i18n.js": "0cc05ffc2785be7c72d80a1bb693e7a2be25615cdba6fe5e3b91154e4a0e30ad",
 "mapgab/static/i18n/en.json": "609768362a5a5db8efaabce9b4c158fab4da73c392caa7f9a3848d173bda0c3a",
-"mapgab/static/index.html": "0fe695efb009096d898f690acd44355e8fc235a4b824efbd5889a80be8f344e2",
+"mapgab/static/index.html": "dd29961519a9c750f894e8bc589a06c31c1f4466c3aa38851988d69cc7f06b8a",
 "mapgab/static/installateur.js": "9fc46e20b9cd3a975e98ed28f953d9e16b7373a779f5f6b07f89b3f6576c9987",
 "mapgab/static/logiciels.js": "68a940f65d3a5b594665033e4e3d5020c9c1c352f1b781179bdf7ae24aeab431",
 "mapgab/static/modifications.js": "080b82834e2d31d74796bc5921abd6dfaf8e61fbf46876382a15adceb396b0a6",
@@ -219,5 +219,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "6b2cfc5b341f86e6523c43df6b2c6d63b4dba5137f9c3720692b0860a8e2fa42cbb4608fb5cb975ef6cf4c038e30616eac9c9ad0f821a112f0d1bedf323b2405"
+"signature": "98bff0eb5861529232b39b2161a61bee5a559d67fc0a1d77ecc5a9ac8485c82f27dc056078f46350a0e26f53a0eb36f79dbb3946ea40400c3964cd8516f97e06"
 }

@@ -873,6 +873,7 @@ const choixDefaut = p => `${p}marque=${encodeURIComponent($("#dMarque").value)}&
 async function chercherCode(q) {
   if (q !== undefined) $("#dCode").value = q;
   const t = $("#dCode").value.trim(); if (!t) return;
+  clearTimeout(EX.minuteur); cacherPropositions();
   const r = await api(`/api/diag/codes?q=${encodeURIComponent(t)}&${choixDefaut("")}`);
   $("#dDefauts").innerHTML = (r.conseil ? `<div class="alerte attention"><b></b><span>${r.conseil}</span></div>` : "") + (!r.resultats.length
     ? "<p>Rien trouvé. Essaie un code (P0299) ou des mots simples (pression fap, sonde lambda, capteur roue).</p>"
@@ -923,12 +924,11 @@ async function chargerMarques() {
     $("#dMarque").value = garde;
     try { $("#dModele").value = localStorage.getItem("mapgab_modele") || ""; } catch (_) {}
     $("#dModele").onchange = () => { try { localStorage.setItem("mapgab_modele", $("#dModele").value); } catch (_) {} };
-    $("#dMarque").onchange = () => { try { localStorage.setItem("mapgab_marque", $("#dMarque").value); } catch (_) {} EX.famille = -1; explorer(); if (/^[PCBU][0-3][0-9A-F]{3}$/i.test($("#dCode").value.trim())) chercherCode(); };
+    $("#dMarque").onchange = () => { try { localStorage.setItem("mapgab_marque", $("#dMarque").value); } catch (_) {} proposer().catch(() => {}); };
   } else { mq.innerHTML = '<option value="">Marque : reconnue toute seule</option>' + noms; mq.value = avant; }
   $("#dNbCodes").textContent = `${r.nombre.generiques.toLocaleString("fr-FR")} codes communs à toutes les marques, ${r.nombre.constructeur.toLocaleString("fr-FR")} codes propres à une marque.`;
-  const li = r.listes; $("#dExEtat").textContent = li.en_cours ? `Enregistrement des listes par marque : ${li.fait}/${li.total}…` : "";
+  const li = r.listes; if (li.en_cours) $("#dNbCodes").textContent = `Enregistrement des codes par marque : ${li.fait}/${li.total}…`;
   if (li.en_cours) setTimeout(() => chargerMarques().catch(() => {}), 2500);
-  await explorer();
 }
 $("#dEffDef").onclick = async e => {
   if (!D.etat?.connecte) { toast("Lis d'abord les défauts : note-les avant de les effacer", true); return; }
@@ -942,28 +942,22 @@ $("#dEffDef").onclick = async e => {
   } finally { occupe(e.target, false); }
 };
 
-// ---- codes rangés par famille : parcourir, ou filtrer pendant la frappe ----
-const EX = {famille: -1, debut: 0, n: 0, minuteur: null};
-async function explorer(plus) {
-  const q = $("#dCode").value.trim(), n = ++EX.n; EX.debut = plus ? EX.debut + 60 : 0;
-  const complet = q.split(/[\s,;/]+/).some(c => /^[PCBU][0-3][0-9A-F]{3}$/i.test(c));
-  const r = await api(`/api/diag/explorer?marque=${encodeURIComponent($("#dMarque").value)}&famille=${EX.famille}&q=${encodeURIComponent(complet ? "" : q)}&debut=${EX.debut}`);
+// ---- pendant la frappe : quelques propositions, et la fiche dès que le code est complet. Rien d'affiché sinon. ----
+const EX = {n: 0, minuteur: null};
+const CODE_ENTIER = /^[PCBU][0-3][0-9A-F]{3}$/i;
+function cacherPropositions() { EX.n++; $("#dExplorer").hidden = true; $("#dExListe").innerHTML = ""; }
+async function proposer() {
+  const q = $("#dCode").value.trim(), mots = q.split(/[\s,;/]+/).filter(Boolean);
+  if (q.length < 2) return cacherPropositions();
+  if (mots.every(c => CODE_ENTIER.test(c))) { cacherPropositions(); return chercherCode(); }
+  const n = ++EX.n, r = await api(`/api/diag/explorer?marque=${encodeURIComponent($("#dMarque").value)}&q=${encodeURIComponent(q)}`);
   if (n !== EX.n) return;                      // une frappe plus récente est déjà partie
-  const sel = $("#dMarque");
-  $("#dExTitre").textContent = sel.value ? `Codes propres à ${sel.selectedOptions[0].textContent.replace(/ \(.*/, "")}` : "Codes communs à toutes les marques";
-  const tous = r.familles.reduce((a, f) => a + f.codes, 0);
-  $("#dExFam").innerHTML = [{n: -1, nom: "Tout", codes: tous}, ...r.familles].filter(f => f.codes || f.n === EX.famille)
-    .map(f => `<button class="btn ${f.n === EX.famille ? "principal" : "discret"}" data-fam="${f.n}">${echap(f.nom)} <span class="petit">${f.codes.toLocaleString("fr-FR")}</span></button>`).join("");
-  const l = r.codes.map(c => `<div class="defaut" style="cursor:pointer;padding:6px 12px;margin:4px 0" data-code="${c.code}"><b>${c.code}</b> — ${echap(c.libelle || "définition en anglais seulement")} <span class="petit">${echap(c.systeme)}</span></div>`).join("");
-  const fin = EX.debut + 60 < r.total ? `<button class="btn" data-plus="1">Voir la suite (${(r.total - EX.debut - 60).toLocaleString("fr-FR")} codes)</button>` : "";
-  const z = $("#dExListe"); z.querySelector("[data-plus]")?.remove();
-  if (plus) z.insertAdjacentHTML("beforeend", l + fin); else z.innerHTML = r.total ? l + fin : '<p class="petit">Aucun code. Essaie d\'autres mots, ou enlève la marque.</p>';
+  $("#dExplorer").hidden = !r.total;
+  $("#dExListe").innerHTML = r.codes.slice(0, 8).map(c => `<div class="defaut" style="cursor:pointer;padding:6px 12px;margin:4px 0" data-code="${c.code}"><b>${c.code}</b> — ${echap(c.libelle || "définition en anglais seulement")}</div>`).join("")
+    + (r.total > 8 ? `<p class="petit">et ${(r.total - 8).toLocaleString("fr-FR")} autres : continue à taper pour préciser.</p>` : "");
 }
-$("#dExplorer").addEventListener("click", e => {
-  const f = e.target.closest("[data-fam]"), p = e.target.closest("[data-plus]"), c = e.target.closest("[data-code]");
-  if (f) { EX.famille = +f.dataset.fam; explorer(); } else if (p) explorer(true); else if (c) { chercherCode(c.dataset.code); $("#dCode").scrollIntoView({block: "center"}); }
-});
-$("#dCode").addEventListener("input", () => { clearTimeout(EX.minuteur); EX.minuteur = setTimeout(() => explorer().catch(() => {}), 120); });
+$("#dExplorer").addEventListener("click", e => { const c = e.target.closest("[data-code]"); if (c) chercherCode(c.dataset.code); });
+$("#dCode").addEventListener("input", () => { clearTimeout(EX.minuteur); EX.minuteur = setTimeout(() => proposer().catch(() => {}), 150); });
 
 async function chargerLogs() {
   const l = await api("/api/diag/logs");
