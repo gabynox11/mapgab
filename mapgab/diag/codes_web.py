@@ -5,19 +5,20 @@ import datetime as dt
 import json
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from .defauts import CODE, GROUPES, groupe, sans_accent
 
 MEMOIRE = Path(__file__).resolve().parents[2] / "bibliotheque" / "codes_web.json"
-VERSION = 2                          # façon de lire les pages : une recherche ratée par une version plus ancienne est refaite
+VERSION = 3                          # façon de lire les pages : une recherche ratée par une version plus ancienne est refaite
 RETENTER_J = 30                      # recherche restée sans réponse : nouvel essai après un mois
 # sites « dictionnaire » : le même texte est servi quelle que soit la marque
 DICTIONNAIRES = ("carverif", "auto-doc", "autodoc", "go-parts", "avtotachki", "diagnostictrouble", "ipeindia", "dtcdecode", "engine-codes", "obd-codes", "autocodes", "klavkarr",
                  "scribd", "pinterest", "youtube", "facebook", "tiktok")
 SYSTEMES = [("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|particulate"), ("ADBLUE", r"adblue|\bscr\b|\buree\b|reductant"), ("NOX", r"\bnox\b"),
-            ("GLOW", r"prechauffage|postchauffage|bougies? de pre|glow plug|preheat"), ("EGR", r"\begr\b|recirculation"),
+            ("GLOW", r"pre-?chauffage|post-?chauffage|bougies? de pre|glow plug|preheat"), ("EGR", r"\begr\b|recirculation"),
             ("TURBO", r"turbo|suraliment|wastegate|geometrie variable|\bboost\b"), ("SWIRL", r"swirl|volets? d.admission|volet collecteur|tubulure"),
             ("RAIL", r"capteur (de )?(haute )?pression (de )?(rampe|rail|carburant|gasoil|gazole)|rail pressure sensor"),
             ("REGP", r"haute pression|pression (de |du )?(rampe|rail|carburant|gasoil|gazole)|regulateur (de )?(pression|debit)|fuel pressure|rail pressure"),
@@ -30,6 +31,11 @@ SYSTEMES = [("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|part
             ("AC", r"climatisation|compresseur de clim|refrigerant"), ("IMMO", r"antidemarrage|immobili"), ("SHIFT", r"boite de vitesses|electrovanne de sequence|gearbox|transmission"),
             ("VSS", r"vitesse (du )?vehicule|vehicle speed"), ("CAN", r"multiplex|\bcan\b|communication"), ("VOLT", r"tension (batterie|d.alimentation)|battery voltage"),
             ("ECU", r"calculateur|\becu\b|checksum"), ("EVAP", r"canister|purge|\bevap\b"), ("GEN", r"capteur|circuit|electrovanne|relais|sensor")]
+# sites qui ont une page par code ET par marque, à une adresse prévisible : lus directement, sans moteur de recherche
+DIRECTS = {"icarsoft-france.fr": "https://www.icarsoft-france.fr/pages/code-defaut/code-defaut-{m}-{c}", "cardiag.me": "https://www.cardiag.me/obd2-fr/{c}-{m}/"}
+MARQUES_URL = {"FIAT": ["alfa-romeo", "fiat", "lancia"], "VAG": ["volkswagen", "audi", "seat", "skoda", "seat-skoda"], "PSA": ["peugeot", "citroen"], "RENAULT": ["renault", "dacia"],
+               "BMW": ["bmw", "mini"], "MERCEDES": ["mercedes-benz", "mercedes", "smart"], "TOYOTA": ["toyota", "lexus"], "KIA": ["kia", "hyundai"],
+               "JAGUAR": ["land-rover", "jaguar"], "CHRYSLER": ["jeep", "chrysler", "dodge"]}
 _verrou = threading.Lock()
 
 
@@ -122,6 +128,45 @@ def _libelles(code, texte):
     return out
 
 
+def _definition(code, texte):
+    """Page consacrée à ce code et à cette marque : titre « P1300 Fiat : capteur… » ou définition entre guillemets."""
+    for ph in re.split(r"(?<=[.?!])\s+|\n", texte):
+        ph = ph.strip()
+        m = re.match(rf"{code} [\w\-/ ]{{2,25}} ?: ([^?]{{6,120}})$", ph)
+        if not m and re.search(rf"\b{code}\b", ph):
+            m = re.search(r"(?:définition|signifie|défini|correspond|libellé)[^«»]{0,40}«\s*([^»]{6,120}?)\s*»", ph)
+        if m:
+            t = re.sub(r"\s+", " ", m[1]).strip(" .")
+            return t[0].upper() + t[1:]
+    return next(iter(_libelles(code, texte)), "")
+
+
+def _directs(c, grp, marque, modele, web):
+    """[pages lues avec leur définition], [[site, réponse]]. Une seule page gardée par site, la marque précise d'abord."""
+    dit = sans_accent(f"{marque} {modele}")
+    noms = sorted(MARQUES_URL.get(grp, [grp.lower()]), key=lambda m: m.replace("-", " ") not in dit)
+    liste = [(site, m, adr.format(m=m, c=c.lower())) for site, adr in DIRECTS.items() for m in noms]
+    with ThreadPoolExecutor(4) as ex:
+        lues = list(ex.map(lambda x: web.lire_page(x[2], 0, 60000), liste))
+    pages, dits = [], []
+    for site in DIRECTS:
+        rep, bon = "", False
+        for (s, m, u), p in zip(liste, lues):
+            if s != site or bon:
+                continue
+            if p.get("texte"):
+                t = _definition(c, p["texte"])
+                rep = "définition trouvée" if t else "page sans définition claire"
+                if t:
+                    bon = True
+                    pages.append({"titre": "", "url": u, "extrait": "", "definition": t})
+            elif not rep or rep == "pas de page pour ce code":
+                e = str(p.get("erreur", ""))
+                rep = "pas de page pour ce code" if "404" in e else "refuse la lecture automatique" if re.search(r"\b(403|429|503)\b", e) else "injoignable"
+        dits.append([site, rep])
+    return pages, dits
+
+
 def analyser(code, marque, modele, resultats):
     """Résultats de recherche [{titre, url, extrait}] -> {libelle, systeme, fiabilite, sites, autres}"""
     grp = groupe(marque)
@@ -133,10 +178,10 @@ def analyser(code, marque, modele, resultats):
         contexte = sans_accent(unquote(x.get("url", "")) + " " + entier)
         if not site or any(d in site for d in DICTIONNAIRES) or not any(re.search(rf"\b{re.escape(w)}\b", contexte) for w in mots):
             continue
-        l = _libelles(code, entier)
+        l = [x["definition"]] if x.get("definition") else _libelles(code, entier)
         if l and x["url"].split("/latest")[0] not in vus:
             vus.add(x["url"].split("/latest")[0])
-            pages.append({"site": site, "url": x["url"], "libelle": l[0], "systeme": systeme(l[0]),
+            pages.append({"site": site, "url": x["url"], "libelle": l[0], "systeme": systeme(l[0]) or "GEN", "direct": bool(x.get("definition")),
                           "modele": bool(modele_net(modele)) and all(w in contexte for w in modele_net(modele).split()[:1])})
     if not pages:
         return {"libelle": "", "sites": []}
@@ -148,8 +193,8 @@ def analyser(code, marque, modele, resultats):
     autres = [z[0]["libelle"] for k, z in rang[1:] if k != "GEN"]
     contre = [z[0] for k, z in rang[1:] if k != "GEN"]
     egal = len(rang) > 1 and rang[1][0] != "GEN" and len(rang[1][1]) >= len(l)
-    fiab = "faible" if egal or s == "GEN" else "recoupe" if len(l) >= 2 else "seule"
-    best = max(l, key=lambda p: (p["modele"], len(p["libelle"]) <= 70, len(p["libelle"])))
+    fiab = "faible" if egal or (s == "GEN" and not any(p["direct"] for p in l)) else "recoupe" if len(l) >= 2 else "seule"
+    best = max(l, key=lambda p: (p["direct"], p["modele"], len(p["libelle"]) <= 70, len(p["libelle"])))
     return {"libelle": best["libelle"], "systeme": s, "fiabilite": fiab, "sites": [{"site": p["site"], "url": p["url"]} for p in l[:4] + (contre[:2] if egal else [])], "autres": autres[:3]}
 
 
@@ -166,20 +211,26 @@ def chercher(code, marque, modele="", web=None, forcer=False):
         return {"etat": "memoire" if e.get("libelle") else "rien", **e}
     nom = GROUPES[grp][0].split(" / ")[0] if not modele else ""
     dit = f"{marque if str(marque).upper() not in GROUPES else GROUPES[grp][0].split(' / ')[0]} {modele}".strip()
-    res, ok = [], False
+    res, dits = _directs(c, grp, marque, modele, web)
+    ok = any(d[1] in ("définition trouvée", "pas de page pour ce code", "page sans définition claire") for d in dits)
+    moteurs = {}
     for q in (f"code défaut {c} {dit}", f"{c} {nom or dit} forum valise signification"):
+        if analyser(c, marque, modele, res).get("fiabilite") == "recoupe":
+            break
         r = web.rechercher(q, 10)
+        for nom, rep in getattr(web, "JOURNAL", []):
+            if isinstance(r, list) and "résultat" in rep:
+                rep = f"{len(r)} résultats, {sum(c in (x.get('titre', '') + x.get('extrait', '') + x.get('url', '')).upper() for x in r)} sur {c}"
+            moteurs[nom] = rep
         if isinstance(r, list):
             ok = True
             res += [x for x in r if x.get("url") not in [y.get("url") for y in res]]
-            if analyser(c, marque, modele, res).get("fiabilite") == "recoupe":
-                break
     if not ok:
         return {"etat": "hors_ligne"}
     a = analyser(c, marque, modele, res)
     if a.get("fiabilite") != "recoupe":            # extraits trop courts : lecture des trois meilleures pages
         mots = [w for w in GROUPES[grp][1].split() if len(w) > 2]
-        cand = [x for x in res if not any(d in x.get("url", "") for d in DICTIONNAIRES) and any(w in sans_accent(x.get("url", "") + x.get("titre", "") + x.get("extrait", "")) for w in mots)]
+        cand = [x for x in res if not x.get("definition") and not any(d in x.get("url", "") for d in DICTIONNAIRES) and any(w in sans_accent(x.get("url", "") + x.get("titre", "") + x.get("extrait", "")) for w in mots)]
         for x in cand[:3]:
             p = web.lire_page(x["url"], 0, 60000)
             if isinstance(p, dict) and p.get("texte"):
@@ -190,7 +241,7 @@ def chercher(code, marque, modele="", web=None, forcer=False):
         refus = (d.get(k) or {}).get("refuses", [])
         if a.get("libelle") in refus:
             a = {"libelle": "", "sites": []}
-        d[k] = {"date": f"{dt.date.today()}", "v": VERSION, "modele": modele, **a, **({"refuses": refus} if refus else {})}
+        d[k] = {"date": f"{dt.date.today()}", "heure": f"{dt.datetime.now():%H:%M}", "interroges": dits + [list(z) for z in moteurs.items()], "v": VERSION, "modele": modele, **a, **({"refuses": refus} if refus else {})}
         _ecrire(d)
         return {"etat": "trouve" if a.get("libelle") else "rien", **d[k]}
 
@@ -212,6 +263,7 @@ def completer(f, base, marque, modele=""):
     f["cherchable"] = bool(groupe(marque)) and not e
     if not e or not e.get("libelle"):
         f["deja_cherche"] = bool(e)
+        f["interroges"], f["cherche_le"] = (e or {}).get("interroges", []), f"{(e or {}).get('date', '')} {(e or {}).get('heure', '')}".strip()
         return f
     if e.get("fiabilite") == "faible" and e.get("autres"):          # on ne choisit pas à la place de l'utilisateur ; la piste générique reste
         f.update(libelle="Deux définitions trouvées : « " + " » ou « ".join([e["libelle"]] + e["autres"][:1]) + " »", niveau="internet", sites=e.get("sites", []), fiabilite="faible",
@@ -225,5 +277,6 @@ def completer(f, base, marque, modele=""):
                             "seule": "Définition trouvée sur une seule page Internet : à confirmer avant de changer une pièce.",
                             "faible": "Les pages trouvées ne sont pas d'accord entre elles" + (f" (aussi vu : {' ; '.join(e['autres'])})" if e.get("autres") else "") + " : à vérifier à la valise."}[fiab]
              + (f" Trouvée pour un autre modèle ({e['autre_modele']})." if e.get("autre_modele") else ""))
-    f.pop("piste", None)
+    if C:
+        f.pop("piste", None)
     return f

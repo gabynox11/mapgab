@@ -142,6 +142,19 @@ def main():
         verifie("phrase sur un autre code, négation ou message de forum : écartés", not any(CW._libelles("P1361", t) for t in (
             "Le P1361 est différent du P0380 qui concerne les bougies de préchauffage", "Le code P1361 ne concerne pas le turbo mais les bougies",
             "Bonjour, mon P1361 concerne le turbo", "Le code P1361 indique que la voiture passe en mode dégradé.")))
+        ic, cd = "https://www.icarsoft-france.fr/pages/code-defaut/code-defaut-", "https://www.cardiag.me/obd2-fr/"
+        pg = {ic + "peugeot-p1363": "Code défaut P1363 Peugeot\nQu'est-ce que le code P1363 sur une Peugeot ?\nLe code P1363 est un code constructeur PSA dont la définition officielle est « Relais de pré/post-chauffage — circuit défaillant ». Sur une Peugeot…",
+              ic + "alfa-romeo-p1336": "Sur une Alfa Romeo, le code P1336 signifie « Contrôle du couple moteur — valeur peu plausible (niveau 1) ». Les calculateurs…",
+              ic + "alfa-romeo-p1300": "Chez Alfa Romeo, le code P1300 est défini comme « Capteur position vilebrequin — signal peu plausible ». Le capteur…",
+              cd + "p1300-alfa-romeo/": "Accueil\nP1300 Alfa-Romeo : Capteur de position du vilebrequin - signal peu plausible\nCe code s'affiche ?"}
+        muet = Web({"erreur": "aucun moteur"}, pg)
+        r3, r4, r5 = CW.chercher("P1363", "PSA", "407 2.0 HDi", muet), CW.chercher("P1300", "FIAT", "GT", muet), CW.chercher("P1336", "FIAT", "GT", muet)
+        verifie("moteurs de recherche muets : pages directes lues", r3["etat"] == "trouve" and r3["systeme"] == "GLOW" and r3["fiabilite"] == "seule" and "chauffage" in r3["libelle"])
+        verifie("deux sites directs d'accord", r4["fiabilite"] == "recoupe" and r4["systeme"] == "CRANK" and len(r4["sites"]) == 2)
+        verifie("définition exacte sans système connu : gardée", r5["fiabilite"] == "seule" and "couple" in r5["libelle"])
+        fi = CW.completer(b.fiche("P1336", "FIAT"), b, "FIAT", "GT")
+        verifie("fiche complète avec une définition sans système", "couple" in fi["libelle"])
+        verifie("rien ne répond : hors ligne, rien de mémorisé", CW.chercher("P1398", "PSA", "407", Web({"erreur": "x"}))["etat"] == "hors_ligne" and CW.souvenir("P1398", "PSA", "407") is None)
         CW._ecrire({"PSA|407|P1362": {"date": "2099-01-01", "libelle": "", "sites": []}})
         verifie("recherche ratée par une ancienne version : refaite", CW.souvenir("P1362", "Peugeot", "407") is None)
         from mapgab import web as W

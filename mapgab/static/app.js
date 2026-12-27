@@ -878,7 +878,7 @@ async function chercherInternet(l, suite) {
       const z = $(`#dDefauts [data-net="${d.code}"]`); if (z) z.textContent = "Recherche de la définition sur Internet…";
       const r = await api("/api/diag/codes/internet", {json: {code: d.code, marque: $("#dMarque").value, modele: $("#dModele").value.trim()}});
       if (r.etat === "hors_ligne") { coupe = true; if (z) z.textContent = "Pas d'Internet : la définition sera cherchée la prochaine fois."; break; }
-      if (r.etat === "trouve") change = true; else if (z) z.textContent = "Cherché sur Internet : aucune définition fiable pour cette marque.";
+      change = true;
     }
   } catch (_) { coupe = true; } finally { netEnCours = false; }
   if (change && !coupe) suite();
@@ -976,7 +976,7 @@ function ficheDefaut(d) {
       ${d.sites && d.sites.length ? `<p class="petit">Pages : ${d.sites.map(x => `<a style="color:var(--accent)" href="${echap(x.url)}" target="_blank" rel="noopener noreferrer">${echap(x.site)}</a>`).join(", ")}
         <button class="btn discret" data-avis="juste" data-pour="${echap(d.code)}">C'est bon</button> <button class="btn discret" data-avis="faux" data-pour="${echap(d.code)}">C'est faux</button></p>` : ""}
       ${d.verifiable ? `<p><button class="btn" data-verif="${echap(d.code)}">Vérifier sur Internet</button></p>` : ""}
-      ${d.cherchable || d.deja_cherche ? `<p class="petit" data-net="${echap(d.code)}">${d.deja_cherche ? "Cherché sur Internet : aucune définition fiable pour cette marque." : ""}</p>${d.deja_cherche ? `<button class="btn discret" data-verif="${echap(d.code)}" data-forcer="1">Chercher à nouveau</button>` : ""}` : ""}
+      ${d.cherchable || d.deja_cherche ? `<p class="petit" data-net="${echap(d.code)}">${d.deja_cherche ? `Cherché sur Internet${d.cherche_le ? " le " + echap(d.cherche_le.replace(/^\d+-(\d+)-(\d+) ?/, "$2/$1 à ")) : ""} : aucune définition fiable pour cette marque.${(d.interroges || []).length ? "<br>Interrogés : " + d.interroges.map(x => echap(x[0] + " (" + x[1] + ")")).join(", ") : ""}` : ""}</p>${d.deja_cherche ? `<button class="btn discret" data-verif="${echap(d.code)}" data-forcer="1">Chercher à nouveau</button>` : ""}` : ""}
       ${d.piste ? `<p><b>Piste générique (${d.piste.fiabilite === "bonne" ? "bonne piste" : "piste large"}, pas la définition du code) :</b> ${echap(d.piste.texte)}</p>` : ""}
       ${d.gravite ? `<div class="g">⚠ ${echap(d.gravite)}</div>` : ""}
       ${d.explication ? `<p>${echap(d.explication)}</p>` : ""}${d.role ? `<p class="petit">${echap(d.role)}</p>` : ""}
