@@ -908,6 +908,9 @@ def _charger_definition(chemin=None):
     return 0
 
 
+TRANSFERT_MINI = 40        # % de cartes retrouvées : en dessous, la définition vient d'un logiciel trop éloigné, ses noms se trompent
+
+
 def _transferer(source_def, auto=False):
     """Transfère une définition apprise (autre logiciel de la même famille) vers le fichier ouvert."""
     from . import reconnaissance as RC
@@ -921,7 +924,7 @@ def _transferer(source_def, auto=False):
         res, st = DF.transferer(src, A, S.base, log=tt.journal(lambda t: S.log(t, "biblio")))
     if S.nom != nom_ouvert:      # fichier changé entre-temps
         return None
-    if st["places"] < (30 if auto else 5):
+    if st["places"] < (30 if auto else 5) or auto and st["taux"] < TRANSFERT_MINI:
         S.log(f"Transfert depuis {source_def['nom']} : trop peu de cartes retrouvées ({st['places']}), non appliqué", "attention")
         return st
     with S.verrou:

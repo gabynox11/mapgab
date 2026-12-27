@@ -49,7 +49,8 @@ def xdf(logiciel, famille, lignes, prouvees=None):
         z = (ay + 2 * ny) if ny > 1 else ax + 2 * nx
         signe = 1 if t == "avance" else 0
         niveau = "prouvée par un log" if a.lower() in prouvees else niveau
-        s.append(f'<XDFTABLE uniqueid="0x{i:X}" flags="0x0"><title>{escape(N.libelle(t, rang, sur))} [{niveau}]</title>'
+        titre = f"{escape(N.libelle(t, rang, sur))} [{niveau}]"          # deux fois : WinOLS lit son Nom dans la description
+        s.append(f'<XDFTABLE uniqueid="0x{i:X}" flags="0x0"><title>{titre}</title><description>{titre}</description>'
                  f'<CATEGORYMEM index="0" category="{dossiers.index(dossier) + 1}" />'
                  + (_axe("x", ay, ny, gros=gros) + _axe("y", ax, nx, "tr/min" if t != "duree_injection" else "", gros) if ny > 1 else _axe("x", ax, nx, "tr/min", gros))
                  + f'<XDFAXIS id="z"><EMBEDDEDDATA mmedtypeflags="0x{(0 if gros else 2) | signe:02X}" mmedaddress="0x{z:X}" mmedelementsizebits="16" '

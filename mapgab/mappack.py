@@ -90,7 +90,8 @@ def modele(cartes, profil, nom_projet, sw="", noms=None):
         else:
             cat = "Détectées (à identifier)"
         ax = c.offset + (4 if c.format == "A" else 2)
-        o = {"key": _txt(cle), "id": _txt(cle), "description": _txt(f"{nm['niveau']} : {nm['raison']}" if nm else lib or (c.categorie or "")),
+        o = {"key": _txt(cle), "id": _txt(cle), # WinOLS affiche « description » dans sa colonne Nom (« id » n'est visible que dans les propriétés)
+             "description": _txt(f"{nom} [{nm['niveau']}]" if nm else lib or (c.categorie or "")),
              "categories": [dossier(cat)],
              "address": f"0x{c.data_offset:X}", "data": {"bits": 16, "endian": e},
              "value": {"conversion": {"factor": f, "offset": 0.0}, "precision": 3 if ech == "lambda" else

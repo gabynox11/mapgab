@@ -235,14 +235,17 @@ def nommer(data, cartes, profil, reco, defs=(), def_etat="", def_nom="", profil_
         out.setdefault(off, {"nom": nom, "type": t, "role": role or (T[4] if T else "") or "", "niveau": niveau, "raison": raison,
                              "dossier": T[1] if T else "Identifiées", "unite": T[2] if T else "", "facteur": T[3] if T else 1})
 
+    st = par_structure(data, cartes)
+    surs = {c.data_offset for c in cartes if st.get(c.offset, {}).get("niveau") == SUR}
     for d in defs:
         conf = getattr(d, "confiance", 1) or 1
         ok = def_etat == "correspond" and conf >= .9 and getattr(d, "niveau", SUR) == SUR
+        if not ok and d.data_offset in surs:                  # une définition d'à côté ne corrige pas un nom sûr
+            continue
         pose(d.offset, d.nom, SUR if ok else PROBABLE, f"définition {def_nom}" + ("" if ok else " (version proche ou non vérifiée)"),
              role=((reco or {}).get(d.offset) or {}).get("role") or "")
         pris.add(d.data_offset)
     libres = [c for c in cartes if c.data_offset not in pris]
-    st = par_structure(data, cartes)
     par = {c.offset: c for c in libres}
     for off, r in (reco or {}).items():
         src = str(r.get("source", ""))
@@ -261,7 +264,7 @@ def nommer(data, cartes, profil, reco, defs=(), def_etat="", def_nom="", profil_
     for off, r in (reco or {}).items():
         src = str(r.get("source", ""))
         if off in par and r.get("nom") and not r.get("non_confirme") and not VAGUE.search(r["nom"]) and r.get("confiance", 0) >= (.95 if st else .9) \
-                and not (st and src.startswith(("forme", "structure"))):
+                and not (st and src.startswith(("forme", "structure", "A2L", "DAMOS", "XDF", "KP"))):
             pose(off, r["nom"], PROBABLE, src or "bibliothèque", role=r.get("role") or "")
     return out
 

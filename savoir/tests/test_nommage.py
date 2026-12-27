@@ -51,6 +51,13 @@ def main():
     douteux = {libre: {"nom": "Peut-être", "source": "communauté (log, NON CONFIRMÉ : 1 source)", "role": "", "confiance": .5, "non_confirme": True}}
     verifie("une source non confirmée ne nomme rien", libre not in N.nommer(ori, cartes, {}, douteux))
 
+    class Faux:                                           # nom venu d'une définition trop éloignée, posé sur une carte sûre
+        nom, confiance = "AirCtl_mDesLim_MAP", .94
+    s1 = next(o for o, x in st.items() if x["niveau"] == N.SUR)
+    Faux.offset, Faux.data_offset = s1, par[s1].data_offset
+    verifie("un nom sûr n'est pas remplacé par une définition d'à côté", N.nommer(ori, cartes, {}, {}, [Faux], "proche", "x")[s1]["nom"] != Faux.nom)
+    verifie("une vraie définition du fichier l'emporte", N.nommer(ori, cartes, {}, {}, [type("V", (Faux,), {"confiance": 1.0})], "correspond", "x")[s1]["nom"] == Faux.nom)
+
     # ---- bilan
     tout = set(P.ROLES)
     verifie("rien ne manque : aucun log proposé", not N.bilan(noms, tout)["log"] and "possible" not in N.bilan(noms, tout)["texte"])
@@ -139,7 +146,8 @@ def main():
     verifie("rôle retrouvé même sans la flèche (WinOLS)", N.role_du_nom("Conversion couple -> gazole") == "couple_vers_quantite")
     m = mappack.modele(cartes, prof, "essai", sw, noms)
     verifie("export WinOLS : noms, dossiers et unités", sum(o["key"].split("_")[0] in {v["nom"].replace("→", "->") for v in noms.values()}
-                                                           for o in m["objects"]) >= len(noms) * .9 and any(c["name"] == "Turbo" for c in m["categories"]))
+                                                           for o in m["objects"]) >= len(noms) * .9 and any(c["name"] == "Turbo" for c in m["categories"])
+            and all(o["description"].startswith(o["key"].rstrip("_")) for o in m["objects"] if o["description"].endswith("]")))
     # ---- une définition glissée ajoute des noms, elle ne change jamais un réglage
     from mapgab.serveur import Session
     s = Session()
