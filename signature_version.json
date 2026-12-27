@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-27T16:51:14",
+"date": "2026-12-27T16:59:42",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "7f75a5956a1fe5cc4d9daee754cc99992c485a87be38ccb35ed53fc96eea9457",
@@ -178,10 +178,10 @@
 "mapgab/static/avantapres.js": "06236ed7cd24edcb5007c79401c37d3140af733aa31659732f9970725234dd37",
 "mapgab/static/communaute.js": "fb2cf05974894da7438f6a28e1d25075271835ac251f6687195598e95022ca11",
 "mapgab/static/contributions.js": "55c3234fe9caa23e17df61ef026551385c87ed69df08690398a25538d23f9d9f",
-"mapgab/static/essai.js": "98d0b8352557c84c14be24c40cde1bdcf2e43e0d17351e2494c16de5c3ad4e95",
+"mapgab/static/essai.js": "01715f895c6e9be60406164c76af4e2cee093960bb50bdb15fc281c3fd7b6d31",
 "mapgab/static/i18n.js": "0cc05ffc2785be7c72d80a1bb693e7a2be25615cdba6fe5e3b91154e4a0e30ad",
 "mapgab/static/i18n/en.json": "6eda1c7dd56957e6b1bf137ba767ce5b922b37f8334db9b3047c911d1c2eeb8c",
-"mapgab/static/index.html": "875945ab6526a0122037213c0f2f353473ccfa40bc93026a2d1ad960df61fe81",
+"mapgab/static/index.html": "55f99291d59fdc8dff18677c1dd7bad6746bd0a24ad7c8ec42a02349d7be4f3d",
 "mapgab/static/installateur.js": "9fc46e20b9cd3a975e98ed28f953d9e16b7373a779f5f6b07f89b3f6576c9987",
 "mapgab/static/logiciels.js": "68a940f65d3a5b594665033e4e3d5020c9c1c352f1b781179bdf7ae24aeab431",
 "mapgab/static/modifications.js": "080b82834e2d31d74796bc5921abd6dfaf8e61fbf46876382a15adceb396b0a6",
@@ -228,5 +228,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "a33bfbc415e420b39e9cfe2355352a0f4189c413afe1359de6766669913fc7c8f8beedf6d01b88eb08aae8ba4e37843369266f654646feb3b4d68adcacaaef0a"
+"signature": "63b1c2cbb16c1075ca7c8282b86a9d01d44ff82c443a1ea24f437dae82b4d04f269a62c765420bd054383635bbe5936999df64882733c69486a4ef33173d5a07"
 }

@@ -25,10 +25,10 @@
     if (!a || !e.passages) return "";
     if (a.etat === "attente") return `<p class="petit">${esc(a.texte)}</p>`;
     if (a.etat !== "pret") return `<div class="alerte ${a.etat === "bon" ? "ok" : "attention"}"><b></b><span>${esc(a.texte)}</span></div>`;
-    if (a.fait) return `<div class="alerte ok"><b></b><span><b>Carto corrigée enregistrée dans « modifiées ».</b> Corrige le checksum, écris-la dans la voiture,
+    if (a.fait) return `<div class="alerte ok"><b></b><span><b>Ailettes réglées, nouvelle carto enregistrée dans « modifiées ».</b> À toi : contrôle et corrige le checksum, écris-la dans la voiture,
       ouvre-la ici, puis refais seulement l'essai Turbo.</span></div>`;
     return `<div class="alerte ok" style="align-items:center"><b></b><span style="flex:1">${esc(a.texte)}</span>
-      <button class="btn principal" data-ailettes="1" ${r.actif ? "disabled" : ""}>Corriger et enregistrer</button></div>`;
+      <button class="btn principal" data-ailettes="1" ${r.actif ? "disabled" : ""}>Régler les ailettes et enregistrer<br><small>(checksum à faire par toi)</small></button></div>`;
   }
   function carte(e, r) {
     const ok = e.tranches.filter(x => x.etat === "ok").length, n = e.tranches.length, v = e.verdict, enCours = r.actif && r.test === e.test;
@@ -65,7 +65,7 @@
       corps.querySelectorAll("[data-essai]").forEach(b => b.onclick = () => lancer(b.dataset.essai, b));
       corps.querySelectorAll("[data-ailettes]").forEach(b => b.onclick = async () => {
         b.disabled = true;
-        try { const x = await appel("/api/essai/ailettes", {}); toast("Carto corrigée enregistrée : " + x.fichier); majApresModif(); }
+        try { const x = await appel("/api/essai/ailettes", {}); toast("Ailettes réglées, carto enregistrée : " + x.fichier); majApresModif(); }
         catch (x) {} finally { b.disabled = false; maj(); }
       });
       corps.querySelectorAll("[data-oublier]").forEach(b => b.onclick = async () => {
