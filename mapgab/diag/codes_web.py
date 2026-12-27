@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlparse
 from .defauts import CODE, GROUPES, groupe, sans_accent
 
 MEMOIRE = Path(__file__).resolve().parents[2] / "bibliotheque" / "codes_web.json"
+VERSION = 2                          # façon de lire les pages : une recherche ratée par une version plus ancienne est refaite
 RETENTER_J = 30                      # recherche restée sans réponse : nouvel essai après un mois
 # sites « dictionnaire » : le même texte est servi quelle que soit la marque
 DICTIONNAIRES = ("carverif", "auto-doc", "autodoc", "go-parts", "avtotachki", "diagnostictrouble", "ipeindia", "dtcdecode", "engine-codes", "obd-codes", "autocodes", "klavkarr",
@@ -22,7 +23,7 @@ SYSTEMES = [("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|part
             ("REGP", r"haute pression|pression (de |du )?(rampe|rail|carburant|gasoil|gazole)|regulateur (de )?(pression|debit)|fuel pressure|rail pressure"),
             ("INJ", r"injecteur|injector"), ("FUELPUMP", r"pompe (a |de )?(carburant|essence|gavage)|fuel pump"), ("O2", r"sonde (lambda|a oxygene|o2)|oxygen sensor"),
             ("CAT", r"catalyseur|catalyst"), ("COIL", r"bobine|allumage|ignition"), ("MISFIRE", r"rates? (de combustion|d.allumage)|misfire"),
-            ("CRANK", r"vilebrequin|crankshaft|regime moteur"), ("CAM", r"arbre a cames|camshaft"), ("MAF", r"debitmetre|debit d.air|air flow"),
+            ("CLIM", r"thermoplongeur|chauffage (additionnel|habitacle)|rechauffeur (d.eau|additionnel)"), ("CRANK", r"vilebrequin|\bpmh\b|crankshaft|regime moteur"), ("CAM", r"arbre a cames|camshaft"), ("MAF", r"debitmetre|debit d.air|air flow"),
             ("COOLPUMP", r"circuit de refroidissement|by-?pass|liquide de refroidissement|coolant"), ("ECT", r"temperature (d.eau|moteur|du liquide)"),
             ("THROTTLE", r"papillon|throttle"), ("TPS", r"pedale (d.)?acceler|accelerator"), ("BRAKE", r"contacteur (de )?(frein|stop)|brake switch"),
             ("CLUTCH", r"contacteur (d.)?embrayage|clutch"), ("CRUISE", r"regulateur de vitesse|cruise"), ("FAN", r"ventilateur|groupe moto|cooling fan"),
@@ -69,7 +70,7 @@ def souvenir(code, marque, modele=""):
     e = d.get(_cle(code, grp, modele))
     if e and (e.get("libelle") or e.get("rejete")):
         return e
-    if e and (dt.date.today() - dt.date.fromisoformat(e["date"])).days < RETENTER_J:
+    if e and e.get("v", 1) >= VERSION and (dt.date.today() - dt.date.fromisoformat(e["date"])).days < RETENTER_J:
         return e
     autres = [v for k, v in d.items() if k.startswith(grp + "|") and k.endswith("|" + code[:5].upper()) and v.get("libelle") and v.get("fiabilite") != "faible"]
     return {**autres[0], "autre_modele": autres[0].get("modele") or "sans modèle précisé"} if autres else None
@@ -96,6 +97,22 @@ def noter(code, marque, modele, avis):
 def _libelles(code, texte):
     """Ce qui est écrit juste après le code : « P1351 : circuit relais… ». Une phrase ou une question n'est pas un libellé."""
     out = []
+    texte = re.sub(r"\s*\n\s*", "\n", texte)
+    # « P1351 Peugeot : relais préchauffage — solutions » (titre) et « le code P1351 (…) concerne le circuit de préchauffage. » (phrase)
+    for m in re.finditer(rf"\b{code}\b(?: +(?:sur|chez|de|une?|votre|les|la) +| +)(?:[A-ZÉ][\w./\-]*|\d[\w.]*)(?: +[\w./\-]+){{0,4}}? *: *([^\n.?!|—]{{6,110}})", texte):
+        out.append(re.split(r"\s[-–]\s|, (?:que|comment|causes|symptômes|coût)", m[1])[0])
+    for ph in re.split(r"(?<=[.?!])\s+|\n", texte):
+        i = re.search(rf"\b{code}\b", ph)
+        if not i or ph.rstrip().endswith("?") or re.search(r"\b(j'ai|mon|ma|bonjour|merci|quelqu'un)\b", ph, re.I):
+            continue
+        m = re.search(r"\b(?:est défini comme|correspond (?:à|au|aux)|concerne|touche|désigne|signale|indique|signifie|renvoie (?:à|au|aux)|est lié (?:à|au|aux))\b\s*(.{6,160})", ph[i.end():i.end() + 260], re.I)
+        avant = ph[i.end():i.end() + m.start()] if m else ""
+        if m and not re.search(r"\b[PCBU][0-3][0-9A-F]{3}\b|\bn['e]\b|\bn'|différent|contrairement", avant, re.I) and not re.match(r"pas\b|plus\b|rien\b", m[1], re.I):
+            t = re.sub(r"^(?:généralement |souvent |que |« ?|un[e]? |le |la |les |l'|des |du |au |aux )+", "", m[1], flags=re.I)
+            t = re.sub(r"^(?:défaut|dysfonctionnement|problème|anomalie|souci|panne)s?\b[^,]{0,25}?\b(?:du|de la|de l'|des|dans le|dans la|au niveau du|au niveau de la|sur le|de)\s*", "", t, flags=re.I)
+            out.append(re.split(r"[.,;»]|\s(?:qui|dont|lorsque|quand|des (?:Peugeot|Renault|Citro|Alfa|Fiat|Opel)|sur (?:les|votre|une)|chez)\b", t)[0])
+    out = [t for t in (re.sub(r"\s+", " ", x).strip(" .,:-–|()\"'«»") for x in out) if 6 <= len(t) <= 110 and systeme(t) not in ("", "GEN")]
+    out = [t[0].upper() + t[1:] for t in out]
     for m in re.finditer(rf"\b{code}(?:-?[0-9A-F]{{2}})?\b\s*(?:[:=–—|\-]+|\(|description du d[ée]faut|correspond [àa]|signifie|,)\s*([^\n\r]{{6,220}})", texte, re.I):
         t = re.split(r"\s(?=[PCBU][0-3][0-9A-F]{3}\b)|\s[-–•|]\s*(?=statut|origine|caract)|(?<=[a-zé])\.\s|\?|;|\)\s", m[1])[0]
         t = re.sub(r"\s+", " ", t).strip(" .,:-–|()\"'«»")
@@ -129,10 +146,11 @@ def analyser(code, marque, modele, resultats):
     rang = sorted(par.items(), key=lambda z: (z[0] != "GEN", len(z[1]), sum(p["modele"] for p in z[1])), reverse=True)
     s, l = rang[0]
     autres = [z[0]["libelle"] for k, z in rang[1:] if k != "GEN"]
+    contre = [z[0] for k, z in rang[1:] if k != "GEN"]
     egal = len(rang) > 1 and rang[1][0] != "GEN" and len(rang[1][1]) >= len(l)
     fiab = "faible" if egal or s == "GEN" else "recoupe" if len(l) >= 2 else "seule"
-    best = max(l, key=lambda p: (p["modele"], len(p["libelle"])))
-    return {"libelle": best["libelle"], "systeme": s, "fiabilite": fiab, "sites": [{"site": p["site"], "url": p["url"]} for p in l[:4]], "autres": autres[:3]}
+    best = max(l, key=lambda p: (p["modele"], len(p["libelle"]) <= 70, len(p["libelle"])))
+    return {"libelle": best["libelle"], "systeme": s, "fiabilite": fiab, "sites": [{"site": p["site"], "url": p["url"]} for p in l[:4] + (contre[:2] if egal else [])], "autres": autres[:3]}
 
 
 def chercher(code, marque, modele="", web=None, forcer=False):
@@ -172,7 +190,7 @@ def chercher(code, marque, modele="", web=None, forcer=False):
         refus = (d.get(k) or {}).get("refuses", [])
         if a.get("libelle") in refus:
             a = {"libelle": "", "sites": []}
-        d[k] = {"date": f"{dt.date.today()}", "modele": modele, **a, **({"refuses": refus} if refus else {})}
+        d[k] = {"date": f"{dt.date.today()}", "v": VERSION, "modele": modele, **a, **({"refuses": refus} if refus else {})}
         _ecrire(d)
         return {"etat": "trouve" if a.get("libelle") else "rien", **d[k]}
 
@@ -194,6 +212,10 @@ def completer(f, base, marque, modele=""):
     f["cherchable"] = bool(groupe(marque)) and not e
     if not e or not e.get("libelle"):
         f["deja_cherche"] = bool(e)
+        return f
+    if e.get("fiabilite") == "faible" and e.get("autres"):          # on ne choisit pas à la place de l'utilisateur ; la piste générique reste
+        f.update(libelle="Deux définitions trouvées : « " + " » ou « ".join([e["libelle"]] + e["autres"][:1]) + " »", niveau="internet", sites=e.get("sites", []), fiabilite="faible",
+                 avertissement="Les pages ne sont pas d'accord entre elles : lis le libellé à la valise avant de changer une pièce.")
         return f
     C = base._detail(f, e["systeme"], "")
     fiab = e.get("fiabilite")

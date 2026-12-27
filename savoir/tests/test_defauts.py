@@ -134,6 +134,18 @@ def main():
         verifie("définition de la base recoupée par Internet", "d'accord" in CW.completer(b.fiche("P1557", "Audi"), b, "Audi", "A3")["avertissement"])
         CW.chercher("P1557", "Audi", "A4", Web([{**x, "extrait": "Audi A4 P1557 : vanne EGR bloquée"} for x in aud]))
         verifie("Internet contredit la base : alerte", "autre chose" in CW.completer(b.fiche("P1557", "Audi"), b, "Audi", "A4")["avertissement"])
+        r2 = CW.chercher("P1361", "Peugeot", "407", Web([
+            {"titre": "Code P1361 Peugeot : causes et solutions", "url": "https://a.exemple/1", "extrait": "Le code P1361 est un code constructeur (Peugeot/Citroën) qui concerne le circuit de pré-postchauffage."},
+            {"titre": "Code Défaut P1361 Peugeot : Relais Préchauffage — Solutions", "url": "https://b.exemple/2", "extrait": "Comment faire ?"},
+            {"titre": "P1361 Peugeot : signification", "url": "https://c.exemple/3", "extrait": "P1361 Peugeot signale un défaut du circuit de pré/postchauffage. Découvrez les causes."}]))
+        verifie("définition écrite dans une phrase ou un titre", r2["fiabilite"] == "recoupe" and r2["systeme"] == "GLOW" and len(r2["sites"]) == 3)
+        verifie("phrase sur un autre code, négation ou message de forum : écartés", not any(CW._libelles("P1361", t) for t in (
+            "Le P1361 est différent du P0380 qui concerne les bougies de préchauffage", "Le code P1361 ne concerne pas le turbo mais les bougies",
+            "Bonjour, mon P1361 concerne le turbo", "Le code P1361 indique que la voiture passe en mode dégradé.")))
+        CW._ecrire({"PSA|407|P1362": {"date": "2099-01-01", "libelle": "", "sites": []}})
+        verifie("recherche ratée par une ancienne version : refaite", CW.souvenir("P1362", "Peugeot", "407") is None)
+        from mapgab import web as W
+        verifie("adresse cachée par Bing retrouvée", W._vraie_adresse("https://www.bing.com/ck/a?!&&p=x&u=a1aHR0cHM6Ly9leGVtcGxlLmZyL3A&ntb=1") == "https://exemple.fr/p")
         verifie("libellé lu dans la page", r["etat"] == "trouve" and r["systeme"] == "DPF")
     print("\n".join("✗ " + x for x in ko) or f"{n} contrôles de la base de codes défaut ({len(b.codes)} génériques) : tout est bon")
     return 1 if ko else 0
