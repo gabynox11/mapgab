@@ -333,13 +333,10 @@ async function chargerStages() {
   });
   $("#cartesStage").insertAdjacentHTML("afterbegin", `<div class="stage stage-style"><h2>Style du stage</h2>
     <label><input type="radio" name="styleStage" value="mapgab" checked> <b>MapGab</b> (recette MapGab, poussée)</label><br>
-    <label><input type="radio" name="styleStage" value="pro"> <b>Style pro</b> (gains et geste appris sur les cartos de
-      pros de la bibliothèque : stage 1 = réglage sûr des pros, stage 2 = réglage poussé)</label>
-    <p id="styleProInfo" class="petit"></p></div>`);
-  api("/api/style_pro").then(sp => {
-    $("#styleProInfo").textContent = sp.style ? `Style pro disponible pour ce calculateur (appris sur ${sp.niveau.replace("F:", "famille ").replace("E:", "calculateur ").replace("*", "tous calculateurs")}, ${sp.style.paires} paires).`
-      : "Style pro pas encore disponible : lance l'analyse « style des pros » de la bibliothèque.";
-  }).catch(() => {});
+    <label><input type="radio" name="styleStage" value="pro"> <b>Style pro</b> (écrit régime par régime, comme un mappeur :
+      turbo d'abord, puis rail, couple, pédale, fumée et avance)</label>
+    <p id="styleProInfo" class="petit">Calculé pour ta voiture : le gazole suit l'air disponible, les cartes en double sont
+      modifiées ensemble et la fin de courbe est arrondie. Fais une mesure sur route avant de rouler fort.</p></div>`);
   $("#cartesStage").insertAdjacentHTML("afterbegin", `<div class="stage stage-propre"><h2>Stage propre (moins de fumée)</h2>
     <p id="niveauStage" class="petit">Niveau de la carto ouverte : —</p>
     <p>Réduit le nuage de fumée à forte charge de la carto ouverte (stage 1, 2… glissé ou appliqué ici) en remontant le

@@ -89,49 +89,10 @@ def verifier_materiel(stage, materiel):
     return nm if nm > 0 else None
 
 
-def recette_style_pro(stage, ecu=""):
-    """Recette du stage au « style pro » (appris sur la bibliothèque) : mêmes sécurités que MapGab (lambda mini,
-    plages de régime, limites du profil), gains et geste des pros."""
-    from . import style_pro
-    base = recette_de(stage)
-    if base is None:
-        return None
-    pro = style_pro.recette(stage, ecu=ecu)
-    if not pro:
-        raise ValueError("Style pro indisponible pour ce calculateur : lance l'analyse « style des pros » de la "
-                         "bibliothèque (ou il n'y a pas assez de paires de cette famille)")
-    R = dict(base)
-    for k in ("demande", "limiteur", "turbo", "rail", "duree", "fumee"):
-        R[k] = pro[k]
-    R["turbo_max_pct"] = pro["turbo_max_pct"]
-    R["turbo_plus_mbar"] = 0                         # les pros montent le SVBL en %, pas d'un bloc de mbar
-    R["formes"], R["source_style"] = pro["formes"], pro["source_style"]
-    return R
-
-
-def _ratio_forme(c, pct, forme, lignes=None, colonnes=None):
-    """Matrice de ratios : gain pct réparti le long du régime (axe X) selon le geste des pros (10 tranches)."""
-    nx, ny = c.nx, max(c.ny, 1)
-    r = np.ones((ny, nx))
-    for j in range(nx):
-        t = min(9, int(j * 10 / nx))
-        f = forme[t] if forme and forme[t] is not None else 1.0
-        r[:, j] = 1 + pct * f / 100
-    sl = (slice(*lignes) if lignes else slice(None), slice(*colonnes) if colonnes else slice(None))
-    m = np.ones_like(r)
-    m[sl] = r[sl]
-    return m
-
-
 def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=print, cartes=None, materiel=None,
               style="mapgab", ecu=""):
-    if str(stage).lower() != "ct" and style == "pro":
-        R = recette_style_pro(stage, ecu)
-        log(f"Stage {stage} au style pro (appris sur {R['source_style']}) : couple {R['limiteur']:+.1f} %, demande "
-            f"{R['demande']:+.1f} %, turbo {R['turbo']:+.1f} %, SVBL {R['turbo_max_pct']:+.1f} %, rail {R['rail']:+.1f} %, "
-            f"durée {R['duree']:+.1f} %, fumée {R['fumee']:+.1f} %")
-    else:
-        R = recette_de(stage) if str(stage).lower() != "ct" else None
+    pro = str(stage).lower() != "ct" and style == "pro"
+    R = recette_de(stage) if str(stage).lower() != "ct" else None
     embrayage = verifier_materiel(stage, materiel) if R is not None else None
     if R is not None and str(stage).lower().startswith("max"):
         n, ok_ = int(str(stage)[3:] or 1), int(profil["moteur"].get("palier_valide", 0))
@@ -140,6 +101,14 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
     manque = P.manquants(profil) if R is not None else []
     if manque:
         raise ValueError("Profil incomplet : " + ", ".join(P.ROLES[m][0] for m in manque))
+    if pro:                                             # style pro : écrit régime par régime, comme un mappeur
+        from . import mappeur
+        copie = bytearray(data)                         # en cas de carte manquante, rien n'est écrit à moitié
+        lignes = []
+        mappeur.appliquer(copie, profil, stage, lignes, log=log, cartes=cartes, embrayage=embrayage, ecu=ecu)
+        data[:] = copie
+        journal.extend(lignes)
+        return journal
     M, E = profil["moteur"], P.ECHELLES   # stage sans log : limites du profil, jamais la zone de tolérance
     if R is not None:
         R = {**R, "regime_max": P.regime_gain(M)}          # gain jusqu'à 5000 tr/min par défaut, 5500 au plus
@@ -169,13 +138,7 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
             raise ValueError(f"Carte {c.nom} protégée par le profil")
         return c
 
-    formes = (R or {}).get("formes") or {}
-
     def mod(role, c, pourcent, lignes=None, colonnes=None, valeur_max=None, plafond=modif.PLAFOND_DEFAUT):
-        """Gain uniforme (style MapGab) ou réparti le long du régime comme les pros (style pro)."""
-        if role in formes and c.ny >= 1 and c.nx >= 5:
-            r = _ratio_forme(c, pourcent, formes[role], lignes, colonnes)
-            return modif.modifier_carte(data, c, ratio=r, valeur_max=valeur_max, plafond=plafond)
         return modif.modifier_carte(data, c, pourcent=pourcent, lignes=lignes, colonnes=colonnes,
                                     valeur_max=valeur_max, plafond=plafond)
 
@@ -189,7 +152,7 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
     for a in P.adresses(profil, "demande_conducteur"):
         c = ok(par[a])
         y0 = int(np.searchsorted(c.axe_y, c.axe_y[-1] * R["pedale_min"]))
-        if "demande_conducteur" not in formes and c.ny > 4:
+        if c.ny > 4:
             # gain progressif de la mi-pédale au plancher : d'un bloc à partir de 50 %, la réponse faisait une marche
             u, x = np.array(c.axe_y, float) / max(1.0, float(c.axe_y[-1])), np.array(c.axe_x, float)
             gu = np.interp(u, [R["pedale_min"] - 0.3, 0.8], [0, 1])
@@ -219,7 +182,7 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
     o = c.lire(bytes(data)).astype(float)
     r = mod("consigne_turbo", c, R["turbo"], lignes=(q0, None),
             colonnes=(X(c, 1750), X(c, R["regime_max"] - 250) + 1), valeur_max=pmax)
-    if R.get("turbo_haut") and not formes:
+    if R.get("turbo_haut"):
         x = np.array(c.axe_x, float)
         plafond = o * (1 + np.interp(x, [3500, 4500], [R["turbo"], R["turbo_haut"]]) / 100)
         m = c.lire(bytes(data)).astype(float)
@@ -227,11 +190,7 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
         data[c.data_offset:c.fin] = c.encoder(m)
         r |= {"max_apres": int(np.rint(m).max()), "cellules_changees": int((np.rint(m) != o).sum())}
     note("consigne_turbo", c, r)
-    if R.get("turbo_max_pct") and P.adresses(profil, "turbo_max"):     # style pro : SVBL en %
-        c = ok(par[P.adresses(profil, "turbo_max")[0]])
-        note("turbo_max", c, modif.modifier_carte(data, c, pourcent=R["turbo_max_pct"], plafond=30,
-             valeur_max=M.get("turbo_max_mbar", 2600) / E["turbo"] + 100))
-    elif R["turbo_plus_mbar"] and P.adresses(profil, "turbo_max"):
+    if R["turbo_plus_mbar"] and P.adresses(profil, "turbo_max"):
         c = ok(par[P.adresses(profil, "turbo_max")[0]])
         note("turbo_max", c, modif.modifier_carte(data, c, offset=R["turbo_plus_mbar"], plafond=30,
              valeur_max=M.get("turbo_max_mbar", 2600) / E["turbo"] + 100))
@@ -239,11 +198,6 @@ def appliquer(data: bytearray, profil: dict, stage: str, journal: list, log=prin
         c = ok(par[P.adresses(profil, "consigne_rail")[0]])
         note("consigne_rail", c, mod("consigne_rail", c, R["rail"],
              lignes=(int(np.searchsorted(c.axe_y, 3000)), None), valeur_max=M["rail_max_bar"] / E["rail"]))
-    if R.get("duree") and P.adresses(profil, "duree_injection"):
-        # plus de gazole à pleine charge : la durée d'injection doit suivre, seulement en haut de charge
-        c = ok(par[P.adresses(profil, "duree_injection")[0]])
-        note("duree_injection", c, mod("duree_injection", c, R["duree"],
-             lignes=(int(len(c.axe_y) * 0.6), None), plafond=R["duree"] + 3))
     return journal
 
 

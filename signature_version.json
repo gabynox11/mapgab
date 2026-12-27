@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-27T15:48:33",
+"date": "2026-12-27T16:07:16",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "7f75a5956a1fe5cc4d9daee754cc99992c485a87be38ccb35ed53fc96eea9457",
@@ -149,8 +149,9 @@
 "mapgab/langue.py": "9775f7946efab49d827b900226c266549d65459c9aea2045d038b00f896bc94b",
 "mapgab/limites.py": "a785181aea2537731bd4efe262805cb86ffca83f19ecb3f3a1ea53420be9d02b",
 "mapgab/logiciels.py": "6679d5ecbe358e9e1798ffc0020f80fb5565c7468357c7320b7bfcbc6cb2a96f",
-"mapgab/maj.py": "25fc015b5367d2b953dd564d95d36b7cab174577e0a223eeeb32c0d6b2a82945",
+"mapgab/maj.py": "4702222812ba48914ab8be9d5fa81d23862ba1ecf65a2c0067bdc94d7c440665",
 "mapgab/mappack.py": "b077f3d23ea633c32dabead47d856fcfab6b0c668906fadde6913ee67f40d268",
+"mapgab/mappeur.py": "d6520cc5733ed303756ad72f635d66fb6b7a2125bb1563b2078bb0ec520d7241",
 "mapgab/maps.py": "55dd2f2811968cd6e8227aa64082a2e801ec248b67c7580f6e2f004556f53e41",
 "mapgab/memoire.py": "a006e743927f96e8cc3d374a26c583b441dbe2e01abb50fa7de92b9b6532efa6",
 "mapgab/modif.py": "84402cbf69db6a081722515258bc78bfe15f92f0cf2e931e04d91b20c6609fb6",
@@ -163,7 +164,7 @@
 "mapgab/profils.py": "f436da29fdb4b8098489c7acf8f1cb364ac6a38431cb17e6c26e16b2134ed54e",
 "mapgab/progression.py": "d8d5265286f8d1348e3c2c304d56515a6b68131cec3d978d1bf2138ad32986c7",
 "mapgab/qr.py": "7417df8bfeb14b5f435eb66a71200cc73a484a2f521213f49cc57e825bd4055e",
-"mapgab/recette.py": "25372b0c40be23397faa19d9fe89858cd2b16a4fa353af0f0bcccbdbb5606750",
+"mapgab/recette.py": "5f7e15a4fee159af8278f38a7f6692ee6881c7bb2f636c136747bb36b4c8dfd3",
 "mapgab/recettes_vm/import_winols.json": "5fec908d9b05c8e3be320122589f49d801af099da084a017b55084a1c34a3372",
 "mapgab/reconnaissance.py": "3ba3e70a301d2d0b2c278facec8404330fe1558ce8e6f50cf709a8ee0d3c511c",
 "mapgab/releves.py": "81510cb5e9192f227c4e411798143a48c652748dc9eb5eb47575119463596913",
@@ -172,14 +173,14 @@
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/stages.py": "68d0237e8d14a48168494ebdfb08520058dc388b423a9ac2a9d8132b52fc76b6",
-"mapgab/static/app.js": "b643229fd4d942932338e390166c5ec244de13df85e4b8a78a38dea40565a444",
+"mapgab/static/app.js": "361303eea8ebb02cd4cd4fb307c0f57c1c9f2f803994fbcacd395f184a582b63",
 "mapgab/static/avantapres.js": "06236ed7cd24edcb5007c79401c37d3140af733aa31659732f9970725234dd37",
 "mapgab/static/communaute.js": "fb2cf05974894da7438f6a28e1d25075271835ac251f6687195598e95022ca11",
 "mapgab/static/contributions.js": "55c3234fe9caa23e17df61ef026551385c87ed69df08690398a25538d23f9d9f",
 "mapgab/static/essai.js": "34b1aff776ef3ee4ae9fcadc44f58acfdd160433411a32d2a0a10a2834d89e9b",
 "mapgab/static/i18n.js": "0cc05ffc2785be7c72d80a1bb693e7a2be25615cdba6fe5e3b91154e4a0e30ad",
 "mapgab/static/i18n/en.json": "6eda1c7dd56957e6b1bf137ba767ce5b922b37f8334db9b3047c911d1c2eeb8c",
-"mapgab/static/index.html": "84b9c651046c5f5a39d4fa9334ad21f14470adfac01374d43a04b19ff6fc16a0",
+"mapgab/static/index.html": "22b3f19d7592e8970cf5a1361a187530db84b70f7eedb5655d2aa115a30ccac5",
 "mapgab/static/installateur.js": "9fc46e20b9cd3a975e98ed28f953d9e16b7373a779f5f6b07f89b3f6576c9987",
 "mapgab/static/logiciels.js": "68a940f65d3a5b594665033e4e3d5020c9c1c352f1b781179bdf7ae24aeab431",
 "mapgab/static/modifications.js": "080b82834e2d31d74796bc5921abd6dfaf8e61fbf46876382a15adceb396b0a6",
@@ -219,10 +220,11 @@
 "savoir/tests/test_essai.py": "79b85e898e58073581d2f0150657d96ef0084630c0856057be95a413e18ef51c",
 "savoir/tests/test_historique.py": "cea860e302450dcf91643c22658b5e055042ad0712daf4bc08fa554fee966c3d",
 "savoir/tests/test_liaison.py": "9407a20f8970c0c0907fd7a3aaebdae2e2e60922c94b80f2600eb017435324f7",
+"savoir/tests/test_mappeur.py": "cfea881d13c8f0507b3bd3d9ca720d2d1d2c389588f3c436ba59083725ca7397",
 "savoir/tests/test_reglages.py": "e0da76acbaba1cf20f7f2f273f02fc9a386982296d6d56c94dd3bb8c2704b956",
 "savoir/tests/test_surete.py": "fb2a88652eea593d176ef879ba9d649a71124f6dfe69e857cf2e716e2087aff5",
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "75f9cc05a97e90b4f2db0e242f312236e574923c25fb196ed221799b7866fe6d61a0f7cbdc1833155d44e7f239d4bcf2b25a19b6efe513627d7666f3a8b53603"
+"signature": "75b8f595f19505da35b9ec626fd1e1648247b22455f38f3622b245406cb0b4ef4a6e23833fdc8bbe61f22517301d21bf60654f957ace2b2122504f2eecca7705"
 }
