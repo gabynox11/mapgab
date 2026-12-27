@@ -20,7 +20,7 @@ RETENTER_J = 30                      # recherche restée sans réponse : nouvel 
 DICTIONNAIRES = ("carverif", "auto-doc", "autodoc", "go-parts", "avtotachki", "diagnostictrouble", "ipeindia", "dtcdecode", "engine-codes", "obd-codes", "autocodes", "klavkarr",
                  "scribd", "pinterest", "youtube", "facebook", "tiktok")
 SYSTEMES = [("MISFIRE", r"rates? (de combustion|d.allumage)|misfire"), ("ECT", r"temperature (du |de )?(liquide|la culasse|moteur|d.eau)"), ("CHAUFADD", r"thermoplongeur|chauffage (additionnel|du liquide)|rechauffeur (d.eau|additionnel)"),
-            ("O2", r"rapport air ?/ ?carburant"), ("PCV", r"ventilation du carter|vapeurs d.huile"), ("SWIRL", r"admission d.air dans le collecteur"), ("THROTTLE", r"^(commande|moteur|actuateur)[^-]{0,12}papillon"), ("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|particulate"), ("ADBLUE", r"adblue|\bscr\b|\buree\b|reductant"), ("NOX", r"\bnox\b"),
+            ("O2", r"rapport air ?/ ?carburant"), ("STOPSTART", r"stop.?(&.?)?start"), ("REGP", r"rampe de distribution"), ("PCV", r"ventilation du carter|vapeurs d.huile"), ("SWIRL", r"admission d.air dans le collecteur"), ("THROTTLE", r"^(commande|moteur|actuateur)[^-]{0,12}papillon"), ("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|particulate"), ("ADBLUE", r"adblue|\bscr\b|\buree\b|reductant"), ("NOX", r"\bnox\b"),
             ("GLOW", r"pre-?chauffage|post-?chauffage|bougies? de pre|glow plug|preheat"), ("EGR", r"\begr\b|recirculation"),
             ("TURBO", r"turbo|suraliment|wastegate|geometrie variable|\bboost\b"), ("SWIRL", r"swirl|volets? d.admission|volet collecteur|tubulure"),
             ("RAIL", r"capteur (de )?(haute )?pression (de )?(rampe|rail|carburant|gasoil|gazole)|rail pressure sensor"),
@@ -54,7 +54,7 @@ MARQUES_LISTE = {"FIAT": ["fiat"], "OPEL": ["opel"], "VOLVO": ["volvo"], "BMW": 
                  "KIA": ["kia", "hyundai"], "MITSUBISHI": ["mitsubishi"], "SUZUKI": ["suzuki"], "SUBARU": ["subaru"], "JAGUAR": ["landrover", "jaguar"]}
 _pages = {}                          # listes déjà lues : gardées une heure
 PROCHES = [{"THROTTLE", "TPS"}, {"REGP", "RAIL", "FUELPUMP", "PUMP"}, {"TURBO", "BOOST_HI", "BOOST_LO", "MAP"}, {"O2", "O2H"}, {"CAM", "VVT", "SYNC"}, {"CRANK", "SYNC"}, {"FAN", "COOLPUMP"},
-           {"SHIFT", "GEARPOS", "GEARSPD", "TCC"}, {"COIL", "MISFIRE"}, {"CLIM", "AC"}]
+           {"SHIFT", "GEARPOS", "GEARSPD", "TCC", "AWD"}, {"BRAKE", "BRAKEP"}, {"COIL", "MISFIRE"}, {"CLIM", "AC"}]
 _verrou = threading.Lock()
 
 
@@ -363,15 +363,18 @@ def completer(f, base, marque, modele=""):
             f["verifiable"] = not e
             if e and e.get("libelle"):
                 f["sites"] = e.get("sites", [])
+                accord = _proches(e["systeme"], f["composant"]) or bool(_mots(e["libelle"]) & _mots(f["libelle"]))
+                if accord and not e.get("origine") and not e.get("choix"):      # libellé écrit en français par un site, plutôt que celui traduit par règles
+                    f["libelle"] = e["libelle"]
                 f["avertissement"] = ("Définition confirmée par toi." if e.get("fiabilite") == "confirme" else "Définition de la base et pages Internet d'accord sur le même système."
-                                      if _proches(e["systeme"], f["composant"]) or _mots(e["libelle"]) & _mots(f["libelle"]) else f"Attention, Internet donne autre chose pour cette marque : « {e['libelle']} ». À vérifier à la valise avant de réparer.")
+                                      if accord else f"Attention, Internet donne autre chose pour cette marque : « {e['libelle']} ». À vérifier à la valise avant de réparer.")
             elif e:
                 f["avertissement"] += " Cherché sur Internet : rien de fiable pour la confirmer."
         return f
     e = souvenir(f["code"], marque, modele)
     if not e or e.get("perime"):
         e = _local(f["code"], marque, modele) or e
-    f["cherchable"] = bool(groupe(marque)) and (not e or bool(e.get("perime")) or bool(e.get("local")) and e.get("fiabilite") != "recoupe")
+    f["cherchable"] = bool(groupe(marque)) and (not e or bool(e.get("perime")) or bool(e.get("local")))      # réponse locale affichée tout de suite, vérifiée ensuite en arrière-plan
     if not e or not e.get("libelle"):
         f["deja_cherche"] = bool(e)
         f["interroges"], f["cherche_le"] = (e or {}).get("interroges", []), f"{(e or {}).get('date', '')} {(e or {}).get('heure', '')}".strip()

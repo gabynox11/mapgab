@@ -131,7 +131,7 @@ NOMS = {"MAF": "Débitmètre d'air", "MAP": "Pression d'admission", "BARO": "Pre
         "TORQUE": "Gestion du couple", "LAMPE": "Voyant moteur", "ACCEL": "ESP / antipatinage", "EXHVALVE": "Échappement", "SUPPORT": "Supports moteur", "CYLDEACT": "Commande des soupapes", "HVBAT": "Batterie de traction", "WATER": "Eau dans le carburant"}
 
 
-AVANT = [(re.compile(a), k) for a, k in ((r"Message|Data.?Bus|CAN (Bus|Line)", "CAN"), (r"Exhaust Gas Recirc|\bEGR", "EGR"), (r"Misfire", "MISFIRE"), (r"Pedal(?!.*(Brake|Clutch))|Accelerator", "TPS"), (r"Air ?/ ?Fuel (Ratio )?Sensor|A/F Sensor", "O2"), (r"\bFRP\b", "RAIL"),
+AVANT = [(re.compile(a), k) for a, k in ((r"Message|Data.?Bus|CAN (Bus|Line)", "CAN"), (r"Exhaust Gas Recirc|\bEGR|Vacuum Regulator", "EGR"), (r"Cam(shaft)? Timing|Variable Cam", "VVT"), (r"Misfire", "MISFIRE"), (r"Pedal(?!.*(Brake|Clutch))|Accelerator", "TPS"), (r"Air ?/ ?Fuel (Ratio )?Sensor|A/F Sensor", "O2"), (r"\bFRP\b", "RAIL"),
          (r"\bASCD\b", "CRUISE"), (r"\b(ESP|TCS|Traction Control)\b", "ACCEL"), (r"Turbocharger|\bTurbo\b|Boost|Charge Pressure", "TURBO"), (r"Fuel Trim", "FUELTRIM"), (r"Coolant Temp|Engine (Temp|Overheat)", "ECT"), (r"Coolant Blower|Electric Fan|Fan Control|Cooling Fan", "FAN"),
          (r"\bAC\b|Air Condition", "AC"), (r"Intake Manifold (Air|Changeover|Tuning|Runner|Flap)|Swirl", "SWIRL"), (r"Mass Air ?Flow", "MAF"), (r"(Fuel|Diesel).*Pressure|Pressure.*Fuel", "REGP"), (r"Water", "WATER"),
          (r"Fuel Inj(?!ection Pump)|Injector", "INJ"), (r"Torque (Control|Monitor|Calc|Signal|Request)", "TORQUE"), (r"Main Relay|Engine Control Relay", "IGNSW"))]

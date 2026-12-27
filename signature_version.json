@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-27T14:26:31",
+"date": "2026-12-27T14:28:28",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "7f75a5956a1fe5cc4d9daee754cc99992c485a87be38ccb35ed53fc96eea9457",
@@ -111,9 +111,9 @@
 "mapgab/definitions.py": "bcdc5941f1e784d7c991724d4e794063251420e768cb545162059d6992d4415e",
 "mapgab/detect.py": "5405847bf8ff1a9adea950db8a8fceca4128e459cf4fd0ca47da8ba2d9522ba2",
 "mapgab/diag/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-"mapgab/diag/anglais.py": "cf3433d398ec24d1d6fbea8ee7a445042833e46d7fb07d71c9f86b6b7bc7baa4",
+"mapgab/diag/anglais.py": "6ace48c7213e47ec8fba81f6413c007518be702793e17665d05005a2ae758217",
 "mapgab/diag/calculs.py": "de20a5d2cee917b4628ff0b4011d5ea81361db2eb5bb63e9d1a14252f788907b",
-"mapgab/diag/codes_web.py": "5ec2d634871229f5054cfc5e7e935bf0b71a473c8e1faf0b2cb72325344900e0",
+"mapgab/diag/codes_web.py": "544671fd6a2e89941c770182e1e5b256eb17ab03eafdcc46789b93b0e8caa592",
 "mapgab/diag/constructeur.py": "82e4c9041baf39913acd321976ff9e19f6880d13a31a7de34d6316374f3f6336",
 "mapgab/diag/defauts.py": "2afaf4c8c4bf1f8ae5bb3217bd8c659e3e80d5880da687121643ae48b48bb16e",
 "mapgab/diag/donnees/alfa_gt_937.json": "e147afacc49dab5c0246b00a1b1059f25c04995a5edfae2caef1716bd69af362",
@@ -219,5 +219,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "98bff0eb5861529232b39b2161a61bee5a559d67fc0a1d77ecc5a9ac8485c82f27dc056078f46350a0e26f53a0eb36f79dbb3946ea40400c3964cd8516f97e06"
+"signature": "034d9fe649b40b6113e71d90a5a97726b3c2309c5f869afc3a8cf8ad2f7b2ff48a71f01507b989984b72ad163afff2cd52db281767aeeafadb72709458f7ea0a"
 }
