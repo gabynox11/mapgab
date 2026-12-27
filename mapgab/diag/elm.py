@@ -26,6 +26,10 @@ class ErreurElm(Exception):
     pass
 
 
+class EnPause(ErreurElm):
+    """La liaison est réservée à une lecture ou un effacement des défauts : le direct attend son tour."""
+
+
 class Elm:
     def __init__(self, port, bauds=38400, delai=3.0, log=None):
         self.port, self.bauds, self.delai = port, bauds, delai
@@ -34,17 +38,21 @@ class Elm:
         self.verrou = threading.Lock()
         self.version = ""
         self.protocole = ""
+        self.reserve = None                     # fil (thread) qui passe devant le direct
+        self.derniere = 0.0                     # heure du dernier échange avec la voiture
 
     # ------------------------------------------------------------------
     def ouvrir(self):
         if serial is None:
             raise ErreurElm("Module pyserial absent (relance installer.bat)")
         try:
-            self.ser = serial.Serial(self.port, self.bauds, timeout=0.1, write_timeout=2)
+            self.ser = serial.Serial(self.port, self.bauds, timeout=0.05, write_timeout=2)
         except serial.SerialException as e:
             raise ErreurElm(f"Impossible d'ouvrir {self.port} : {e}. Un autre logiciel (MultiECUScan, AlfaOBD…) l'utilise peut-être.")
-        time.sleep(0.3)
-        self.at("ATZ", delai=3)
+        time.sleep(0.05)
+        # ATWS = remise à zéro complète sans le test des voyants (bien plus court que ATZ) ; ATZ en secours
+        if not any(re.search(r"ELM|OBD|STN|V\d\.\d", l, re.I) for l in self.at("ATWS", delai=1.5)):
+            self.at("ATZ", delai=3)
         for c in ("ATE0", "ATL0", "ATS1", "ATH0", "ATAT1"):
             self.at(c)
         self.version = " ".join(self.at("ATI")) or "?"
@@ -66,13 +74,15 @@ class Elm:
     def _brut(self, cmd, delai=None):
         if not self.ouvert:
             raise ErreurElm("Interface non connectée")
+        if self.reserve and self.reserve != threading.get_ident():
+            raise EnPause("lecture des défauts en cours")
         with self.verrou:
             self.ser.reset_input_buffer()
             self.ser.write((cmd + "\r").encode("ascii"))
             fin = time.time() + (delai or self.delai)
             tampon = b""
             while time.time() < fin:
-                b = self.ser.read(256)
+                b = self.ser.read(self.ser.in_waiting or 1)      # dès que ça arrive, sans attendre 256 octets
                 if b:
                     tampon += b
                     if b">" in b:
@@ -88,6 +98,7 @@ class Elm:
     def envoyer(self, hexa, delai=None):
         """Trame destinée au VÉHICULE. Renvoie une liste de réponses (listes d'octets)."""
         lignes = self._brut(hexa.replace(" ", ""), delai)
+        self.derniere = time.time()
         erreurs = [l for l in lignes if any(k in l.upper() for k in ("NO DATA", "UNABLE", "ERROR", "STOPPED", "?", "BUS INIT", "CAN ERROR"))]
         lignes = [l for l in lignes if l not in erreurs and not l.upper().startswith("SEARCHING")]
         if not lignes and erreurs:

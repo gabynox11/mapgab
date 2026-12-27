@@ -187,6 +187,37 @@ def main():
         fi = CW.completer(b.fiche("P1642", "RENAULT"), b, "RENAULT", "")
         verifie("« C'est celle-ci » : la bonne est gardée", fi["libelle"] == th and "confirmée" in fi["avertissement"] and not fi.get("choix"))
         verifie("mots anglais inconnus : jamais de traduction inventée", "zorglub" not in ANG.francais("Zorglub injector malfunction")[0].lower() and ANG.francais("Zorglub injector malfunction")[1] == "INJ")
+        # listes par marque gardées sur le PC : réponse immédiate, sans Internet
+        from mapgab.diag import listes as LI
+        LI._echecs.clear()
+        bourre = "\n".join(f" P14{i:02d} Capteur de test {i} - panne du circuit" for i in range(8))
+        web = Web({"erreur": "x"}, {LI.CARDIAG.format(m="renault"): " P1641 Relais de chauffage - panne\n P1525 Régulateur de vitesse - panne de bus de données CAN\n" + bourre,
+                                    LI.CARDIAG.format(m="volkswagen"): " P1545 Commande de papillon (J338) - dysfonctionnement\n P1137 Swirl Control Valve Control Position Sensor Circuit\n P1138 Réservé par document\n" + bourre,
+                                    LI.GERRIT.format(m="opel"): " P1125 Turbocharger (TC) wastegate regulating valve - circuit malfunction\n" + "\n".join(f" P15{i:02d} Fuel pump relay" for i in range(9)),
+                                    LI.CARDIAG.format(m="alfa-romeo"): " P1301 Calculateur de gestion moteur - erreur de programmation\n" + bourre, LI.CARDIAG.format(m="fiat"): " P1301 Injecteur 1 - panne\n" + bourre,
+                                    LI.FORUM: "Peugeot / Citroën P1657 Sortie filaire « état moteur tournant » : circuit ouvert\n" + "\n".join(f"Peugeot / Citroën P16{i:02d} Capteur de test" for i in range(9))})
+        lues = LI.prendre(["RENAULT", "VAG", "OPEL", "FIAT", "PSA"], web, pause=0)
+        verifie("listes lues et enregistrées, une page par marque", lues == 6 and LI.chemin().exists() and LI.prets("RENAULT") == {"cardiag.me"})
+        av = web.n
+        f1 = CW.completer(b.fiche("P1525", "Renault"), b, "Renault", "Clio 3")
+        verifie("définition immédiate sans Internet", "vitesse" in f1["libelle"] and web.n == av and f1["travaux"])
+        verifie("la marque précise passe avant ses cousines", "programmation" in LI.definitions("P1301", "FIAT", "FIAT", "GT 1.9 JTDm")[0]["definition"] and "Injecteur" in LI.definitions("P1301", "FIAT", "FIAT", "Punto")[0]["definition"])
+        x = LI.definitions("P1137", "VAG")[0]
+        verifie("libellé anglais d'un site français : rendu en français", x["origine"].startswith("Swirl") and x["systeme"] == "SWIRL" and not LI.en_anglais(x["definition"]))
+        verifie("lignes sans définition écartées", not LI.definitions("P1138", "VAG"))
+        verifie("traduction approximative : seulement en secours", LI.definitions("P1657", "PSA")[0]["definition"].startswith("Sortie filaire"))
+        f1 = CW.completer(b.fiche("P1545", "VAG"), b, "VAG", "")
+        verifie("deux façons de dire la même chose : pas de fausse alerte", "autre chose" not in f1["avertissement"] and "d'accord" in f1["avertissement"])
+        verifie("confirmer une définition locale", CW.noter("P1525", "Renault", "Clio 3", "juste") and "confirmée" in CW.completer(b.fiche("P1525", "Renault"), b, "Renault", "Clio 3")["avertissement"])
+        ex = LI.explorer(b, "Renault")
+        verifie("codes rangés par famille", ex["total"] >= 10 and sum(x["codes"] for x in ex["familles"]) == ex["total"])
+        verifie("début de code et mots", LI.explorer(b, "Renault", q="p15")["codes"][0]["code"] == "P1525" and LI.explorer(b, "", q="pression fap" if False else "sonde lambda")["total"] > 20)
+        import time as _t
+        t0 = _t.perf_counter()
+        for q in ("p", "p0", "p02", "p029", "capteur", "capteur pression"):
+            LI.explorer(b, "", q=q)
+        verifie("recherche pendant la frappe : moins de 0,1 s par lettre", (_t.perf_counter() - t0) / 6 < 0.1)
+        LI.chemin().unlink(); LI._lire()
         CW._ecrire({**CW._lire(), "RENAULT||P1699": {"date": "2026-12-27", "v": 3, "libelle": "Relais X", "systeme": "GEN", "fiabilite": "seule", "sites": []}})
         verifie("ancienne définition non confirmée : montrée et recherchée à nouveau", CW.completer(b.fiche("P1699", "RENAULT"), b, "RENAULT", "")["cherchable"])
         CW.noter("P1699", "RENAULT", "", "juste")

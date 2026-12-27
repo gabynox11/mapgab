@@ -1,12 +1,14 @@
 import re
 """Gestionnaire du diagnostic : connexion, acquisition en direct, enregistrement des logs (CSV), défauts."""
+import contextlib
 import csv
 import datetime as dt
+import json
 import threading
 import time
 from collections import deque
 from pathlib import Path
-from .elm import Elm, ErreurElm, lister_ports
+from .elm import Elm, EnPause, ErreurElm, lister_ports
 from .protocoles import SessionObd2, SessionKwp, ElmDemo, BaseDefauts, regrouper, charger_ecus, scanner_modules
 from . import garde
 
@@ -17,6 +19,27 @@ EXT_LOGS = (".csv", ".txt", ".tsv", ".log")
 for _d in (LOGS, *LOGS_EXTERNES.values()):
     try:
         _d.mkdir(exist_ok=True)
+    except OSError:
+        pass
+
+
+# ce que la dernière connexion a appris (protocole, modules présents) : la suivante va droit au but
+LIAISON = LOGS.parent / "bibliotheque" / "liaison.json"
+
+
+def liaison():
+    try:
+        d = json.loads(LIAISON.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def noter_liaison(**k):
+    d = {**liaison(), **k}
+    try:
+        LIAISON.parent.mkdir(parents=True, exist_ok=True)
+        LIAISON.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
     except OSError:
         pass
 
@@ -51,13 +74,31 @@ class Diagnostic:
         self.cadence = 0.0
         self.base_defauts = BaseDefauts()
         self.ident = {}
+        self.modules = []
+        self.bus = threading.RLock()            # un tour de lecture du direct = un bloc
+        self.tour = threading.RLock()           # une seule opération prioritaire à la fois
         LOGS.mkdir(exist_ok=True)
+
+    @contextlib.contextmanager
+    def prioritaire(self):
+        """Lecture ou effacement des défauts : le direct se met en pause tout de suite, puis reprend."""
+        with self.tour:
+            elm = self.elm
+            if elm is None:
+                raise ErreurElm("Pas de connexion")
+            elm.reserve = threading.get_ident()
+            try:
+                with self.bus:
+                    yield elm
+            finally:
+                elm.reserve = None
 
     # ---------------- connexion ----------------
     def ecus(self):
         return [{"id": e["id"], "nom": e["nom"], "vehicules": e.get("vehicules", "")} for e in charger_ecus()]
 
-    def connecter(self, port, mode, ecu_id=None, constructeur=True, depot=None):
+    def connecter(self, port, mode, ecu_id=None, constructeur=True, depot=None, rapide=False):
+        """rapide : va droit aux défauts (protocole de la dernière fois, sans recherche du protocole constructeur ni préparation des logs)."""
         self.deconnecter()
         self.elm = ElmDemo() if mode == "demo" else Elm(port, log=self.log)
         if mode != "demo":
@@ -67,15 +108,24 @@ class Diagnostic:
             self.session = SessionKwp(self.elm, self.log, ecu)
         else:
             self.session = SessionObd2(self.elm, self.log)
+        memo = liaison()
         try:
-            self.session.demarrer()
+            self.session.demarrer(proto=memo.get("kwp", {}).get(self.session.adr, 0) if isinstance(self.session, SessionKwp) else memo.get("obd", ""))
         except ErreurElm as e:
             self.log(f"Le véhicule ne répond pas : {e}")
             if mode != "demo":
                 self.deconnecter()
             raise
         self.mode = mode
-        self.constructeur = None
+        if mode == "obd":
+            noter_liaison(obd=str(self.elm.protocole).strip()[-1:].upper())
+        elif mode == "fiat":
+            noter_liaison(kwp={**memo.get("kwp", {}), self.session.adr: self.session.proto})
+        self.constructeur, self.modules = None, []
+        self.dernier = {}
+        if rapide:
+            self.canaux_dispo, self.actifs, self.ident = self.session.canaux(), [], {}
+            return self.etat()                  # le direct démarre après la lecture des défauts
         if mode == "obd" and constructeur:
             self._constructeur(depot)
         self.canaux_dispo = self.session.canaux()
@@ -140,6 +190,11 @@ class Diagnostic:
         self.thread = None
         if self.elm:
             try:
+                if self.session and self.mode == "fiat":
+                    self.session.fermer()       # fin de communication propre : la prochaine connexion n'attend pas
+            except Exception:  # noqa
+                pass
+            try:
                 self.elm.fermer()
             except Exception:  # noqa
                 pass
@@ -165,8 +220,15 @@ class Diagnostic:
             ids = list(self.actifs)
             if not ids:
                 time.sleep(0.2); continue
+            if self.elm is not None and self.elm.reserve:       # défauts en cours de lecture ou d'effacement
+                time.sleep(0.02); continue
             try:
-                v = self.session.lire(ids)
+                with self.bus:
+                    v = self.session.lire(ids)
+                if self.elm is not None and self.elm.reserve:   # tour coupé au milieu : mesure incomplète, non gardée
+                    continue
+            except EnPause:
+                continue
             except Exception as e:  # noqa
                 self.log(f"Lecture interrompue : {e}")
                 time.sleep(1); continue
@@ -231,7 +293,11 @@ class Diagnostic:
         """Codes lus et leur fiche. « marque » choisie par l'utilisateur, sinon reconnue toute seule."""
         if not self.session:
             raise ErreurElm("Pas de connexion")
-        lst, m = regrouper(self.session.defauts()), marque or self.marque()
+        with self.prioritaire():
+            lst = regrouper(self.session.defauts())
+            if not marque and not self.ident:       # le numéro de châssis donne la marque
+                self.ident = self.session.identification()
+        m = marque or self.marque()
         for d in lst:
             d.update(self.base_defauts.piste(self.base_defauts.fiche(d["code"], m, essence), [x["code"] for x in lst], essence=essence))
         self.log(f"Lecture des défauts : {len(lst)} code(s)")
@@ -240,34 +306,77 @@ class Diagnostic:
     def effacer(self):
         if not self.session:
             raise ErreurElm("Pas de connexion")
-        ok = self.session.effacer()
-        self.log("Défauts effacés" if ok else "Effacement non confirmé par le calculateur")
+        with self.prioritaire():
+            ok = self.session.effacer()
+            self.refus = getattr(getattr(self.session, "base", self.session), "refus", "")
+        self.log("Défauts effacés" if ok else "Effacement non confirmé par le calculateur" + (f" ({self.refus})" if self.refus else ""))
         return ok
 
+    def rapide(self, port="", mode="obd", ecu_id=None, marque="", essence=False):
+        """Un seul geste : connexion si besoin, lecture des défauts, puis le direct en arrière-plan."""
+        t0, neuf = time.time(), self.session is None
+        if neuf:
+            self.connecter(port, mode, ecu_id, constructeur=False, rapide=True)
+        t1 = time.time()
+        try:
+            l = self.defauts(marque, essence)
+        finally:
+            if neuf and self.session is not None:
+                self.actifs = [c["id"] for c in self.canaux_dispo[:12]]
+                self.demarrer_live()
+        t2 = time.time()
+        self.log(f"Diagnostic rapide : {len(l)} code(s), connexion {t1 - t0:.1f} s, lecture {t2 - t1:.1f} s")
+        return l, {"connexion": round(t1 - t0, 1), "lecture": round(t2 - t1, 1), "total": round(t2 - t0, 1)}
+
+    def effacer_et_verifier(self, marque="", essence=False):
+        """Efface puis relit aussitôt : ce qui revient est un défaut présent."""
+        t0 = time.time()
+        ok = self.effacer()
+        if ok:
+            time.sleep(0.3)                     # le temps que le calculateur vide sa mémoire
+        l = self.defauts(marque, essence)
+        return {"ok": ok, "refus": getattr(self, "refus", ""), "restants": l, "temps": round(time.time() - t0, 1)}
 
     # ---------------- modules (K-line) ----------------
     def _pause_live(self):
         self.stop.set()
+        if self.elm is not None:
+            self.elm.reserve = threading.get_ident()        # coupe le tour de lecture en cours
         if self.thread:
             self.thread.join(timeout=5)
         self.thread = None
+        if isinstance(self.session, SessionKwp):
+            self.session.fermer()
 
     def _reprendre(self):
+        if self.elm is not None:
+            self.elm.reserve = None
         try:
-            self.session.demarrer()
+            if isinstance(self.session, SessionKwp):
+                self.session.demarrer(proto=getattr(self.session, "proto", 0))
+            else:
+                self.session.demarrer(proto=str(self.elm.protocole).strip()[-1:].upper())
         except ErreurElm as e:
             self.log(f"Reprise de la session principale impossible : {e}")
         self.demarrer_live()
 
-    def scanner(self):
+    def scanner(self, complet=False):
+        """Modules connus d'abord. Sans « complet », un nouveau scan ne revoit que ceux qui avaient répondu."""
         if not self.elm:
             raise ErreurElm("Pas de connexion")
         self.arreter_log()
+        connus = liaison().get("modules", {})
+        complet = complet or not connus
         self._pause_live()
-        self.log("Scan des modules K-line (moteur, ABS, airbag, boîte, xénon)… environ 1 minute")
+        self.log("Scan des modules K-line (moteur, ABS, airbag, boîte, xénon)… environ 1 minute la première fois" if complet
+                 else f"Lecture des {len(connus)} module(s) déjà connus")
         ecu = getattr(self.session, "ecu", None) or charger_ecus()[0]
         try:
-            res = scanner_modules(self.elm, self.log, ecu, avance=lambda t: None)
+            res = scanner_modules(self.elm, self.log, ecu, avance=lambda t: None, connus=connus, complet=complet)
+            if not res and not complet:         # autre voiture : on reprend tout
+                res = scanner_modules(self.elm, self.log, ecu, avance=lambda t: None)
+            if res and self.mode != "demo":
+                noter_liaison(modules={m["adresse"]: m["protocole"] for m in res})
             for m in res:
                 for d in m["defauts"]:
                     d.update(self.base_defauts.fiche(d["code"], self.marque() or "FIAT"))
@@ -283,12 +392,43 @@ class Diagnostic:
         self._pause_live()
         ecu = getattr(self.session, "ecu", None) or charger_ecus()[0]
         try:
-            s = SessionKwp(self.elm, self.log, ecu, adresse=adresse)
-            if not s.ouvrir(attente_session=not isinstance(self.elm, ElmDemo)):
-                raise ErreurElm(f"Module 0x{adresse} injoignable")
-            ok = s.effacer()
-            self.log(f"Module 0x{adresse} : " + ("défauts effacés" if ok else "effacement non confirmé"))
-            return ok
+            return self._effacer_un(ecu, adresse)["ok"]
+        finally:
+            self._reprendre()
+
+    def _effacer_un(self, ecu, adresse):
+        s = SessionKwp(self.elm, self.log, ecu, adresse=adresse)
+        connu = next((m.get("protocole", 0) for m in self.modules if m["adresse"] == adresse), 0) or liaison().get("modules", {}).get(adresse, 0)
+        if not s.ouvrir(attente_session=not isinstance(self.elm, ElmDemo), proto=connu):
+            raise ErreurElm(f"Module 0x{adresse} injoignable")
+        ok = s.effacer()
+        if ok:
+            time.sleep(0.3)
+        reste = s.defauts()
+        s.fermer()
+        self.log(f"Module 0x{adresse} : " + ("défauts effacés" if ok else "effacement non confirmé" + (f" ({s.refus})" if s.refus else "")) + f", {len(reste)} encore présent(s)")
+        return {"adresse": adresse, "ok": ok, "refus": s.refus, "restants": reste}
+
+    def effacer_modules(self):
+        """Tous les modules du dernier scan qui ont des défauts, en une seule passe."""
+        if not self.elm:
+            raise ErreurElm("Pas de connexion")
+        cibles = [m for m in self.modules if m["defauts"]]
+        if not cibles:
+            return []
+        self._pause_live()
+        ecu, out = getattr(self.session, "ecu", None) or charger_ecus()[0], []
+        try:
+            for m in cibles:
+                try:
+                    r = self._effacer_un(ecu, m["adresse"])
+                    for d in r["restants"]:
+                        d.update(self.base_defauts.fiche(d["code"], self.marque() or "FIAT"))
+                    m["defauts"] = r["restants"]
+                except ErreurElm as e:
+                    r = {"adresse": m["adresse"], "ok": False, "refus": str(e), "restants": m["defauts"]}
+                out.append({**r, "nom": m["nom"]})
+            return out
         finally:
             self._reprendre()
 

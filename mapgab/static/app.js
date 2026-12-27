@@ -780,7 +780,8 @@ async function chargerPorts() {
 }
 function majModeDiag() { $("#dEcuL").style.display = $("#dMode").value === "obd" ? "none" : "";
   $("#dCstL").style.display = $("#dMode").value === "obd" ? "" : "none"; }
-$("#dMode").onchange = majModeDiag;
+$("#dMode").onchange = () => { D.modeChoisi = true; majModeDiag(); };
+$("#dPort").onchange = () => { D.portChoisi = true; };
 $("#dRafr").onclick = chargerPorts;
 $("#dConnecter").onclick = async e => {
   occupe(e.target, true);
@@ -846,15 +847,26 @@ async function rafraichirDirect() {
 $("#dRec").onclick = async () => { const r = await api("/api/diag/log/demarrer", {json:{nom:$("#dNomLog").value}}); toast("Enregistrement : " + r.fichier); afficherEtatDiag(await api("/api/diag/etat")); };
 $("#dStop").onclick = async () => { await api("/api/diag/log/arreter", {json:{}}); toast("Log enregistré"); afficherEtatDiag(await api("/api/diag/etat")); setTimeout(afficherPlanLog, 4000); };
 
+const aucunDefaut = '<p>✔ Aucun défaut enregistré.</p>';
+async function montrerDefauts(l) {
+  const cs = l.map(d => d.code).join(" "), t = l.length > 1 ? await api("/api/diag/codes?q=" + encodeURIComponent(cs)) : {};
+  $("#dDefauts").innerHTML = l.length ? (t.conseil ? `<div class="alerte attention"><b></b><span>${t.conseil}</span></div>` : "") + l.map(ficheDefaut).join("") : aucunDefaut;
+  D.lus = l.map(d => d.code);
+  chercherInternet(l, async () => {            // fiches complétées par Internet : on ne redemande rien à la voiture
+    const r = await api(`/api/diag/codes?q=${encodeURIComponent(cs)}&${choixDefaut("")}`), par = Object.fromEntries(r.resultats.map(x => [x.code, x]));
+    $("#dDefauts").innerHTML = (r.conseil ? `<div class="alerte attention"><b></b><span>${r.conseil}</span></div>` : "") + l.map(d => ficheDefaut({...par[d.code] || d, statut: d.statut, source: d.source})).join("");
+  });
+}
+const secondes = x => String(x).replace(".", ",") + " s";
 $("#dLireDef").onclick = async e => {
-  occupe(e.target, true);
+  occupe(e.target, true); $("#dTemps").textContent = D.etat?.connecte ? "Lecture…" : "Connexion et lecture…";
   try {
-    const l = await api("/api/diag/defauts" + choixDefaut("?"));
-    const cs = l.map(d => d.code).join(" "), t = l.length > 1 ? await api("/api/diag/codes?q=" + encodeURIComponent(cs)) : {};
-    $("#dDefauts").innerHTML = l.length ? (t.conseil ? `<div class="alerte attention"><b></b><span>${t.conseil}</span></div>` : "") + l.map(ficheDefaut).join("")
-      : '<p>✔ Aucun défaut enregistré.</p>';
-    chercherInternet(l, () => $("#dLireDef").click());
-  } finally { occupe(e.target, false); }
+    const neuf = !D.etat?.connecte, mode = D.modeChoisi ? $("#dMode").value : "";      // sinon : comme la dernière connexion réussie
+    const r = await api("/api/diag/rapide", {json: {port: D.portChoisi ? $("#dPort").value : "", mode, ecu: $("#dEcu").value, marque: $("#dMarque").value, modele: $("#dModele").value.trim(), essence: $("#dCarbu").value === "essence"}});
+    if (neuf) afficherEtatDiag(r.etat);
+    $("#dTemps").textContent = `${r.defauts.length} code(s) en ${secondes(r.temps.total)}` + (neuf ? ` (connexion ${secondes(r.temps.connexion)}, lecture ${secondes(r.temps.lecture)})` : "");
+    await montrerDefauts(r.defauts);
+  } catch (x) { $("#dTemps").textContent = ""; throw x; } finally { occupe(e.target, false); }
 };
 // recherche dans la base multimarque, sans voiture branchée
 const choixDefaut = p => `${p}marque=${encodeURIComponent($("#dMarque").value)}&essence=${$("#dCarbu").value === "essence"}&modele=${encodeURIComponent($("#dModele").value.trim())}`;
@@ -901,23 +913,57 @@ $("#dChercher").onclick = () => chercherCode();
 $("#dCode").addEventListener("keydown", e => { if (e.key === "Enter") chercherCode(); });
 let marquesVues = false;
 async function chargerMarques() {
-  const r = await api("/api/diag/marques");
+  const r = await api("/api/diag/marques?marque=" + encodeURIComponent($("#dMarque").value));
+  const noms = r.marques.map(m => `<option value="${m.cle}">${m.nom}${m.codes ? ` (${m.codes.toLocaleString("fr-FR")} codes)` : ""}</option>`).join("");
+  const mq = $("#dMarque"), avant = mq.value;
   if (!marquesVues) {
     marquesVues = true;
     let garde = ""; try { garde = localStorage.getItem("mapgab_marque") || ""; } catch (_) {}
-    $("#dMarque").innerHTML = '<option value="">Marque : reconnue toute seule</option>' + r.marques.map(m => `<option value="${m.cle}">${m.nom}${m.codes ? ` (${m.codes} codes propres)` : ""}</option>`).join("");
+    $("#dMarque").innerHTML = '<option value="">Marque : reconnue toute seule</option>' + noms;
     $("#dMarque").value = garde;
     try { $("#dModele").value = localStorage.getItem("mapgab_modele") || ""; } catch (_) {}
     $("#dModele").onchange = () => { try { localStorage.setItem("mapgab_modele", $("#dModele").value); } catch (_) {} };
-    $("#dMarque").onchange = () => { try { localStorage.setItem("mapgab_marque", $("#dMarque").value); } catch (_) {} };
-    $("#dNbCodes").textContent = `${r.nombre.generiques.toLocaleString("fr-FR")} codes communs à toutes les marques, ${r.nombre.constructeur.toLocaleString("fr-FR")} codes propres à une marque.`;
-  }
+    $("#dMarque").onchange = () => { try { localStorage.setItem("mapgab_marque", $("#dMarque").value); } catch (_) {} EX.famille = -1; explorer(); if (/^[PCBU][0-3][0-9A-F]{3}$/i.test($("#dCode").value.trim())) chercherCode(); };
+  } else { mq.innerHTML = '<option value="">Marque : reconnue toute seule</option>' + noms; mq.value = avant; }
+  $("#dNbCodes").textContent = `${r.nombre.generiques.toLocaleString("fr-FR")} codes communs à toutes les marques, ${r.nombre.constructeur.toLocaleString("fr-FR")} codes propres à une marque.`;
+  const li = r.listes; $("#dExEtat").textContent = li.en_cours ? `Enregistrement des listes par marque : ${li.fait}/${li.total}…` : "";
+  if (li.en_cours) setTimeout(() => chargerMarques().catch(() => {}), 2500);
+  await explorer();
 }
-$("#dEffDef").onclick = async () => {
+$("#dEffDef").onclick = async e => {
+  if (!D.etat?.connecte) { toast("Lis d'abord les défauts : note-les avant de les effacer", true); return; }
   if (!confirm("Effacer les défauts du calculateur ?\nMoteur arrêté, contact mis. Les défauts encore présents reviendront.")) return;
-  const r = await api("/api/diag/defauts/effacer", {json:{confirme:true}});
-  toast(r.ok ? "Défauts effacés" : "Le calculateur n'a pas confirmé", !r.ok); $("#dLireDef").click();
+  occupe(e.target, true); $("#dTemps").textContent = "Effacement et vérification…";
+  try {
+    const r = await api("/api/diag/defauts/effacer", {json: {confirme: true, marque: $("#dMarque").value, modele: $("#dModele").value.trim(), essence: $("#dCarbu").value === "essence"}});
+    $("#dTemps").textContent = (r.ok ? "Effacé" : "Non effacé") + ` et relu en ${secondes(r.temps)}`;
+    toast(r.ok ? (r.restants.length ? `Effacé, mais ${r.restants.length} code(s) reviennent : défaut présent` : "Défauts effacés, plus aucun code") : "Le calculateur a refusé" + (r.refus ? " : " + r.refus : ""), !r.ok);
+    await montrerDefauts(r.restants);
+  } finally { occupe(e.target, false); }
 };
+
+// ---- codes rangés par famille : parcourir, ou filtrer pendant la frappe ----
+const EX = {famille: -1, debut: 0, n: 0, minuteur: null};
+async function explorer(plus) {
+  const q = $("#dCode").value.trim(), n = ++EX.n; EX.debut = plus ? EX.debut + 60 : 0;
+  const complet = q.split(/[\s,;/]+/).some(c => /^[PCBU][0-3][0-9A-F]{3}$/i.test(c));
+  const r = await api(`/api/diag/explorer?marque=${encodeURIComponent($("#dMarque").value)}&famille=${EX.famille}&q=${encodeURIComponent(complet ? "" : q)}&debut=${EX.debut}`);
+  if (n !== EX.n) return;                      // une frappe plus récente est déjà partie
+  const sel = $("#dMarque");
+  $("#dExTitre").textContent = sel.value ? `Codes propres à ${sel.selectedOptions[0].textContent.replace(/ \(.*/, "")}` : "Codes communs à toutes les marques";
+  const tous = r.familles.reduce((a, f) => a + f.codes, 0);
+  $("#dExFam").innerHTML = [{n: -1, nom: "Tout", codes: tous}, ...r.familles].filter(f => f.codes || f.n === EX.famille)
+    .map(f => `<button class="btn ${f.n === EX.famille ? "principal" : "discret"}" data-fam="${f.n}">${echap(f.nom)} <span class="petit">${f.codes.toLocaleString("fr-FR")}</span></button>`).join("");
+  const l = r.codes.map(c => `<div class="defaut" style="cursor:pointer;padding:6px 12px;margin:4px 0" data-code="${c.code}"><b>${c.code}</b> — ${echap(c.libelle || "définition en anglais seulement")} <span class="petit">${echap(c.systeme)}</span></div>`).join("");
+  const fin = EX.debut + 60 < r.total ? `<button class="btn" data-plus="1">Voir la suite (${(r.total - EX.debut - 60).toLocaleString("fr-FR")} codes)</button>` : "";
+  const z = $("#dExListe"); z.querySelector("[data-plus]")?.remove();
+  if (plus) z.insertAdjacentHTML("beforeend", l + fin); else z.innerHTML = r.total ? l + fin : '<p class="petit">Aucun code. Essaie d\'autres mots, ou enlève la marque.</p>';
+}
+$("#dExplorer").addEventListener("click", e => {
+  const f = e.target.closest("[data-fam]"), p = e.target.closest("[data-plus]"), c = e.target.closest("[data-code]");
+  if (f) { EX.famille = +f.dataset.fam; explorer(); } else if (p) explorer(true); else if (c) { chercherCode(c.dataset.code); $("#dCode").scrollIntoView({block: "center"}); }
+});
+$("#dCode").addEventListener("input", () => { clearTimeout(EX.minuteur); EX.minuteur = setTimeout(() => explorer().catch(() => {}), 120); });
 
 async function chargerLogs() {
   const l = await api("/api/diag/logs");
@@ -995,12 +1041,16 @@ function ficheDefaut(d) {
       ${autres.length ? (classe ? `<details><summary class="petit">Autres causes connues sur ce système</summary><ul>${autres.map(x => `<li>${echap(x)}</li>`).join("")}</ul></details>` : liste("Causes possibles", autres)) : ""}
       ${d.lies && d.lies.length ? `<p class="petit">Codes liés : ${d.lies.map(x => `<button class="btn discret" data-code="${x.code}" title="${echap(x.libelle)}">${x.code}</button>`).join(" ")}</p>` : ""}</div>`;
 }
-$("#dScan").onclick = async e => {
-  if (!confirm("Scanner les modules en K-line ?\nLe direct est suspendu pendant le scan (environ 1 minute).")) return;
+$("#dScanTout").onclick = e => scannerModules(e, true);
+$("#dScan").onclick = e => scannerModules(e, false);
+async function scannerModules(e, complet) {
+  if (!D.etat?.connecte) { toast("Lis d'abord les défauts du moteur : ça ouvre la connexion", true); return; }
+  if (complet && !confirm("Scanner toutes les adresses en K-line ?\nLe direct est suspendu pendant le scan (environ 1 minute).")) return;
   occupe(e.target, true); $("#dModules").innerHTML = '<p class="petit">Scan en cours… suis la progression à droite.</p>';
   try {
-    const l = await api("/api/diag/modules/scanner", {json:{}});
-    $("#dModules").innerHTML = l.length ? l.map(m => `<div class="carte-panneau"><div class="titre-carte"><h3>0x${m.adresse} — ${m.nom}</h3>
+    const l = await api("/api/diag/modules/scanner?complet=" + complet, {json:{}});
+    const nd = l.filter(m => m.defauts.length).length;
+    $("#dModules").innerHTML = l.length ? (nd > 1 ? `<p><button class="btn" id="dEffTous" style="border-color:var(--danger);color:var(--danger)">Effacer et vérifier les ${nd} modules en défaut</button></p>` : "") + l.map(m => `<div class="carte-panneau"><div class="titre-carte"><h3>0x${m.adresse} — ${m.nom}</h3>
         <button class="btn discret" data-eff="${m.adresse}">Effacer ses défauts</button></div>
         <div class="petit">${Object.entries(m.ident).map(([k, v]) => k + " : " + v).join(" · ") || "identification non lue"}${m.rallonge && m.rallonge !== "aucune" ? " · rallonge " + m.rallonge : ""}</div>
         ${m.defauts.length ? m.defauts.map(ficheDefaut).join("") : '<p>✔ Aucun défaut.</p>'}</div>`).join("")
@@ -1008,8 +1058,18 @@ $("#dScan").onclick = async e => {
     $$("#dModules [data-eff]").forEach(b => b.onclick = async () => {
       if (!confirm("Effacer les défauts du module 0x" + b.dataset.eff + " ?")) return;
       const r = await api("/api/diag/modules/effacer", {json:{adresse:b.dataset.eff, confirme:true}});
-      toast(r.ok ? "Défauts effacés" : "Effacement non confirmé", !r.ok);
+      toast(r.ok ? "Défauts effacés" : "Effacement non confirmé", !r.ok); $("#dScan").click();
     });
+    if ($("#dEffTous")) $("#dEffTous").onclick = async e => {
+      if (!confirm(`Effacer les défauts de ${nd} modules ?\nMoteur arrêté, contact mis. Les défauts encore présents reviendront.`)) return;
+      occupe(e.target, true);
+      try {
+        const r = await api("/api/diag/modules/effacer_tout", {json: {confirme: true}}), k = r.reduce((a, m) => a + m.restants.length, 0);
+        const non = r.filter(m => !m.ok).map(m => m.nom);
+        toast(non.length ? "Non effacé : " + non.join(", ") : k ? `Effacé, mais ${k} code(s) reviennent : défaut présent` : "Tous les modules sont effacés", !!non.length);
+      } finally { occupe(e.target, false); }
+      $("#dScan").click();
+    };
   } finally { occupe(e.target, false); }
 };
 

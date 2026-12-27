@@ -10,16 +10,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from . import anglais
+from . import anglais, listes
 from .defauts import CODE, GROUPES, groupe, sans_accent
 
 MEMOIRE = Path(__file__).resolve().parents[2] / "bibliotheque" / "codes_web.json"
-VERSION = 5                          # façon de lire les pages : une recherche ratée par une version plus ancienne est refaite
+VERSION = 6                          # façon de lire les pages : une recherche ratée par une version plus ancienne est refaite
 RETENTER_J = 30                      # recherche restée sans réponse : nouvel essai après un mois
 # sites « dictionnaire » : le même texte est servi quelle que soit la marque
 DICTIONNAIRES = ("carverif", "auto-doc", "autodoc", "go-parts", "avtotachki", "diagnostictrouble", "ipeindia", "dtcdecode", "engine-codes", "obd-codes", "autocodes", "klavkarr",
                  "scribd", "pinterest", "youtube", "facebook", "tiktok")
-SYSTEMES = [("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|particulate"), ("ADBLUE", r"adblue|\bscr\b|\buree\b|reductant"), ("NOX", r"\bnox\b"),
+SYSTEMES = [("MISFIRE", r"rates? (de combustion|d.allumage)|misfire"), ("ECT", r"temperature (du |de )?(liquide|la culasse|moteur|d.eau)"), ("CHAUFADD", r"thermoplongeur|chauffage (additionnel|du liquide)|rechauffeur (d.eau|additionnel)"),
+            ("O2", r"rapport air ?/ ?carburant"), ("PCV", r"ventilation du carter|vapeurs d.huile"), ("SWIRL", r"admission d.air dans le collecteur"), ("THROTTLE", r"^(commande|moteur|actuateur)[^-]{0,12}papillon"), ("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|particulate"), ("ADBLUE", r"adblue|\bscr\b|\buree\b|reductant"), ("NOX", r"\bnox\b"),
             ("GLOW", r"pre-?chauffage|post-?chauffage|bougies? de pre|glow plug|preheat"), ("EGR", r"\begr\b|recirculation"),
             ("TURBO", r"turbo|suraliment|wastegate|geometrie variable|\bboost\b"), ("SWIRL", r"swirl|volets? d.admission|volet collecteur|tubulure"),
             ("RAIL", r"capteur (de )?(haute )?pression (de )?(rampe|rail|carburant|gasoil|gazole)|rail pressure sensor"),
@@ -32,7 +33,15 @@ SYSTEMES = [("DPF", r"filtre a particule|\bfap\b|\bdpf\b|additif|eolys|suie|part
             ("CLUTCH", r"contacteur (d.)?embrayage|clutch"), ("CRUISE", r"regulateur de vitesse|cruise"), ("FAN", r"ventilateur|groupe moto|cooling fan"),
             ("AC", r"climatisation|compresseur de clim|refrigerant"), ("IMMO", r"antidemarrage|immobili"), ("SHIFT", r"boite de vitesses|electrovanne de sequence|gearbox|transmission"),
             ("VSS", r"vitesse (du )?vehicule|vehicle speed"), ("CAN", r"multiplex|\bcan\b|communication"), ("VOLT", r"tension (batterie|d.alimentation)|battery voltage"),
-            ("ECU", r"calculateur|\becu\b|checksum"), ("EVAP", r"canister|purge|\bevap\b"), ("GEN", r"capteur|circuit|electrovanne|relais|sensor")]
+            ("IAT", r"temperature (d.|de l.)?air"), ("BARO", r"pression atmospherique|barometr"), ("MAP", r"pression absolue|pression (du |de |d.)?(collecteur|admission)|depression du collecteur"), ("FUELT", r"temperature (du |de )?(carburant|gazole)"),
+            ("EGT", r"temperature (des |de )?(gaz d.)?echappement|surchauffe echappement"), ("KNOCK", r"cliquetis"), ("VVT", r"(levee|distribution|calage) variable|dephaseur|valvetronic|vanos"), ("AIRSEC", r"air secondaire|pompe a air"),
+            ("FUELTRIM", r"richesse|melange (trop )?(pauvre|riche)|correction (de |du )?(melange|carburant)|adaptation du melange"), ("FUELLVL", r"niveau (de |du )?(carburant|reservoir)|jauge"), ("ALT", r"alternateur"), ("STARTER", r"demarreur|demarrage"),
+            ("THERMO", r"thermostat"), ("IDLE", r"ralenti"), ("OILP", r"pression (d.|de l.)?huile|pompe (d.|a )huile"), ("OILT", r"huile moteur|temperature (d.|de l.)?huile|niveau d.huile"), ("TORQUE", r"couple"),
+            ("WHEELSPD", r"vitesse (de |des )?roue|capteur (de )?roue"), ("STEER", r"direction assistee|angle (de |du )?(volant|direction)|colonne de direction"), ("AIRBAG", r"airbag|coussin gonflable|ignit[eo]u?r"), ("SEATBELT", r"ceinture|pretensionneur"),
+            ("SUSP", r"suspension|hauteur (de caisse|d.assiette)|amortiss|antiroulis"), ("PARKBRK", r"frein (de stationnement|a main|de parking)"), ("BRAKEP", r"\bfrein|\babs\b"), ("ACCEL", r"\besp\b|lacet|antipatinage"),
+            ("AWD", r"differentiel|boite de transfert|quatre roues|4x4"), ("GEARPOS", r"levier (de vitesse|de selection)|position de vitesse|position n/parking|neutre|point mort"), ("SHIFT", r"changement de vitesse|embrayage|\brapport\b|convertisseur de couple|electrovanne de pression"),
+            ("LAMPE", r"(temoin|voyant)"), ("EXHVALVE", r"echappement"), ("FUELPUMP", r"carburant|gazole|\bessence\b"), ("IGNSW", r"relais principal|contacteur a cle|alimentation"), ("VOLT", r"batterie"),
+            ("ECU", r"calculateur|boitier electronique|\becu\b|checksum"), ("EVAP", r"canister|purge|\bevap\b"), ("GEN", r"capteur|circuit|electrovanne|relais|sensor")]
 # sites qui ont une page par code ET par marque, à une adresse prévisible : lus directement, sans moteur de recherche
 DIRECTS = {"icarsoft-france.fr": "https://www.icarsoft-france.fr/pages/code-defaut/code-defaut-{m}-{c}", "cardiag.me": "https://www.cardiag.me/obd2-fr/{c}-{m}/"}
 MARQUES_URL = {"FIAT": ["alfa-romeo", "fiat", "lancia"], "VAG": ["volkswagen", "audi", "seat", "skoda", "seat-skoda"], "PSA": ["peugeot", "citroen"], "RENAULT": ["renault", "dacia"],
@@ -97,9 +106,11 @@ def noter(code, marque, modele, avis, libelle=""):
     with _verrou:
         d, k = _lire(), _cle(code, groupe(marque), modele)
         e = d.get(k) or souvenir(code, marque, modele)
+        if not e or e.get("perime"):
+            e = _local(code, marque, modele) or e
         if not e:
             return False
-        e = {x: y for x, y in e.items() if x not in ("autre_modele", "perime")}
+        e = {x: y for x, y in e.items() if x not in ("autre_modele", "perime", "local")}
         choix = e.pop("choix", [])
         if avis == "juste":
             c = next((c for c in choix if c["libelle"] == libelle), None)
@@ -165,11 +176,12 @@ def _directs(c, grp, marque, modele, web):
     """[pages lues avec leur définition], [[site, réponse]]. Une seule page gardée par site, la marque précise d'abord."""
     dit = sans_accent(f"{marque} {modele}")
     noms = sorted(MARQUES_URL.get(grp, [grp.lower()]), key=lambda m: m.replace("-", " ") not in dit)
-    liste = [(site, m, adr.format(m=m, c=c.lower())) for site, adr in DIRECTS.items() for m in noms]
+    locaux = listes.prets(grp)                  # liste de la marque déjà sur le PC : inutile de relire le site
+    liste = [(site, m, adr.format(m=m, c=c.lower())) for site, adr in DIRECTS.items() if site not in locaux for m in noms]
     with ThreadPoolExecutor(4) as ex:
         lues = list(ex.map(lambda x: web.lire_page(x[2], 0, 60000), liste))
     pages, dits = [], []
-    for site in DIRECTS:
+    for site in [s for s in DIRECTS if s not in locaux]:
         rep, bon = "", False
         for (s, m, u), p in zip(liste, lues):
             if s != site or bon:
@@ -179,7 +191,8 @@ def _directs(c, grp, marque, modele, web):
                 rep = "définition trouvée" if t else "page sans définition claire"
                 if t:
                     bon = True
-                    pages.append({"titre": "", "url": u, "extrait": "", "definition": t})
+                    fr, s_, en = anglais.francais(t) if listes.en_anglais(t) else (t, "", "")       # site français qui a laissé un libellé en anglais
+                    pages.append({"titre": "", "url": u, "extrait": "", "definition": fr or f"Définition en anglais seulement : « {en} »", "systeme": s_, "origine": en, "brut": not fr})
             elif not rep or rep == "pas de page pour ce code":
                 e = str(p.get("erreur", ""))
                 rep = "pas de page pour ce code" if "404" in e else "refuse la lecture automatique" if re.search(r"\b(403|429|503)\b", e) else "injoignable"
@@ -208,7 +221,7 @@ def _listes(c, grp, marque, modele, web):
         u = _ross_tech(c)
         srcs, site = [u] if u else [], "wiki.ross-tech.com"
     else:
-        srcs, site = [LISTE.format(m=m) for m in sorted(MARQUES_LISTE.get(grp, []), key=lambda m: m not in dit)], "gerritspeek.nl"
+        srcs, site = [] if "gerritspeek.nl" in listes.prets(grp) else [LISTE.format(m=m) for m in sorted(MARQUES_LISTE.get(grp, []), key=lambda m: m not in dit)], "gerritspeek.nl"
     if not srcs:
         return [], []
     pages, rep = [], "pas de page pour ce code"
@@ -295,10 +308,13 @@ def chercher(code, marque, modele="", web=None, forcer=False):
     dit = f"{marque if str(marque).upper() not in GROUPES else GROUPES[grp][0].split(' / ')[0]} {modele}".strip()
     with _verrou:
         refus = (_lire().get(_cle(c, grp, modele)) or {}).get("refuses", [])
+    listes.prendre([grp], web, pause=0.2)
+    loc = listes.definitions(c, grp, marque, modele)
+    ici = {urlparse(x["url"]).netloc.replace("www.", "") for x in loc}
     (res, dits), (r2, d2) = _directs(c, grp, marque, modele, web), _listes(c, grp, marque, modele, web)
-    if any(not x.get("brut") for x in res + r2):              # texte non traduit : incomparable, montré seulement s'il est seul
-        r2 = [x for x in r2 if not x.get("brut")]
-    res, dits = res + r2, dits + d2
+    res, dits = res + loc + r2, dits + [[s, "définition trouvée" if s in ici else "code absent de la liste"] for s in sorted(listes.prets(grp))] + d2
+    if any(not x.get("brut") for x in res):                   # texte non traduit : incomparable, montré seulement s'il est seul
+        res = [x for x in res if not x.get("brut")]
     ok = any(d[1] in ("définition trouvée", "pas de page pour ce code", "page sans définition claire", "code absent de la liste") for d in dits)
     moteurs = {}
     for q in (f"code défaut {c} {dit}", f"{c} {nom or dit} forum valise signification"):
@@ -330,21 +346,32 @@ def chercher(code, marque, modele="", web=None, forcer=False):
         return {"etat": "trouve" if a.get("libelle") else "rien", **d[k]}
 
 
+def _local(code, marque, modele):
+    """Réponse immédiate avec les listes enregistrées sur ce PC, sans Internet."""
+    grp = groupe(marque)
+    l = listes.definitions(code, grp, marque, modele) if grp and str(code)[:1] in "PCBU" else []
+    a = analyser(str(code)[:5].upper(), marque, modele, l) if l else {}
+    return {**a, "v": VERSION, "modele": modele, "local": True} if a.get("libelle") else None
+
+
 def completer(f, base, marque, modele=""):
     """Fiche inconnue + définition trouvée : le libellé vient d'Internet, les contrôles viennent des codes génériques du même système."""
     if f.get("niveau") == "sure" or (f.get("niveau") == "probable" and "anglais" not in f["libelle"]):
         if f.get("niveau") == "probable" and groupe(marque):       # définition de la base, non officielle : recoupée à la demande
             e = souvenir(f["code"], marque, modele)
+            e = e if e and not e.get("perime") else _local(f["code"], marque, modele) or e
             f["verifiable"] = not e
             if e and e.get("libelle"):
                 f["sites"] = e.get("sites", [])
                 f["avertissement"] = ("Définition confirmée par toi." if e.get("fiabilite") == "confirme" else "Définition de la base et pages Internet d'accord sur le même système."
-                                      if e["systeme"] == f["composant"] else f"Attention, Internet donne autre chose pour cette marque : « {e['libelle']} ». À vérifier à la valise avant de réparer.")
+                                      if _proches(e["systeme"], f["composant"]) or _mots(e["libelle"]) & _mots(f["libelle"]) else f"Attention, Internet donne autre chose pour cette marque : « {e['libelle']} ». À vérifier à la valise avant de réparer.")
             elif e:
                 f["avertissement"] += " Cherché sur Internet : rien de fiable pour la confirmer."
         return f
     e = souvenir(f["code"], marque, modele)
-    f["cherchable"] = bool(groupe(marque)) and (not e or bool(e.get("perime")))
+    if not e or e.get("perime"):
+        e = _local(f["code"], marque, modele) or e
+    f["cherchable"] = bool(groupe(marque)) and (not e or bool(e.get("perime")) or bool(e.get("local")) and e.get("fiabilite") != "recoupe")
     if not e or not e.get("libelle"):
         f["deja_cherche"] = bool(e)
         f["interroges"], f["cherche_le"] = (e or {}).get("interroges", []), f"{(e or {}).get('date', '')} {(e or {}).get('heure', '')}".strip()

@@ -16,3 +16,9 @@ Licence MIT : la copie, la modification et la diffusion sont permises à conditi
 Écartés : les listes Peugeot, Citroën et Mercedes de gerritspeek.nl (mélangées avec des codes Ford) ; les sites qui donnent plusieurs sens
 pour un même code et une même marque ; les sites qui refusent la lecture par un logiciel.
 Traduction de l'anglais : `mapgab/diag/anglais.py`, par règles et vocabulaire écrit à la main (`donnees/anglais.json`).
+
+## Listes par marque gardées sur chaque PC (jamais publiées)
+
+`mapgab/diag/listes.py` lit une page de liste par marque (cardiag.me en français, gerritspeek.nl en anglais, un fil de forum-peugeot.com en
+secours pour Peugeot / Citroën), une fois tous les quatre mois au plus, et l'enregistre dans `bibliotheque/listes_codes.json`. Ce fichier reste
+sur le PC : les listes appartiennent à leurs auteurs et ne sont pas redistribuées avec MapGab.

@@ -3,6 +3,7 @@ Chaque session passe par la garde lecture seule avant d'envoyer quoi que ce soit
 import json
 import math
 import random
+import re
 import time
 from pathlib import Path
 from . import garde
@@ -69,6 +70,16 @@ def code_dtc(a, b):
     return f"{lettre}{(a >> 4) & 3}{a & 0xF:X}{b >> 4:X}{b & 0xF:X}"
 
 
+REFUS = {0x22: "conditions non remplies : contact mis, moteur arrêté", 0x21: "calculateur occupé, réessaie", 0x11: "effacement non géré par ce calculateur", 0x12: "effacement non géré par ce calculateur",
+         0x33: "accès protégé par le constructeur", 0x78: "réponse en attente, relis les défauts"}
+
+
+def motif_refus(rep, service):
+    """Réponse négative 7F <service> <motif> -> texte clair."""
+    m = next((r[2] for r in rep if len(r) >= 3 and r[0] == 0x7F and r[1] == service), None)
+    return "" if m is None else REFUS.get(m, f"refusé par le calculateur (motif {m:02X})")
+
+
 class SessionObd2:
     nom = "OBD standard"
 
@@ -76,8 +87,9 @@ class SessionObd2:
         self.elm, self.log = elm, log
         self.pids = []
 
-    def demarrer(self):
-        self.elm.at("ATSP0")
+    def demarrer(self, proto=""):
+        """proto : protocole trouvé la dernière fois ; l'interface l'essaie en premier, puis cherche les autres toute seule (ATSPA)."""
+        self.elm.at(f"ATSPA{proto}" if re.fullmatch(r"[1-9A-C]", str(proto)) else "ATSP0")
         self.elm.at("ATST64")
         rep = self.req("0100", delai=8)
         self.elm.protocole = " ".join(self.elm.at("ATDPN"))
@@ -145,11 +157,15 @@ class SessionObd2:
         return out
 
     def identification(self):
+        if getattr(self, "_ident", None):                 # le numéro de châssis ne change pas en route
+            return dict(self._ident)
         info = {"protocole": self.elm.protocole}
         try:
             rep = self.req("0902", delai=5)
             vin = bytes(b for r in rep for b in r[3:] if 32 < b < 127).decode()
             info["VIN"] = vin[-17:] if len(vin) >= 17 else vin
+            if len(vin) >= 17:
+                self._ident = dict(info)
         except (ErreurElm, garde.Refus):
             pass
         return info
@@ -174,7 +190,11 @@ class SessionObd2:
 
     def effacer(self):
         rep = self.req("04", delai=5, effacement=True)
+        self.refus = motif_refus(rep, 0x04)
         return any(r and r[0] == 0x44 for r in rep)
+
+    def fermer(self):
+        pass
 
 
 # ======================================================================
@@ -214,24 +234,39 @@ class SessionKwp:
 
     def _essai(self, proto):
         self.elm.at("ATPC")
-        time.sleep(0.4)                       # bus au repos avant une nouvelle init (W5 ≥ 300 ms)
+        time.sleep(max(0.0, 0.4 - (time.time() - getattr(self.elm, "derniere", 0))))   # bus au repos avant une nouvelle init (W5 ≥ 300 ms)
         for c in (f"ATSP{proto}", "ATIB10", "ATAL", "ATST62", f"ATSH81{self.adr}{self.testeur}"):
             self.elm.at(c)
         if proto == 4:
             self.elm.at(f"ATIIA{self.adr}")
         return self._sonder()                 # la 1re requête (1A 97) déclenche l'init, comme l'outil Fiat d'origine
 
-    def ouvrir(self, attente_session=True):
+    def ouvrir(self, attente_session=True, proto=0):
+        """Essai direct d'abord. L'attente de 5,5 s (P3max ISO 14230 : une ancienne session doit expirer) ne sert que si la voiture ne répond pas."""
+        self.proto = 0
+        connu = proto if proto in (4, 5) else 0
+        if self._essai(connu or 5):
+            self.proto = connu or 5
+            return True
         if attente_session:
             self.elm.at("ATPC")
-            time.sleep(5.5)                   # P3max ISO 14230 : l'ancienne session doit expirer
-        for proto in (5, 5, 4) if self.adr == "10" else (5, 4):
-            if self._essai(proto):
+            time.sleep(5.5)
+        for p in ((5, 5, 4) if attente_session else (5, 4)) if self.adr == "10" else ((5, 4) if attente_session else (4,) if connu != 4 else (5,)):
+            if self._essai(p):
+                self.proto = p
                 return True
         return False
 
-    def demarrer(self):
-        if not self.ouvrir(attente_session=not isinstance(self.elm, ElmDemo)):
+    def fermer(self):
+        """Fin de communication propre (82) : le calculateur est libre tout de suite, la prochaine ouverture n'attend pas."""
+        try:
+            self.req("82", delai=1)
+        except (ErreurElm, garde.Refus):
+            pass
+        self.elm.at("ATPC")
+
+    def demarrer(self, proto=0):
+        if not self.ouvrir(attente_session=not isinstance(self.elm, ElmDemo), proto=proto):
             raise ErreurElm(f"calculateur 0x{self.adr} introuvable en K-line (broche 7). Contact mis ? Rallonge ?")
         ident = self.identification()
         attendu = self.ecu.get("reconnaissance", {}).get("egal")
@@ -245,6 +280,8 @@ class SessionKwp:
         return self.elm.envoyer(hexa, delai)
 
     def identification(self):
+        if getattr(self, "_ident", None):
+            return dict(self._ident)
         info = {}
         for opt, cle in (("92", "materiel"), ("94", "logiciel"), ("97", "code")):
             try:
@@ -254,6 +291,7 @@ class SessionKwp:
                         info[cle] = txt or " ".join(f"{b:02X}" for b in r[2:])
             except (ErreurElm, garde.Refus):
                 pass
+        self._ident = dict(info)
         return info
 
     def canaux(self):
@@ -305,6 +343,7 @@ class SessionKwp:
 
     def effacer(self):
         rep = self.req("14FF00", delai=5, effacement=True)
+        self.refus = motif_refus(rep, 0x14)
         return any(r and r[0] == 0x54 for r in rep)
 
 
@@ -324,25 +363,27 @@ NOMS_ADRESSES = {"10": "Moteur", "11": "Moteur (2)", "12": "Moteur (3)", "13": "
                  "58": "Airbag", "59": "Airbag (2)", "60": "Tableau de bord", "61": "Xénon", "62": "Xénon (2)"}
 
 
-def scanner_modules(elm, log, ecu, adresses=None, avance=None):
-    """Essaie chaque adresse K-line connue, lit l'identification et les défauts de ceux qui répondent."""
-    cat = catalogue_vehicule()
-    connues = [a for m in cat["modules"] if m.get("ligne") == "kline" for a in m.get("adresses", [])]
-    adresses = list(dict.fromkeys((adresses or []) + connues + ["10", "20", "58", "17", "61", "11", "12", "13", "28", "59"]))
+def scanner_modules(elm, log, ecu, adresses=None, avance=None, connus=None, complet=True):
+    """Essaie chaque adresse K-line, lit l'identification et les défauts de ceux qui répondent.
+    connus = {adresse: protocole} du dernier scan : ils passent en premier, et suffisent quand complet est faux."""
+    cat, connus = catalogue_vehicule(), {str(a).upper(): p for a, p in (connus or {}).items()}
+    liste = [a for m in cat["modules"] if m.get("ligne") == "kline" for a in m.get("adresses", [])]
+    adresses = list(dict.fromkeys(list(connus) + ((adresses or []) + liste + ["10", "20", "58", "17", "61", "11", "12", "13", "28", "59"] if complet or not connus else [])))
     trouves = []
     for i, a in enumerate(adresses):
         if avance:
             avance(f"Adresse 0x{a} ({i + 1}/{len(adresses)})…")
         s = SessionKwp(elm, log, ecu, adresse=a)
         try:
-            ok = s.ouvrir(attente_session=not isinstance(elm, ElmDemo) and i == 0)
+            ok = s.ouvrir(attente_session=False, proto=connus.get(a, 0))
         except ErreurElm:
             ok = False
         if not ok:
             continue
         mod = next((m for m in cat["modules"] if a in m.get("adresses", [])), {})
-        info = {"adresse": a, "nom": mod.get("nom") or NOMS_ADRESSES.get(a, "Module"), "ident": s.identification(),
+        info = {"adresse": a, "nom": mod.get("nom") or NOMS_ADRESSES.get(a, "Module"), "ident": s.identification(), "protocole": s.proto,
                 "rallonge": mod.get("rallonge", ""), "defauts": s.defauts()}
+        s.fermer()
         log(f"Module 0x{a} ({info['nom']}) : {len(info['defauts'])} défaut(s)")
         trouves.append(info)
     return trouves
@@ -356,6 +397,7 @@ class ElmDemo:
     def __init__(self):
         self.t0 = time.time()
         self.cible = "10"
+        self.reserve, self.derniere, self.efface = None, 0.0, set()
 
     def at(self, c, delai=None):
         if c.upper().startswith("ATSH81"):
@@ -398,10 +440,15 @@ class ElmDemo:
         if h == "3E":
             return [[0x7E]]
         if h in ("03", "1800FF00"):
+            if self.cible in self.efface:
+                return [[0x43, 0x00]] if h == "03" else [[0x58, 0x00]]
             return [[0x43, 0x02, 0x34, 0x00, 0x00]] if h == "03" else [[0x58, 0x02, 0x02, 0x37, 0x60, 0x04, 0x01, 0x20]]
         if h in ("07", "0A"):
             return [[int(h, 16) + 0x40]]
+        if h == "82":
+            return [[0xC2]]
         if h in ("04", "14FF00"):
+            self.efface.add(self.cible)
             return [[0x44]] if h == "04" else [[0x54, 0xFF, 0x00]]
         if h == "0902":
             return [[0x49, 0x02, 0x01] + list(b"ZAR93700005123456")]

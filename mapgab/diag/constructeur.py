@@ -217,12 +217,14 @@ class SessionConstructeur:
     def _cible(self, hdr, rax):
         if self._entete == (hdr, rax):
             return
+        self._entete = None                 # si la liaison est coupée au milieu, l'en-tête sera reposé
         self.elm.at(f"ATSH{hdr}")
         self.elm.at(f"ATCRA{rax}" if rax else "ATAR")
         self._entete = (hdr, rax)
 
     def _standard(self):
         if self._entete != ("7DF", ""):
+            self._entete = None
             self.elm.at("ATSH7DF")
             self.elm.at("ATAR")
             self._entete = ("7DF", "")

@@ -4141,28 +4141,87 @@ def diag_code_avis(d: AvisCode):
 
 
 @app.get("/api/diag/marques")
-def diag_marques():
+def diag_marques(marque: str = ""):
     from .diag import defauts as DF
     b = DIAG.base_defauts
+    from .diag import listes as LI
     m = DIAG.marque() if DIAG.session is not None else ""
-    return {"marques": [{"cle": k, "nom": v[0], "codes": sum(1 for x in b.m.get(k, {}).values() if x[0])} for k, v in DF.GROUPES.items()],
-            "reconnue": DF.groupe(m), "nombre": b.nombre()}
+    LI.en_fond(marque or m, log=lambda t: S.log(t, "diag"))         # une page par marque, une fois tous les quatre mois
+    codes = {k: len(set(LI.index(k)) | {c for c, x in (b.m.get(k) or {}).items() if x[0]}) for k in DF.GROUPES}
+    return {"marques": [{"cle": k, "nom": v[0], "codes": codes[k]} for k, v in DF.GROUPES.items()],
+            "reconnue": DF.groupe(m), "nombre": {"generiques": b.nombre()["generiques"], "constructeur": sum(codes.values())}, "listes": dict(LI.ETAT)}
+
+
+@app.get("/api/diag/explorer")
+def diag_explorer(marque: str = "", famille: int = -1, q: str = "", debut: int = 0):
+    """Codes rangés par famille, pour parcourir ou filtrer pendant la frappe."""
+    from .diag import listes as LI
+    return LI.explorer(DIAG.base_defauts, marque or DIAG.marque(), famille, q, 60, debut)
 
 
 class Confirmation(BaseModel):
     confirme: bool = False
+    marque: str = ""
+    modele: str = ""
+    essence: bool = False
 
 
 @app.post("/api/diag/defauts/effacer")
 def diag_effacer(c: Confirmation):
     if not c.confirme:
         raise HTTPException(400, "Confirmation requise")
-    return {"ok": _diag(DIAG.effacer)}
+    from .diag import codes_web as CW
+    r = _diag(lambda: DIAG.effacer_et_verifier(c.marque, c.essence))
+    r["restants"] = [CW.completer(f, DIAG.base_defauts, c.marque or DIAG.marque(), c.modele) for f in r["restants"]]
+    return r
+
+
+class Rapide(BaseModel):
+    port: str = ""
+    mode: str = ""
+    ecu: str | None = None
+    marque: str = ""
+    modele: str = ""
+    essence: bool = False
+
+
+@app.post("/api/diag/rapide")
+def diag_rapide(d: Rapide):
+    """Connexion si besoin + lecture des défauts, en un geste. Port et mode : ceux de la dernière connexion réussie."""
+    from .diag import codes_web as CW
+    port, mode = d.port, d.mode or "obd"
+    if DIAG.session is None and mode != "demo":
+        try:
+            der = json.loads(DERNIERE_CNX.read_text(encoding="utf-8"))
+        except Exception:  # noqa
+            der = {}
+        ports = [p["port"] for p in lister_ports()]
+        if not port or port not in ports:
+            port = der["port"] if der.get("port") in ports else (ports[0] if len(ports) == 1 else "")
+        if not d.mode and der.get("mode") in ("obd", "fiat"):
+            mode = der["mode"]
+        if not port:
+            raise HTTPException(400, "Choisis le port de ton interface dans l'onglet Connexion" if ports else
+                                "Aucune interface trouvée : branche-la (ou associe-la en Bluetooth) et mets le contact")
+    neuf = DIAG.session is None
+    l, temps = _diag(lambda: DIAG.rapide(port, mode, d.ecu, d.marque, d.essence))
+    if neuf and mode != "demo":
+        _noter_connexion(port, mode)
+    return {"defauts": [CW.completer(f, DIAG.base_defauts, d.marque or DIAG.marque(), d.modele) for f in l], "temps": temps, "etat": DIAG.etat()}
 
 
 @app.post("/api/diag/modules/scanner")
-def diag_scanner():
-    return _diag(DIAG.scanner)
+def diag_scanner(complet: bool = False):
+    from .diag import codes_web as CW
+    r = _diag(lambda: DIAG.scanner(complet))
+    return [{**m, "defauts": [CW.completer(f, DIAG.base_defauts, DIAG.marque() or "FIAT") for f in m["defauts"]]} for m in r]
+
+
+@app.post("/api/diag/modules/effacer_tout")
+def diag_effacer_modules(c: Confirmation):
+    if not c.confirme:
+        raise HTTPException(400, "Confirmation requise")
+    return _diag(DIAG.effacer_modules)
 
 
 class Module(BaseModel):
