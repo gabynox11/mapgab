@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Map pack MapGab, logiciel 1037395299. Cartes trouvées par MapGab ; à vérifier avant toute modification. Checksum : à faire dans ton outil. -->
 <XDFFORMAT version="1.60"><XDFHEADER>
-<flags>0x1</flags><deftitle>MapGab EDC16C39 1037395299</deftitle><BASEOFFSET offset="0" subtract="0" /><DEFAULTS datasizeinbits="16" sigdigits="2" outputtype="1" signed="0" lsbfirst="0" float="0" />
+<flags>0x1</flags><deftitle>MapGab EDC16 1037395299</deftitle><BASEOFFSET offset="0" subtract="0" /><DEFAULTS datasizeinbits="16" sigdigits="2" outputtype="1" signed="0" lsbfirst="0" float="0" />
 <CATEGORY index="0x0" name="Couple" />
 <CATEGORY index="0x1" name="Fumée" />
 <CATEGORY index="0x2" name="Injection" />

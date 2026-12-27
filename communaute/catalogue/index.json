@@ -9,7 +9,7 @@
       "logiciel": "1037395299",
       "calculateur": "EDC16",
       "puissance": null,
-      "cartes": 129,
+      "cartes": 137,
       "roles": [
        "consigne_rail",
        "duree_injection"
