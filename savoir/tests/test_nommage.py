@@ -78,6 +78,8 @@ def main():
     verifie("pourcentage : pas une pression de turbo", "ailettes" in essai("Pression Turbo", np.minimum(8192, 2000 + Y + X * .3))["nom"])
     verifie("rien pour trancher : simple piste", essai("ASMod_dmIndAirRef_MAP", 2000 + X * .2)["niveau"] == N.PISTE)
     verifie("nom d'un autre logiciel non vérifié : rien", not essai("ASMod_dmIndAirRef_MAP", 2000 + X * .2, source="A2L x.a2l"))
+    verifie("nom d'un autre logiciel : une table neutre ne suffit pas", not essai("InjCrv_facMIETSCor_MAP", np.full((8, 8), 8192), source="A2L x.a2l"))
+    verifie("une limite constante n'est pas neutre", "neutre" not in essai("HPUn_qBalLim_MAP", np.full((8, 8), 10000))["nom"])
     verifie("traduction d'un nom constructeur", PI.traduire("InjCrv_phiMI1Max_MAP") == "Injection : angle, maxi, injection principale"
             and PI.traduire("CARTE_12") is None)
 

@@ -279,8 +279,8 @@ def nommer(data, cartes, profil, reco, defs=(), def_etat="", def_nom="", profil_
         elif verdict == PI.OUVERTE:
             if conf >= (.95 if st else .9) and not ailleurs:
                 pose(off, fr, PISTE, f"{pourquoi} ; {d_ou}", role=r.get("role") or "")
-        elif conf >= .8:
-            pose(off, fr, PROBABLE, f"{pourquoi} ; {d_ou}", role=(r.get("role") or "") if verdict == PI.VERIFIEE else "")
+        elif conf >= .8 and not (ailleurs and verdict != PI.VERIFIEE):
+            pose(off, fr, PROBABLE, f"{pourquoi} ; {d_ou}", role=(r.get("role") or "") if verdict in (PI.VERIFIEE, PI.AXE) else "")
     return out
 
 

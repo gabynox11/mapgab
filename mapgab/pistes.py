@@ -12,6 +12,7 @@ import re
 import numpy as np
 
 VERIFIEE, NEUTRE, CORRIGEE, ECARTEE, OUVERTE = "vérifiée", "neutre", "corrigée", "écartée", "ouverte"
+AXE = "axe"                    # seul l'axe concorde : assez pour un nom relevé sur CE logiciel, pas pour un nom d'un autre
 SYMBOLE = re.compile(r"^([A-Z][A-Za-z0-9]+)_([a-z]+|Nu)([A-Z0-9]\w*?)?_(MAP|CUR|GMAP|GCUR)$")
 SOURCES = re.compile(r"^(winols|ecm|A2L|DAMOS|XDF|KP|communauté)", re.I)
 
@@ -94,7 +95,7 @@ def _symbole(nom, f, d):
         return VERIFIEE, "le débit monte avec les deux axes"
     if d["temp_x"] or d["temp_y"]:
         if re.search(r"(ETS|CTS|FTS|IATS|ATS)", reste):
-            return VERIFIEE, "axe de température présent"
+            return AXE, "axe de température présent"
     return OUVERTE, "le contenu ne permet pas de trancher"
 
 
@@ -108,7 +109,9 @@ def lire(nom, f):
     if f.plat:
         if "delta pression" in bas or "seuil" in bas:
             return "Seuil de pression du filtre à particules", OUVERTE, "même valeur partout, rien à comparer"
-        if f.mx in (1, 100, 1000, 8192, 10000, 16384, 32768):
+        m = SYMBOLE.match(nom)
+        # un facteur constant à 1 ne fait rien ; une limite constante (couple, quantité…) est réglée ainsi, c'est autre chose
+        if f.mx in (1000, 8192, 10000, 16384, 32768) and (m[2] in ("fac", "r") if m else f.mx in (8192, 16384, 32768)):
             return "Table neutre (facteur 1 partout)", NEUTRE, "même facteur partout, elle ne change rien"
         if "temps" in bas and f.mx < 50 or "couple" in bas:
             return "", ECARTEE, f"valeur {f.mx:.0f} partout, ce n'est pas ça"
@@ -142,6 +145,8 @@ def lire(nom, f):
         return "Passage du démarrage au moteur tournant", VERIFIEE, "de 100 % à 0 vers 1000 tr/min"
     if "limiteur de couple" in bas and not 300 <= f.mx <= 9000:
         return "", ECARTEE, "valeurs impossibles pour un couple"
+    if re.search(r"_tLin", nom) and f.n[1] == 1 and 2200 <= f.mn and f.mx <= 12500:
+        return "Courbe d'une sonde de température", VERIFIEE, f"tension → de {f.mn / 10 - 273:.0f} à {f.mx / 10 - 273:.0f} °C"
     if symb:
         return (clair, *_symbole(nom, f, d))
     return clair, OUVERTE, "le contenu ne permet pas de trancher"
