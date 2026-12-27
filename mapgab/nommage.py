@@ -8,7 +8,7 @@ import re
 
 import numpy as np
 
-SUR, PROBABLE = "sûr", "probable"
+SUR, PROBABLE, PISTE = "sûr", "probable", "piste"      # piste : nom de la bibliothèque que le contenu ne permet pas de vérifier
 # clé : (nom, dossier du map pack, unité, facteur, rôle MapGab éventuel)
 TYPES = {
     "demande_conducteur": ("Demande conducteur", "Couple", "Nm", 0.1, "demande_conducteur"),
@@ -30,7 +30,7 @@ TYPES = {
 
 # pas de vrais noms : une carte confirmée sans fonction connue, ou une simple ressemblance
 VAGUE = re.compile(r"confirmée WinOLS|\(variante\)|^CARTE_|^Carte \d")
-MARQUE = re.compile(r" \[(sûr|probable|prouvée par un log)\]$")      # niveau écrit dans le titre par nos map packs partagés
+MARQUE = re.compile(r" \[(sûr|probable|piste|prouvée par un log)\]$")      # niveau écrit dans le titre par nos map packs partagés
 
 
 class _F:
@@ -227,7 +227,7 @@ def concordance(defs, cartes, identique=False):
 # ---------------- tout réunir ----------------
 def nommer(data, cartes, profil, reco, defs=(), def_etat="", def_nom="", profil_sur=False):
     """{offset: {nom, type, role, niveau, raison, dossier, unite, facteur}} — cartes : celles trouvées par MapGab."""
-    from . import profils as P
+    from . import pistes as PI, profils as P
     out, pris = {}, set()
 
     def pose(off, nom, niveau, raison, t="", role=""):
@@ -262,10 +262,25 @@ def nommer(data, cartes, profil, reco, defs=(), def_etat="", def_nom="", profil_
                 pose(c.offset, P.ROLES[role][0].split(" (")[0] + (f" {i}" if len(adrs) > 1 else ""), SUR if profil_sur else PROBABLE,
                      "profil du véhicule", t=role if role in TYPES else "", role=role)
     for off, r in (reco or {}).items():
-        src = str(r.get("source", ""))
-        if off in par and r.get("nom") and not r.get("non_confirme") and not VAGUE.search(r["nom"]) and r.get("confiance", 0) >= (.95 if st else .9) \
-                and not (st and src.startswith(("forme", "structure", "A2L", "DAMOS", "XDF", "KP"))):
-            pose(off, r["nom"], PROBABLE, src or "bibliothèque", role=r.get("role") or "")
+        src, nom, conf = str(r.get("source", "")), r.get("nom") or "", r.get("confiance", 0)
+        if off not in par or off in out or not nom or r.get("non_confirme") or VAGUE.search(nom) or st and src.startswith(("forme", "structure")):
+            continue
+        if not PI.SOURCES.match(src):
+            if conf >= (.95 if st else .9):
+                pose(off, nom, PROBABLE, src or "bibliothèque", role=r.get("role") or "")
+            continue
+        fr, verdict, pourquoi = PI.lire(nom, _F(par[off], data))        # WinOLS, ECM, autre logiciel : une piste à vérifier
+        ailleurs = src.startswith(("A2L", "DAMOS", "XDF", "KP"))        # nom repris d'un autre logiciel : seulement s'il est vérifié
+        d_ou = f"nom repris de la bibliothèque ({'WinOLS' if 'winols' in src else 'ECM' if 'ecm' in src else 'autre logiciel'} : {nom})"
+        if verdict == PI.ECARTEE:
+            if conf >= .9 and not ailleurs:
+                out[off] = {"nom": f"Carte {par[off].nx}×{par[off].ny} à identifier", "type": "", "role": "", "niveau": "",
+                            "raison": f"nom « {nom} » écarté : {pourquoi}", "dossier": "Détectées (à identifier)", "unite": "", "facteur": 1}
+        elif verdict == PI.OUVERTE:
+            if conf >= (.95 if st else .9) and not ailleurs:
+                pose(off, fr, PISTE, f"{pourquoi} ; {d_ou}", role=r.get("role") or "")
+        elif conf >= .8:
+            pose(off, fr, PROBABLE, f"{pourquoi} ; {d_ou}", role=(r.get("role") or "") if verdict == PI.VERIFIEE else "")
     return out
 
 
@@ -277,12 +292,12 @@ def bilan(noms, roles_ok):
     trouver."""
     from .identlog import STAGES_ROLES
     from .profils import ROLES
-    n = {k: sum(x["niveau"] == k for x in noms.values()) for k in (SUR, PROBABLE)}
+    n = {k: sum(x["niveau"] == k for x in noms.values()) for k in (SUR, PROBABLE, PISTE)}
     lib = lambda l: [ROLES[r][0].split(" (")[0] for r in l]
     m1, m2 = ([r for r in STAGES_ROLES[s] if r not in roles_ok] for s in "12")
     doute = [r for r in STAGES_ROLES["2"] if r in roles_ok and not any(x["role"] == r and x["niveau"] == SUR for x in noms.values())]
     log = [r for r in m2 + doute if r not in NON_LOGGABLES]
-    t = f"{n[SUR] + n[PROBABLE]} cartes nommées : {n[SUR]} sûres, {n[PROBABLE]} probables."
+    t = f"{sum(n.values())} cartes nommées : {n[SUR]} sûres, {n[PROBABLE]} probables" + (f", {n[PISTE]} simple{'s' if n[PISTE] > 1 else ''} piste{'s' if n[PISTE] > 1 else ''}." if n[PISTE] else ".")
     if doute:
         t += " Pour un stage, seulement probable : " + ", ".join(lib(doute)).lower() + "."
     if not m2 and doute:
@@ -296,4 +311,4 @@ def bilan(noms, roles_ok):
     for r in m2:
         if r in NON_LOGGABLES:
             t += f" {lib([r])[0]} : un log ne suffit pas, {NON_LOGGABLES[r]}."
-    return {"sures": n[SUR], "probables": n[PROBABLE], "manque": lib(m2), "doute": lib(doute), "doute_roles": doute, "log": lib(log), "texte": t}
+    return {"sures": n[SUR], "probables": n[PROBABLE], "pistes": n[PISTE], "manque": lib(m2), "doute": lib(doute), "doute_roles": doute, "log": lib(log), "texte": t}

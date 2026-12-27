@@ -238,10 +238,10 @@ function filtrerCartes() {
   const q = $("#rechCarte").value.toLowerCase(), roles = $("#chkRoles").checked;
   const l = etat.cartes.filter(c => (!roles || c.role) && (!q || (c.nom + c.role + c.offset.toString(16)).toLowerCase().includes(q)));
   $("#listeCartes").innerHTML = l.map(c => `<div class="ligne-carte ${c.offset === etat.carte ? "sel" : ""}" data-o="${c.offset}">
-     <div class="n">${c.nom} <span>${c.niveau ? `<span class="puce niv ${c.niveau === "sûr" ? "ok" : "attention"}" title="${echap(c.raison)}">${c.niveau}</span> ` : ""}${c.modifiee ? '<i class="point" title="modifiée"></i>' : ""} <span class="petit">${c.taille}</span></span></div>
-     ${c.niveau && !c.decrite ? `<div class="c">${echap(c.raison)}</div>` : c.role ? `<div class="r">${c.role}</div>` : `<div class="c">${c.categorie}</div>`}
+     <div class="n">${c.nom} <span>${c.niveau ? `<span class="puce niv ${c.niveau === "sûr" ? "ok" : c.niveau === "piste" ? "vide" : "attention"}" title="${echap(c.raison)}">${c.niveau}</span> ` : ""}${c.modifiee ? '<i class="point" title="modifiée"></i>' : ""} <span class="petit">${c.taille}</span></span></div>
+     ${c.raison && !c.decrite ? `<div class="c">${echap(c.raison)}</div>` : c.role ? `<div class="r">${c.role}</div>` : `<div class="c">${c.categorie}</div>`}
      ${c.decrite ? `<div class="c">${c.transfert ? "🔁 transférée · " + c.transfert : "📘 décrite"}${c.unite ? " · " + c.unite : ""} · ${c.adresse}</div>` : ""}
-     ${c.reconnue && !c.decrite && !c.niveau ? `<div class="c">🧠 ${c.reconnue}</div>` : ""}${c.preparateurs ? `<div class="c">🔧 modifiée dans ${c.preparateurs} fichier(s) préparé(s)</div>` : ""}</div>`).join("") || '<p class="petit" style="padding:10px">Aucune carte</p>';
+     ${c.reconnue && !c.decrite && !c.raison ? `<div class="c">🧠 ${c.reconnue}</div>` : ""}${c.preparateurs ? `<div class="c">🔧 modifiée dans ${c.preparateurs} fichier(s) préparé(s)</div>` : ""}</div>`).join("") || '<p class="petit" style="padding:10px">Aucune carte</p>';
   $$(".ligne-carte").forEach(d => d.onclick = () => afficherCarte(+d.dataset.o));
 }
 $("#chkPhys").onchange = () => etat.carte != null && afficherCarte(etat.carte);
@@ -257,7 +257,7 @@ async function afficherCarte(off) {
   const phys = c0.phys && $("#chkPhys").checked;
   const c = phys ? {...c0, base:c0.phys.base, travail:c0.phys.travail, axe_x:c0.phys.axe_x.map(v => +v.toFixed(2)), axe_y:c0.phys.axe_y.map(v => +v.toFixed(2))} : c0;
   const ux = phys ? c0.phys.unite_x : "", uy = phys ? c0.phys.unite_y : "", uz = phys ? c0.phys.unite : "";
-  $("#descCarte").textContent = [c0.niveau ? `Nom ${c0.niveau} : ${c0.raison}.` : "", c0.description].filter(Boolean).join(" ");
+  $("#descCarte").textContent = [c0.niveau ? `Nom ${c0.niveau} : ${c0.raison}.` : c0.raison ? c0.raison + "." : "", c0.description].filter(Boolean).join(" ");
   $("#nomCarte").textContent = `${c.nom}  ·  ${c.offset}`;
   $("#roleCarte").textContent = c.role || c.ordre; $("#roleCarte").className = "puce " + (c.role ? "ok" : "vide");
   const ecart = c.travail.map((l, i) => l.map((v, j) => c.base[i][j] ? (v / c.base[i][j] - 1) * 100 : 0));

@@ -58,6 +58,29 @@ def main():
     verifie("un nom sûr n'est pas remplacé par une définition d'à côté", N.nommer(ori, cartes, {}, {}, [Faux], "proche", "x")[s1]["nom"] != Faux.nom)
     verifie("une vraie définition du fichier l'emporte", N.nommer(ori, cartes, {}, {}, [type("V", (Faux,), {"confiance": 1.0})], "correspond", "x")[s1]["nom"] == Faux.nom)
 
+    # ---- pistes de la bibliothèque : le contenu décide
+    from mapgab import pistes as PI
+    from mapgab.maps import Carte
+
+    def essai(nom, z, x=range(500, 4500, 500), y=range(0, 8000, 1000), conf=1.0, source="winols"):
+        z, x, y = np.asarray(z).astype(">u2"), list(x), list(y)
+        k = Carte(0, 0, len(x), len(y), ">", "B", x, y)
+        return N.nommer(z.T.tobytes() + bytes(64), [k], {}, {0: {"nom": nom, "source": source, "role": "consigne_rail", "confiance": conf}}).get(0, {})
+    X, Y = np.meshgrid(np.arange(500, 4500, 500), np.arange(0, 8000, 1000))
+    r = essai("Limiteur de couple maximum", np.full((8, 8), 8192))
+    verifie("facteur 1 partout : table neutre, sans rôle", r["nom"].startswith("Table neutre") and not r["role"])
+    verifie("sortie = entrée : table neutre", essai("RCO ALS", Y)["nom"] == "Table neutre (RCO ALS)")
+    r = essai("EGSys_tManfStat_MAP", 3800 + Y * .7)
+    verifie("température crédible : probable, en français, nom d'origine gardé", r["niveau"] == N.PROBABLE and "température" in r["nom"] and "EGSys_tManfStat_MAP" in r["raison"])
+    r = essai("EGSys_tManfStat_MAP", 10 + Y * .01)
+    verifie("température impossible : nom écarté", r["niveau"] == "" and "écarté" in r["raison"] and not r["role"])
+    verifie("numéros de mode : pas des durées", essai("Table temps injection", 1 + (Y > 3000))["niveau"] == "")
+    verifie("pourcentage : pas une pression de turbo", "ailettes" in essai("Pression Turbo", np.minimum(8192, 2000 + Y + X * .3))["nom"])
+    verifie("rien pour trancher : simple piste", essai("ASMod_dmIndAirRef_MAP", 2000 + X * .2)["niveau"] == N.PISTE)
+    verifie("nom d'un autre logiciel non vérifié : rien", not essai("ASMod_dmIndAirRef_MAP", 2000 + X * .2, source="A2L x.a2l"))
+    verifie("traduction d'un nom constructeur", PI.traduire("InjCrv_phiMI1Max_MAP") == "Injection : angle, maxi, injection principale"
+            and PI.traduire("CARTE_12") is None)
+
     # ---- bilan
     tout = set(P.ROLES)
     verifie("rien ne manque : aucun log proposé", not N.bilan(noms, tout)["log"] and "possible" not in N.bilan(noms, tout)["texte"])

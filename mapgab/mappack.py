@@ -73,7 +73,7 @@ def modele(cartes, profil, nom_projet, sw="", noms=None):
         if role and nom.startswith("CARTE_"):
             nom = f"{lib} {c.offset:06X}"
         nm = noms.get(c.offset) or {}
-        if nm:
+        if nm.get("niveau"):
             nom = nm["nom"]
         cle = nom
         while cle in vus:
@@ -91,7 +91,7 @@ def modele(cartes, profil, nom_projet, sw="", noms=None):
             cat = "Détectées (à identifier)"
         ax = c.offset + (4 if c.format == "A" else 2)
         o = {"key": _txt(cle), "id": _txt(cle), # WinOLS affiche « description » dans sa colonne Nom (« id » n'est visible que dans les propriétés)
-             "description": _txt(f"{nom} [{nm['niveau']}]" if nm else lib or (c.categorie or "")),
+             "description": _txt(f"{nom} [{nm['niveau']}]" if nm.get("niveau") else lib or (c.categorie or "")),
              "categories": [dossier(cat)],
              "address": f"0x{c.data_offset:X}", "data": {"bits": 16, "endian": e},
              "value": {"conversion": {"factor": f, "offset": 0.0}, "precision": 3 if ech == "lambda" else

@@ -774,6 +774,7 @@ def _ouvrir(o, t, auto=True):
         S.log(f"Nommage par la forme impossible : {e}", "attention")
     _formes_ouverture()
     _nommer_structure()
+    _verifier_pistes()
     _logs_communaute_ouverture()
     S.freq = biblio.frequence_modif(S.cartes)
     if S.reco:
@@ -849,6 +850,22 @@ def _nommer_structure():
             par[off].nom = nom
     except Exception as e:  # noqa — jamais bloquant
         S.log(f"Nommage par la structure impossible : {e}", "attention")
+
+
+def _verifier_pistes():
+    """Un nom de la bibliothèque que le contenu de la carte contredit perd son rôle : il ne servira pas à un stage."""
+    from . import nommage as N, pistes as PI
+    try:
+        par, n = {c.offset: c for c in S.cartes if not isinstance(c, DF.CarteDef)}, 0
+        for off, r in S.reco.items():
+            if r.get("role") and off in par and r.get("nom") and PI.SOURCES.match(str(r.get("source", ""))) and "log" not in str(r["source"]):
+                if PI.lire(r["nom"], N._F(par[off], S.base))[1] in (PI.ECARTEE, PI.CORRIGEE, PI.NEUTRE):
+                    r["role"] = ""
+                    n += 1
+        if n:
+            S.log(f"Bibliothèque : {n} nom(s) contredit(s) par le contenu de la carte, non utilisé(s) pour les stages", "biblio")
+    except Exception as e:  # noqa — jamais bloquant
+        S.log(f"Vérification des pistes impossible : {e}", "attention")
 
 
 def _pack_ouverture():
@@ -2055,7 +2072,7 @@ def mappack_exporter(b: Pack):
             p, avert = MP.exporter(S.cartes, S.profil or {}, bytes(S.travail), sortie, S.sw or "", _noms())
         except Exception as e:  # noqa
             raise HTTPException(500, f"Export impossible : {e}")
-    n_noms = len(_noms())
+    n_noms = sum(1 for x in _noms().values() if x["niveau"])
     S.log(f"Map pack {fmt.upper()} : {p} ({len(S.cartes)} cartes, dont {n_noms} nommées)", "ok")
     if sys.platform == "win32":
         try:
@@ -2339,6 +2356,7 @@ def appliquer_definition(d: Definition):
                                 "source": S.def_nom, "exemple": ""}
     _nommer_structure()
     _logs_communaute_ouverture()
+    _verifier_pistes()
     S.reco.update({o: r for o, r in logs.items() if any(c.offset == o for c in S.cartes)})
     if P.manquants(S.profil):
         RC.profil_auto(S.reco, S.profil)
@@ -2367,7 +2385,7 @@ def cartes():
                     "preparateurs": S.freq.get(c.offset, 0),
                     "categorie": c.categorie, "modifiee": mod,
                     "x": f"{c.axe_x[0]}…{c.axe_x[-1]}", "y": f"{c.axe_y[0]}…{c.axe_y[-1]}" if c.axe_y else ""})
-    out.sort(key=lambda r: (r["role"] == "", {"sûr": 0, "probable": 1}.get(r["niveau"], 2), not r["modifiee"], not r["reconnue"], not r["decrite"], -r["preparateurs"], r["offset"]))
+    out.sort(key=lambda r: (r["role"] == "", {"sûr": 0, "probable": 1, "piste": 2}.get(r["niveau"], 3), not r["modifiee"], not r["reconnue"], not r["decrite"], -r["preparateurs"], r["offset"]))
     return out
 
 
