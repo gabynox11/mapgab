@@ -316,7 +316,7 @@ function materielS2() {     // matériel déclaré pour le vrai stage 2 (et les 
 async function chargerStages() {
   const s = await api("/api/stages");
   $("#stageAutresGrille").innerHTML = "";
-  $("#cartesStage").innerHTML = Object.entries(s).map(([k, v]) => `<div class="stage${k === "ct" ? " stage-ct" : ""}"><h2>${v.titre || "Stage " + k}</h2>
+  $("#cartesStage").innerHTML = Object.entries(s).map(([k, v]) => `<div class="stage stage-${k}"><h2>${v.titre || "Stage " + k}</h2>
     <p><b>Matériel :</b> ${v.materiel}</p><p>${v.notes}</p>
     ${k === "2" ? `<div class="materiel-s2 petit">
       <label><input type="checkbox" id="s2Ic"> Échangeur (intercooler) renforcé monté</label><br>
@@ -403,11 +403,16 @@ async function chargerStages() {
 }
 // l'essentiel reste devant (objectif, stages automatiques) ; le reste va dans le volet « Autres réglages »
 function rangerStages() {
-  const g = $("#stageAutresGrille"), puce = $("#stageAutresChoix");
+  const g = $("#stageAutresGrille");
   $$("#cartesStage > .stage").filter(s => s.matches(".stage-style,.stage-propre,.stage-ct,.stage-vmax") || s.querySelector(":scope > button:disabled")).forEach(s => g.append(s));
-  const dire = () => { puce.hidden = styleStage() !== "pro"; puce.textContent = "style pro choisi"; };
+  const dire = () => { $("#stageAutresChoix").textContent = styleStage() === "pro" ? "pro" : "MapGab"; };
   $$('input[name="styleStage"]').forEach(r => r.addEventListener("change", dire)); dire();
 }
+$$("#stageAutres [data-aller]").forEach(b => b.onclick = e => {      // ouvre l'encart et montre le réglage choisi
+  e.preventDefault(); $("#stageAutres").open = true;
+  const c = $("#stageAutres " + b.dataset.aller); if (!c) return;
+  c.scrollIntoView({behavior: "smooth", block: "center"}); c.classList.remove("montre"); void c.offsetWidth; c.classList.add("montre");
+});
 // volets : le contenu d'un cadre [data-repli] s'ouvre d'un clic sur son titre, et le choix est retenu
 $$("[data-repli]").forEach(p => {
   const t = p.firstElementChild, cle = "mapgab_volet_" + t.textContent.trim().slice(0, 30);

@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-27T15:35:49",
+"date": "2026-12-27T15:48:33",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "7f75a5956a1fe5cc4d9daee754cc99992c485a87be38ccb35ed53fc96eea9457",
@@ -172,20 +172,20 @@
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/stages.py": "68d0237e8d14a48168494ebdfb08520058dc388b423a9ac2a9d8132b52fc76b6",
-"mapgab/static/app.js": "b0d2d0b9725a89bb61044cf0c9f55a6f9c90d023dda4200a41245d3033564153",
+"mapgab/static/app.js": "b643229fd4d942932338e390166c5ec244de13df85e4b8a78a38dea40565a444",
 "mapgab/static/avantapres.js": "06236ed7cd24edcb5007c79401c37d3140af733aa31659732f9970725234dd37",
 "mapgab/static/communaute.js": "fb2cf05974894da7438f6a28e1d25075271835ac251f6687195598e95022ca11",
 "mapgab/static/contributions.js": "55c3234fe9caa23e17df61ef026551385c87ed69df08690398a25538d23f9d9f",
 "mapgab/static/essai.js": "34b1aff776ef3ee4ae9fcadc44f58acfdd160433411a32d2a0a10a2834d89e9b",
 "mapgab/static/i18n.js": "0cc05ffc2785be7c72d80a1bb693e7a2be25615cdba6fe5e3b91154e4a0e30ad",
 "mapgab/static/i18n/en.json": "6eda1c7dd56957e6b1bf137ba767ce5b922b37f8334db9b3047c911d1c2eeb8c",
-"mapgab/static/index.html": "1f6df893a02e3df230f4a79f44a6ade10d4d641bac3b56ebf1044653bacc6771",
+"mapgab/static/index.html": "84b9c651046c5f5a39d4fa9334ad21f14470adfac01374d43a04b19ff6fc16a0",
 "mapgab/static/installateur.js": "9fc46e20b9cd3a975e98ed28f953d9e16b7373a779f5f6b07f89b3f6576c9987",
 "mapgab/static/logiciels.js": "68a940f65d3a5b594665033e4e3d5020c9c1c352f1b781179bdf7ae24aeab431",
 "mapgab/static/modifications.js": "080b82834e2d31d74796bc5921abd6dfaf8e61fbf46876382a15adceb396b0a6",
 "mapgab/static/ralenti.js": "38df948ead6143e9666136da57130ee258a80626c0c7e79ed976eb149073df2a",
 "mapgab/static/signaler.js": "3da3d29be2f7c39b6c39999c2a4b5f646b8b803de3b7795acd5f4520787c7392",
-"mapgab/static/style.css": "e86c91a7c0ae7c4c025f866dde71e8860dcdfc23fd033b1aa6581da9ad1618a0",
+"mapgab/static/style.css": "d8b80525a75e83cf9bdad8bfdbeefaede291c4a90218ff354997e7deb68f0a77",
 "mapgab/style_pro.py": "9beab57adc6491daf4d41897c98c77fb93790b9086b67d0758f195f1ff6cb2e0",
 "mapgab/surete.py": "bcf00458902a73a4cd6cd69e821e827e67c2816e284c47a3c77e53778c230899",
 "mapgab/universel.py": "2ab90fff6e6c83e9c78ba507be5f8e234b434b8a1d6fa39371b526038cc4c149",
@@ -224,5 +224,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "2f394f4ec7887eef318947b196564747b6cbccccbf30070fa4517e72031682868cb2dc387aaa8a9d9a194229534f4d0747e36f19e9bce19b25537541affca004"
+"signature": "75f9cc05a97e90b4f2db0e242f312236e574923c25fb196ed221799b7866fe6d61a0f7cbdc1833155d44e7f239d4bcf2b25a19b6efe513627d7666f3a8b53603"
 }

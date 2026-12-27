@@ -327,3 +327,18 @@ select.langue { width: auto; padding: 4px 6px; font-weight: 600; }
 .alerte[hidden]{display:none}
 #stageMax:empty{display:none}
 @media(min-width:900px){#cartesStage{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* encart « Autres réglages » : un vrai bouton, pas un texte d'information */
+.encart{border:2px solid var(--accent);border-radius:var(--r);background:color-mix(in srgb,var(--accent) 12%,var(--panneau));margin:var(--gap) 0;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.encart>summary{cursor:pointer;list-style:none;padding:16px 18px;border-radius:var(--r)}
+.encart>summary::-webkit-details-marker{display:none}
+.encart>summary:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.encart>summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.encart-tete{display:flex;align-items:center;gap:14px}
+.encart-tete b{display:block;font-size:19px;color:var(--accent)}.encart-tete small{color:var(--doux);font-size:13px}
+.encart-ico{font-size:26px;line-height:1}
+.encart-btn{margin-left:auto;white-space:nowrap}.encart-btn::after{content:"Ouvrir ▾"}.encart[open] .encart-btn::after{content:"Fermer ▴"}
+.encart-choix{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.encart>:not(summary){margin-left:16px;margin-right:16px}
+.encart .stage.montre,.encart .carte-panneau.montre{animation:montre 2s ease-out}
+@keyframes montre{0%,60%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
+.encart .stage .btn{white-space:normal}

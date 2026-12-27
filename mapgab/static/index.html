@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/style.css?v=20261227a">
+<link rel="stylesheet" href="/static/style.css?v=20261227c">
 <script src="/plotly.js"></script>
 </head>
 <body>
@@ -153,8 +153,17 @@
     <h1>Stage</h1>
     <p class="aide">Le stage est appliqué sur le fichier d'origine, puis le banc virtuel se lance automatiquement.</p>
     <div class="grille4" id="cartesStage"></div>
-    <details class="carte-panneau repli" id="stageAutres"><summary><h3>Autres réglages</h3>
-      <span class="petit">style du stage, fumée, contrôle technique, vitesse maxi, ralenti, stages manuels</span> <span id="stageAutresChoix" class="puce" hidden></span></summary>
+    <details class="encart" id="stageAutres"><summary>
+        <span class="encart-tete"><span class="encart-ico">⚙</span><span><b>Autres réglages</b><small>Clique pour ouvrir, ou choisis directement :</small></span>
+          <span class="btn principal encart-btn"></span></span>
+        <span class="encart-choix">
+          <button type="button" class="btn" data-aller=".stage-style">Style : <span id="stageAutresChoix">MapGab</span></button>
+          <button type="button" class="btn" data-aller=".stage-3">Stage 3</button>
+          <button type="button" class="btn" data-aller=".stage-4">Stage 4</button>
+          <button type="button" class="btn" data-aller=".stage-ct">Contrôle technique</button>
+          <button type="button" class="btn" data-aller=".stage-propre">Moins de fumée</button>
+          <button type="button" class="btn" data-aller=".stage-vmax">Vitesse maxi</button>
+          <button type="button" class="btn" data-aller="#ralentiBloc">Ralenti</button></span></summary>
       <div class="grille4" id="stageAutresGrille"></div>
     <div class="carte-panneau" id="ralentiBloc">
       <div class="titre-carte"><h3>Ralenti</h3><span id="ralentiEtat" class="puce">—</span></div>
@@ -523,7 +532,7 @@
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
 <script src="/static/i18n.js?v=20261204b"></script>
-<script src="/static/app.js?v=20261227o"></script>
+<script src="/static/app.js?v=20261227q"></script>
 <script src="/static/signaler.js?v=20261205a"></script>
 <script src="/static/installateur.js?v=20261205a"></script>
 <script src="/static/logiciels.js?v=20261206b"></script>
