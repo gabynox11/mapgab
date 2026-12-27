@@ -98,6 +98,20 @@
    "sources": [
     "MapGab"
    ]
+  },
+  {
+   "q": [
+    "comment tester ma carto",
+    "à quoi sert le bouton tester ma carto",
+    "comment faire un log de ma carto",
+    "quel log faire pour vérifier la carto",
+    "comment refaire seulement une partie du log"
+   ],
+   "r": "Ouvre la carto qui est vraiment dans la voiture, branche l’interface, puis Diagnostic > « Tester ma carto ». MapGab enchaîne trois essais courts : turbo, injection, puissance, avec 3 ou 4 paramètres chacun pour lire vite. Clique à l’arrêt, puis fais une accélération pied au plancher en 3e ou 4e, sur circuit ou route fermée : l’enregistrement démarre et s’arrête tout seul. Chaque zone de régime bien lue est gardée en mémoire, même après la fermeture ; MapGab ne redemande que les zones manquantes ou mal lues. « Tout refaire » efface les mesures, par exemple après une réparation.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
   }
  ]
 }

@@ -2008,7 +2008,7 @@ def _surveiller_logs():
                         tailles[n] = l["taille"]
                         continue
                     AUTO["logs_vus"].add(n)
-                    if re.search(r"stage\d+_log|palier\d+_", n) or getattr(S, "plan_log", None):
+                    if re.search(r"stage\d+_log|palier\d+_|_essai_", n) or getattr(S, "plan_log", None):
                         continue
                     S.log(f"Nouveau log détecté : {n} — analyse automatique", "diag")
                     auto_log(n)
@@ -3624,6 +3624,155 @@ def _plan_seul():
               libelles={r: P.ROLES[r][0] for r in P.ROLES}, carburant=_carburant(),
               fichier=S.nom, logiciel=S.sw or "", calculateur=(S.ident or {}).get("verdict", ""))
     return pl
+
+
+# ---------- « Tester ma carto » : essais courts, tranches gardées en mémoire ----------
+def _vehicule_essai():
+    v = (S.ident or {}).get("vehicule") or {}
+    t = " ".join(str(v.get(k) or "") for k in ("marque", "modele", "moteur")).upper()
+    for mots, cle in ((("ALFA", "GT"), "ALFA_GT"), (("LANCIA", "DELTA"), "DELTA3"), (("GOLF", "6"), "GOLF6"), (("POLO",), "POLO5")):
+        if all(re.search(rf"\b{m}\b", t) for m in mots):
+            return cle
+    return "ESSENCE" if _carburant() == "essence" else "DIESEL"
+
+
+def _rapport_essai(r=0):
+    """Rapport choisi s'il est connu pour cette voiture (sans vitesse lue, il sert à calculer les chevaux)."""
+    from .diag.calculs import VEHICULES
+    l = VEHICULES[_vehicule_essai()]["rapports"]
+    return r if 1 <= r <= len(l) and l[r - 1] > 0 else 0
+
+
+def _banc_essai():
+    try:
+        return banc.banc(bytes(S.base), S.profil, data_origine=_origine_ouverte()["origine"])["modifie"]["points"]
+    except Exception:  # noqa — profil incomplet : essai sans comparaison au banc
+        return []
+
+
+def _resultat_essai(test, pts):
+    from . import essai as ES
+    m = ES.charger(_cle(), test)
+    tr = ES.tranches(test, m, _vehicule_essai(), m.get("rapport") or 0)
+    v = ES.verdict(test, tr, (S.profil or {}).get("moteur"), pts)
+    comp = []
+    for a in ES.autres(S.sw or "inconnu", _cle(), test):
+        comp.append({"carto": a.get("carto") or "autre carto",
+                     "tranches": [x for x in ES.tranches(test, a, _vehicule_essai(), a.get("rapport") or 0) if x["etat"] == "ok"]})
+    return {"test": test, "titre": ES.TESTS[test]["titre"], "question": ES.TESTS[test]["question"], "unite": ES.TESTS[test]["unite"],
+            "tranches": tr, "verdict": v, "passages": len(m["passages"]), "cadence_s": m.get("cadence_s"),
+            "reste": ES.consigne_conduite(tr), "comparaison": comp}
+
+
+@app.get("/api/essai")
+def essai_etat():
+    """État des trois essais de la carto ouverte : tranches gardées, tranches à refaire, verdict."""
+    from . import essai as ES
+    if S.base is None:
+        return {"ouvert": False}
+    pts = _banc_essai()
+    e = ES.SUIVI.get("essai") if ES.SUIVI.get("actif") else None
+    return json.loads(json.dumps({
+        "ouvert": True, "carto": S.nom, "actif": bool(e), "test": ES.SUIVI.get("test") if e else None,
+        "etat": e.etat if e else None, "message": e.message if e else "", "perdu": bool(e and ES.SUIVI.get("perdu")),
+        "cadence": round(DIAG.cadence, 1) if DIAG.session is not None else None, "connecte": DIAG.session is not None,
+        "securite": ES.SECURITE, "essais": [_resultat_essai(t, pts) for t in ES.ORDRE]}, default=_f))
+
+
+class EssaiLancer(BaseModel):
+    test: str = "tout"                       # tout | turbo | injection | puissance
+    rapport: int = 3
+
+
+@app.post("/api/essai/lancer")
+def essai_lancer(d: EssaiLancer):
+    """Un seul clic : connexion, choix des paramètres, départ et arrêt automatiques. Seules les tranches manquantes sont mesurées."""
+    from . import essai as ES
+    S.exige()
+    if ES.SUIVI.get("actif"):
+        raise HTTPException(400, "Un essai est déjà en cours")
+    if getattr(DIAG, "fichier", None) is not None:
+        raise HTTPException(400, "Un log est en cours : arrête-le d'abord")
+    if d.test != "tout" and d.test not in ES.TESTS:
+        raise HTTPException(400, "Essai inconnu")
+    if DIAG.session is None:
+        try:
+            port = json.loads(DERNIERE_CNX.read_text(encoding="utf-8")).get("port")
+        except Exception:  # noqa — première utilisation
+            port = None
+        if _vehicule_essai() in ("ALFA_GT", "DELTA3") and port in [p["port"] for p in lister_ports()]:
+            try:                                   # ce mode donne les pressions demandées, l'OBD standard non
+                DIAG.connecter(port, "fiat", None, True)
+                _noter_connexion(port, "fiat")
+            except Exception as x:  # noqa
+                S.log(f"Mode Fiat / Alfa / Lancia : pas de réponse ({x}), j'essaie l'OBD standard", "diag")
+        if DIAG.session is None:
+            _auto_connecter()
+    file, refus = [], []
+    for t in ES.ORDRE if d.test == "tout" else [d.test]:
+        canaux, manque = ES.choisir_canaux(t, DIAG.canaux_dispo)
+        if manque:
+            refus.append(f"{ES.TESTS[t]['titre']} : il manque {', '.join(manque)}")
+        else:
+            file.append((t, canaux))
+    if not file:
+        raise HTTPException(400, "Cette connexion ne donne pas les bons paramètres (" + " ; ".join(refus) + "). Sur une Alfa, Fiat ou "
+                            "Lancia, choisis le mode « Fiat / Alfa / Lancia » dans l'onglet Connexion.")
+    for r in refus:
+        S.log(f"Essai sauté — {r}", "attention")
+    cle, nom, sw, veh, rap = _cle(), S.nom, S.sw, _vehicule_essai(), _rapport_essai(d.rapport)
+    par = dict(file)
+
+    def fin(test, e, complet):
+        e.m["sw"] = sw
+        ES.sauver(cle, test, e.m)
+        if S.nom != nom:
+            return
+        r = _resultat_essai(test, _banc_essai())
+        for p in r["verdict"]["phrases"]:
+            S.log(f"Essai {r['titre'].lower()} : {p['texte']}", {"rouge": "danger", "orange": "attention"}.get(p["niveau"], "ok"))
+        if complet:
+            if test != "puissance":
+                try:
+                    AUTO["logs_vus"].add(ES.exporter(test, e.m, par[test], sw, DG.LOGS))
+                except OSError as x:
+                    S.log(f"Log de l'essai non exporté : {x}", "attention")
+            annoncer(f"Essai {r['titre'].lower()} terminé. " + (r["verdict"]["phrases"][0]["texte"].split(". ")[0] + "."))
+
+    def travail():
+        try:
+            ES.executer(DIAG, [t for t, _ in file], lambda t: ES.Essai(t, par[t], cle, annoncer, nom, veh, rap), annoncer, S.log, fin)
+            S.log("Essais terminés : tu peux débrancher l'interface. Les zones mesurées sont gardées en mémoire.", "ok")
+        except Exception as x:  # noqa
+            import traceback; traceback.print_exc()
+            ES.SUIVI["actif"] = False
+            S.log(f"Essai interrompu : {x}. Ce qui a été mesuré est gardé.", "attention")
+    ES.SUIVI.update(actif=True, test=file[0][0], essai=ES.Essai(file[0][0], par[file[0][0]], cle, vehicule=veh, rapport=rap), perdu=False)
+    threading.Thread(target=travail, daemon=True).start()
+    S.log(f"Tester ma carto : {', '.join(ES.TESTS[t]['titre'].lower() for t, _ in file)}. {ES.SECURITE}", "diag")
+    return {"ok": True, "sautes": refus}
+
+
+@app.post("/api/essai/arreter")
+def essai_arreter():
+    from . import essai as ES
+    ES.SUIVI["actif"] = False
+    return {"ok": True}
+
+
+class EssaiEffacer(BaseModel):
+    test: str = ""
+
+
+@app.post("/api/essai/effacer")
+def essai_effacer(d: EssaiEffacer):
+    """Oublie les mesures gardées (après une réparation, par exemple) pour repartir de zéro."""
+    from . import essai as ES
+    S.exige()
+    if ES.SUIVI.get("actif"):
+        raise HTTPException(400, "Arrête d'abord l'essai en cours")
+    ES.effacer(_cle(), d.test if d.test in ES.TESTS else None)
+    return {"ok": True}
 
 
 @app.get("/api/log_seul")
