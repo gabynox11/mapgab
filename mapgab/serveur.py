@@ -4129,6 +4129,7 @@ class AvisCode(BaseModel):
     marque: str = ""
     modele: str = ""
     avis: str
+    libelle: str = ""
 
 
 @app.post("/api/diag/codes/avis")
@@ -4136,7 +4137,7 @@ def diag_code_avis(d: AvisCode):
     from .diag import codes_web as CW
     if d.avis not in ("juste", "faux"):
         raise HTTPException(400, "Avis inconnu")
-    return {"ok": CW.noter(d.code, d.marque or DIAG.marque(), d.modele, d.avis)}
+    return {"ok": CW.noter(d.code, d.marque or DIAG.marque(), d.modele, d.avis, d.libelle)}
 
 
 @app.get("/api/diag/marques")

@@ -892,7 +892,7 @@ $("#dDefauts").addEventListener("click", async e => {
     return chercherCode(v.dataset.verif);
   }
   const b = e.target.closest("[data-avis]"); if (!b) return;
-  await api("/api/diag/codes/avis", {json: {code: b.dataset.pour, avis: b.dataset.avis, marque: $("#dMarque").value, modele: $("#dModele").value.trim()}});
+  await api("/api/diag/codes/avis", {json: {code: b.dataset.pour, avis: b.dataset.avis, libelle: b.dataset.libelle || "", marque: $("#dMarque").value, modele: $("#dModele").value.trim()}});
   toast(b.dataset.avis === "juste" ? "Définition confirmée et gardée" : "Définition oubliée"); chercherCode(b.dataset.pour);
 });
 $("#dDefauts").addEventListener("click", e => { const c = e.target.closest("[data-code]"); if (c) { chercherCode(c.dataset.code); $("#dCode").scrollIntoView({block: "center"}); } });
@@ -973,7 +973,15 @@ function ficheDefaut(d) {
       <div class="petit">${infos}</div>
       ${d.portee ? `<div class="petit">${echap(d.portee)}</div>` : ""}
       ${d.avertissement ? `<div class="alerte attention"><b></b><span>${echap(d.avertissement)}</span></div>` : ""}
-      ${d.sites && d.sites.length ? `<p class="petit">Pages : ${d.sites.map(x => `<a style="color:var(--accent)" href="${echap(x.url)}" target="_blank" rel="noopener noreferrer">${echap(x.site)}</a>`).join(", ")}
+      ${d.origine ? `<p class="petit">Traduit par MapGab. Texte d'origine : « ${echap(d.origine)} »</p>` : ""}
+      ${(d.choix || []).map((c, i) => `<div style="border:1px solid var(--bord,#334);border-radius:10px;padding:10px 12px;margin:10px 0"><h3>${i + 1}. ${echap(c.libelle)}</h3>
+        <p class="petit">Selon ${(c.sites || []).map(x => `<a style="color:var(--accent)" href="${echap(x.url)}" target="_blank" rel="noopener noreferrer">${echap(x.site)}</a>`).join(", ")}${c.origine ? ` — texte d'origine : « ${echap(c.origine)} »` : ""}</p>
+        ${c.gravite ? `<div class="g">⚠ ${echap(c.gravite)}</div>` : ""}
+        ${c.travaux.length ? liste("Contrôles et réparation, dans l'ordre", c.travaux).replace("<ul>", "<ol>").replace("</ul>", "</ol>") : "<p>Contrôler le connecteur, les fils et l'alimentation de l'élément cité.</p>"}
+        ${c.causes.length ? liste("Causes possibles", c.causes) : ""}
+        <button class="btn" data-avis="juste" data-pour="${echap(d.code)}" data-libelle="${echap(c.libelle)}">C'est celle-ci</button></div>`).join("")}
+      ${(d.choix || []).length ? `<p><button class="btn discret" data-avis="faux" data-pour="${echap(d.code)}">${d.choix.length > 2 ? "Aucune des trois" : "Aucune des deux"}</button></p>` : ""}
+      ${d.sites && d.sites.length && !(d.choix || []).length ? `<p class="petit">Pages : ${d.sites.map(x => `<a style="color:var(--accent)" href="${echap(x.url)}" target="_blank" rel="noopener noreferrer">${echap(x.site)}</a>`).join(", ")}
         <button class="btn discret" data-avis="juste" data-pour="${echap(d.code)}">C'est bon</button> <button class="btn discret" data-avis="faux" data-pour="${echap(d.code)}">C'est faux</button></p>` : ""}
       ${d.verifiable ? `<p><button class="btn" data-verif="${echap(d.code)}">Vérifier sur Internet</button></p>` : ""}
       ${d.cherchable || d.deja_cherche ? `<p class="petit" data-net="${echap(d.code)}">${d.deja_cherche ? `Cherché sur Internet${d.cherche_le ? " le " + echap(d.cherche_le.replace(/^\d+-(\d+)-(\d+) ?/, "$2/$1 à ")) : ""} : aucune définition fiable pour cette marque.${(d.interroges || []).length ? "<br>Interrogés : " + d.interroges.map(x => echap(x[0] + " (" + x[1] + ")")).join(", ") : ""}` : ""}</p>${d.deja_cherche ? `<button class="btn discret" data-verif="${echap(d.code)}" data-forcer="1">Chercher à nouveau</button>` : ""}` : ""}
@@ -983,7 +991,7 @@ function ficheDefaut(d) {
       ${d.note_vehicule ? `<p><b>${echap(d.note_nom || "Sur ce moteur")} :</b> ${echap(d.note_vehicule)}</p>` : ""}
       ${d.symptomes && d.symptomes.length ? `<p><b>Ce qu'on remarque :</b> ${d.symptomes.map(echap).join(", ")}</p>` : ""}
       ${d.piste ? liste("Contrôles génériques à faire", d.piste.travaux) : ""}
-      ${classe}${liste(d.piste ? "Pour connaître le sens exact" : "Contrôles et réparation, dans l'ordre", d.travaux).replace("<ul>", "<ol>").replace("</ul>", "</ol>")}
+      ${classe}${liste(d.piste || (d.choix || []).length ? "Pour connaître le sens exact" : "Contrôles et réparation, dans l'ordre", d.travaux).replace("<ul>", "<ol>").replace("</ul>", "</ol>")}
       ${autres.length ? (classe ? `<details><summary class="petit">Autres causes connues sur ce système</summary><ul>${autres.map(x => `<li>${echap(x)}</li>`).join("")}</ul></details>` : liste("Causes possibles", autres)) : ""}
       ${d.lies && d.lies.length ? `<p class="petit">Codes liés : ${d.lies.map(x => `<button class="btn discret" data-code="${x.code}" title="${echap(x.libelle)}">${x.code}</button>`).join(" ")}</p>` : ""}</div>`;
 }

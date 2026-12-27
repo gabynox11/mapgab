@@ -92,6 +92,7 @@ def main():
     # recherche Internet (simulée) et mémoire
     import tempfile
     from mapgab.diag import codes_web as CW
+    from mapgab.diag import anglais as ANG
 
     class Web:
         def __init__(self, r, pages=None):
@@ -166,6 +167,26 @@ def main():
         r9 = CW.chercher("P1605", "FIAT", "", vrai("P1605", "Chez Alfa Romeo, le code P1605 signifie « Calculateur moteur — erreur interne ».", "", "Capteur de pluie - signal absent"))
         verifie("même sens avec d'autres mots : d'accord", r7["fiabilite"] == r8["fiabilite"] == "recoupe")
         verifie("deux définitions sans rapport : jamais « d'accord »", r9["fiabilite"] == "faible")
+        # listes en anglais : définition rendue en français, origine gardée
+        op = CW.LISTE.format(m="opel")
+        lst = "DTC\n P1125 Turbocharger (TC) wastegate regulating valve - circuit malfunction \n P1130 Heated oxygen sensor (HO2S) 1,bank 1 - malfunction\n P1622 Fuel pump relay"
+        CW._pages.clear()
+        s1 = CW.chercher("P1125", "OPEL", "", Web({"erreur": "x"}, {op: lst}))
+        verifie("liste Opel lue et traduite", s1["systeme"] == "TURBO" and "turbo" in s1["libelle"].lower() and s1["origine"].startswith("Turbocharger") and s1["fiabilite"] == "seule")
+        verifie("code absent de la liste : dit comme tel", ["gerritspeek.nl", "code absent de la liste"] in CW.chercher("P1999", "OPEL", "", Web({"erreur": "x"}, {op: lst}))["interroges"])
+        verifie("adresse Ross-Tech calculée", CW._ross_tech("P1557").endswith("/17965/P1557/005463") and CW._ross_tech("P3081").endswith("/19537/P3081/012417"))
+        CW._pages.clear()
+        s2 = CW.chercher("P1300", "FIAT", "GT", Web({"erreur": "x"}, {cd + "p1300-alfa-romeo/": "P1300 Alfa-Romeo : Capteur de position du vilebrequin - signal peu plausible", CW.LISTE.format(m="fiat"): " P1300 Crankshaft position sensor \n P1301 Classification injector"}))
+        verifie("anglais et français d'accord : libellé français gardé", s2["fiabilite"] == "recoupe" and s2["libelle"].startswith("Capteur de position du vilebrequin"))
+        # deux définitions : chacune ses contrôles, et l'utilisateur choisit
+        fi = CW.completer(b.fiche("P1642", "RENAULT"), b, "RENAULT", "")
+        verifie("deux définitions : contrôles propres à chacune", len(fi["choix"]) == 2 and all(c["travaux"] and c["sites"] for c in fi["choix"]) and fi["choix"][0]["travaux"] != fi["choix"][1]["travaux"] and "piste" not in fi)
+        verifie("confirmer sans dire laquelle : refusé", CW.noter("P1642", "RENAULT", "", "juste") is False and CW.souvenir("P1642", "RENAULT", "")["fiabilite"] == "faible")
+        th = next(c["libelle"] for c in fi["choix"] if "hermoplongeur" in c["libelle"])
+        CW.noter("P1642", "RENAULT", "", "juste", th)
+        fi = CW.completer(b.fiche("P1642", "RENAULT"), b, "RENAULT", "")
+        verifie("« C'est celle-ci » : la bonne est gardée", fi["libelle"] == th and "confirmée" in fi["avertissement"] and not fi.get("choix"))
+        verifie("mots anglais inconnus : jamais de traduction inventée", "zorglub" not in ANG.francais("Zorglub injector malfunction")[0].lower() and ANG.francais("Zorglub injector malfunction")[1] == "INJ")
         CW._ecrire({**CW._lire(), "RENAULT||P1699": {"date": "2026-12-27", "v": 3, "libelle": "Relais X", "systeme": "GEN", "fiabilite": "seule", "sites": []}})
         verifie("ancienne définition non confirmée : montrée et recherchée à nouveau", CW.completer(b.fiche("P1699", "RENAULT"), b, "RENAULT", "")["cherchable"])
         CW.noter("P1699", "RENAULT", "", "juste")

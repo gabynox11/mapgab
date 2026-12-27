@@ -6,3 +6,13 @@
 
 Licence MIT : la copie, la modification et la diffusion sont permises à condition de garder cette mention. Les données sont fournies
 « telles quelles », sans garantie. Texte complet : https://opensource.org/license/mit
+
+## Sites lus à la demande (rien n'est recopié ici : MapGab lit la page du code cherché, garde la définition et le lien)
+
+- icarsoft-france.fr et cardiag.me : une page en français par code et par marque.
+- wiki.ross-tech.com (éditeur de VCDS) : groupe Volkswagen, en anglais.
+- gerritspeek.nl : listes par marque, en anglais (Opel, Fiat, Volvo, BMW / Mini, Ford, Nissan, Toyota, Mazda, Honda, Kia / Hyundai, Mitsubishi, Suzuki, Subaru, Jaguar / Land Rover).
+
+Écartés : les listes Peugeot, Citroën et Mercedes de gerritspeek.nl (mélangées avec des codes Ford) ; les sites qui donnent plusieurs sens
+pour un même code et une même marque ; les sites qui refusent la lecture par un logiciel.
+Traduction de l'anglais : `mapgab/diag/anglais.py`, par règles et vocabulaire écrit à la main (`donnees/anglais.json`).
