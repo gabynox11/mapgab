@@ -74,11 +74,17 @@ class FauxPort:
             if c == "ATPC":
                 self.init = False
             return {"ATI": "ELM327 v2.2", "ATDPN": "A6" if self.bus == "can" else "A5"}.get(c, "OK"), 0.045
+        if self.bus == "rien":
+            return "UNABLE TO CONNECT", 2.0
+        if self.bus == "can" and self.cible and self.proto in ("4", "5"):
+            return "BUS INIT: ...ERROR", 0.6 if self.proto == "5" else 2.9        # ligne K muette sur une voiture en CAN
         if self.bus == "can":
             d = 0.07
             if not getattr(self, "init", False):
                 self.init, d = True, 0.25 if self.proto == "6" else 2.6          # recherche automatique du protocole
             return self._obd(c, d)
+        if c == "0100" and not self.init:
+            return "UNABLE TO CONNECT", 4.0                                        # calculateur Fiat : ne parle pas l'OBD standard
         return self._kwp(c)
 
     def _obd(self, c, d):

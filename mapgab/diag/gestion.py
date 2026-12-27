@@ -97,12 +97,20 @@ class Diagnostic:
     def ecus(self):
         return [{"id": e["id"], "nom": e["nom"], "vehicules": e.get("vehicules", "")} for e in charger_ecus()]
 
-    def connecter(self, port, mode, ecu_id=None, constructeur=True, depot=None, rapide=False):
-        """rapide : va droit aux défauts (protocole de la dernière fois, sans recherche du protocole constructeur ni préparation des logs)."""
-        self.deconnecter()
-        self.elm = ElmDemo() if mode == "demo" else Elm(port, log=self.log)
-        if mode != "demo":
-            self.elm.ouvrir()
+    def connecter(self, port, mode, ecu_id=None, constructeur=True, depot=None, rapide=False, bref=False, tenir=False):
+        """rapide : va droit aux défauts (protocole de la dernière fois, sans recherche du protocole constructeur ni préparation des logs).
+        bref : un seul essai en mode Fiat. tenir : l'interface reste ouverte si la voiture ne répond pas, et sert à l'essai suivant."""
+        if tenir and self.elm is not None:
+            self.elm.preparer()
+        else:
+            self.deconnecter()
+            self.elm = ElmDemo() if mode == "demo" else Elm(port, log=self.log)
+            if mode != "demo":
+                try:
+                    self.elm.ouvrir()
+                except ErreurElm:
+                    self.deconnecter()
+                    raise
         if mode in ("fiat",) or (mode == "demo" and ecu_id):
             ecu = next((e for e in charger_ecus() if e["id"] == ecu_id), None) or charger_ecus()[0]
             self.session = SessionKwp(self.elm, self.log, ecu)
@@ -110,10 +118,15 @@ class Diagnostic:
             self.session = SessionObd2(self.elm, self.log)
         memo = liaison()
         try:
-            self.session.demarrer(proto=memo.get("kwp", {}).get(self.session.adr, 0) if isinstance(self.session, SessionKwp) else memo.get("obd", ""))
+            if isinstance(self.session, SessionKwp):
+                self.session.demarrer(proto=memo.get("kwp", {}).get(self.session.adr, 0), bref=bref)
+            else:
+                self.session.demarrer(proto=memo.get("obd", ""))
         except ErreurElm as e:
             self.log(f"Le véhicule ne répond pas : {e}")
-            if mode != "demo":
+            if tenir:
+                self.session = self.mode = None # l'interface répond : une autre façon de parler à la voiture va être essayée
+            elif mode != "demo":
                 self.deconnecter()
             raise
         self.mode = mode
@@ -139,6 +152,33 @@ class Diagnostic:
                 self.log(f"Préparation du log de reconnaissance impossible : {e}")
         self.demarrer_live()
         return self.etat()
+
+    def connecter_auto(self, port, mode="obd", ecu_id=None, marque="", **k):
+        """Trouve seul comment parler à la voiture et rend le mode qui a répondu. Ordre : la marque choisie, sinon le mode de
+        la dernière fois, puis l'autre."""
+        fiat = marque == "FIAT" or (not marque and mode == "fiat")
+        vite = bool(k.get("rapide"))
+        if fiat:                                # d'abord un seul essai Fiat : une autre voiture ne fait pas attendre
+            suite = [("fiat", True), ("obd", False), ("fiat", False)] if vite else [("fiat", False), ("obd", False)]
+        else:
+            suite = [("obd", False)] + ([] if marque else [("fiat", False)])
+        self.deconnecter()
+        for i, (m, bref) in enumerate(suite):
+            try:
+                self.connecter(port, m, ecu_id, bref=bref, tenir=True, **k)
+            except ErreurElm:
+                if self.elm is None:            # l'interface elle-même ne répond pas
+                    raise
+                continue
+            if vite and fiat and m == "obd" and str(self.elm.protocole).strip()[-1:] in ("3", "4", "5"):
+                try:                            # voiture en ligne K : peut-être une Fiat encore occupée par une ancienne session
+                    self.connecter(port, "fiat", ecu_id, tenir=True, **k)
+                    return "fiat"
+                except ErreurElm:
+                    self.connecter(port, "obd", ecu_id, tenir=True, **k)
+            return m
+        self.deconnecter()
+        raise ErreurElm("La voiture ne répond pas : vérifie que la prise est bien enfoncée et le contact mis, puis réessaie")
 
     def _constructeur(self, depot=None):
         from . import constructeur as CST
@@ -312,11 +352,15 @@ class Diagnostic:
         self.log("Défauts effacés" if ok else "Effacement non confirmé par le calculateur" + (f" ({self.refus})" if self.refus else ""))
         return ok
 
-    def rapide(self, port="", mode="obd", ecu_id=None, marque="", essence=False):
-        """Un seul geste : connexion si besoin, lecture des défauts, puis le direct en arrière-plan."""
+    def rapide(self, port="", mode="obd", ecu_id=None, marque="", essence=False, auto=False):
+        """Un seul geste : connexion si besoin, lecture des défauts, puis le direct en arrière-plan.
+        auto : le mode n'est qu'une première idée, l'autre est essayé si la voiture ne répond pas."""
         t0, neuf = time.time(), self.session is None
         if neuf:
-            self.connecter(port, mode, ecu_id, constructeur=False, rapide=True)
+            if auto and mode != "demo":
+                self.connecter_auto(port, mode, ecu_id, marque, constructeur=False, rapide=True)
+            else:
+                self.connecter(port, mode, ecu_id, constructeur=False, rapide=True)
         t1 = time.time()
         try:
             l = self.defauts(marque, essence)

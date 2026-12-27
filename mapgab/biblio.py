@@ -36,10 +36,25 @@ def _db():
     """Connexion à la base. Mode WAL : la lecture (ouverture d'un fichier glissé) n'est jamais bloquée par
     l'apprentissage qui écrit en même temps ; attente jusqu'à 60 s au lieu d'une erreur « database is locked »."""
     BASE.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(BASE, check_same_thread=False, timeout=60)
     if _SCHEMA_OK["fait"]:
-        return c
+        return sqlite3.connect(BASE, check_same_thread=False, timeout=60)
     with _verrou_schema:
+        try:
+            return _ouvrir_base()
+        except sqlite3.DatabaseError as e:
+            if isinstance(e, sqlite3.OperationalError) or not re.search("malformed|not a database", str(e)):
+                raise
+            from . import surete                        # base abîmée : la dernière sauvegarde prend sa place
+            s = surete.restaurer_base(BASE)
+            if s is None:
+                raise
+            print(f"Base de la bibliothèque abîmée : reprise de la sauvegarde {s}")
+            return _ouvrir_base()
+
+
+def _ouvrir_base():
+    c = sqlite3.connect(BASE, check_same_thread=False, timeout=60)
+    try:
         if not _SCHEMA_OK["fait"]:
             try:
                 c.execute("PRAGMA journal_mode=WAL")
@@ -47,7 +62,10 @@ def _db():
                 pass
             _schema(c)
             _SCHEMA_OK["fait"] = True
-    return c
+        return c
+    except sqlite3.DatabaseError:
+        c.close()
+        raise
 
 
 def _schema(c):

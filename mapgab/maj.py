@@ -145,7 +145,7 @@ def fichiers_publics(regles=None):
     for motif in INCLURE:
         for f in RACINE.glob(motif):
             rel = f.relative_to(RACINE).as_posix()
-            if not f.is_file() or "__pycache__" in f.parts or f.name in EXCLURE or rel in vus:
+            if not f.is_file() or "__pycache__" in f.parts or f.name in EXCLURE or f.suffix == ".part" or rel in vus:
                 continue
             octets = f.read_bytes()
             if f.suffix.lower() in TEXTE:
@@ -211,7 +211,7 @@ def examen():
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
         py = py.with_name("python.exe")
-    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py"):
+    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py"):
         f = RACINE / "savoir" / "tests" / nom
         if not f.exists():
             continue

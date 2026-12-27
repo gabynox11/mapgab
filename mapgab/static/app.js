@@ -172,8 +172,17 @@ async function importer(f) {
   if (r.definition) { toast("Définition importée : " + r.nom); if (etat.ouvert) chargerCartes(); return; }
   ouvrir(r.nom);
 }
-async function ouvrir(nom) {
-  const r = await api("/api/ouvrir", {json:{nom}});
+// modifications non enregistrées retrouvées au démarrage : proposées, jamais reprises toutes seules
+async function proposerReprise() {
+  const b = await api("/api/brouillon"), z = $("#reprise");
+  z.hidden = !b.nom; if (!b.nom) return;
+  $("#repriseTxt").textContent = `${b.modifs} modification(s) non enregistrée(s) sur ${b.nom}, du ${b.date}.`;
+  $("#btnReprendre").onclick = async e => { occupe(e.target, true); try { await ouvrir(b.nom, true); majApresModif(); z.hidden = true; } finally { occupe(e.target, false); } };
+  $("#btnOublier").onclick = async () => { if (!confirm("Oublier ces modifications ? Elles seront perdues.")) return; await api("/api/brouillon/oublier", {json:{}}); z.hidden = true; };
+}
+proposerReprise().catch(() => {});
+async function ouvrir(nom, reprise) {
+  const r = await api(reprise ? "/api/brouillon/reprendre" : "/api/ouvrir", {json:{nom}});
   etat.ouvert = nom; etat.carte = null;
   const ze = $("#expRes"); if (ze) ze.innerHTML = '<p class="petit">🔎 Expertise automatique en cours…</p>';
   if (r.plan_log) toast("Infos manquantes : un log de reconnaissance est prêt dans l'onglet Diagnostic");
@@ -774,7 +783,7 @@ function ongletDiag(d) {
 }
 async function chargerPorts() {
   const r = await api("/api/diag/ports");
-  $("#dPort").innerHTML = r.ports.map(p => `<option value="${p.port}">${p.bluetooth ? "🔵 " : ""}${p.description}</option>`).join("") || '<option value="">aucun port détecté</option>';
+  $("#dPort").innerHTML = r.ports.map(p => `<option value="${p.port}">${p.bluetooth ? "🔵 " : ""}${p.description}${p.derniere ? " · dernière connexion" : ""}</option>`).join("") || '<option value="">aucun port détecté</option>';
   $("#dEcu").innerHTML = r.ecus.map(e => `<option value="${e.id}">${e.nom}</option>`).join("");
   majModeDiag();
 }

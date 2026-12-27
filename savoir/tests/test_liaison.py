@@ -77,6 +77,27 @@ def main():
             verifie("la connexion moteur est rouverte ensuite", d.session is not None and d.defauts() == [])
             verifie("communication fermée proprement (82)", "82" in FauxPort.journal)
             d.deconnecter()
+            # dernière fois en mode Fiat, mais une autre voiture est branchée : l'autre mode est essayé tout seul
+            FauxPort.bus, FauxPort.defauts = "can", neuf()
+            d = G.Diagnostic(lambda *a: None); l, _ = d.rapide("COM5", "fiat", auto=True)
+            verifie("Fiat mémorisée, autre voiture : passe seul en OBD standard", d.mode == "obd" and bool(l))
+            verifie("interface remise à zéro entre les deux modes", FauxPort.journal.count("ATWS") == 2)
+            d.deconnecter()
+            d = G.Diagnostic(lambda *a: None); d.rapide("COM5", "fiat", marque="VAG", auto=True)
+            verifie("marque choisie : pas d'essai Fiat inutile", d.mode == "obd" and not any(c.startswith("ATSH81") for c in FauxPort.journal))
+            d.deconnecter()
+            FauxPort.bus, FauxPort.defauts = "kwp", neuf()
+            for mode, marque in (("obd", ""), ("fiat", ""), ("obd", "FIAT")):
+                d = G.Diagnostic(lambda *a: None); d.rapide("COM5", mode, marque=marque, auto=True)
+                verifie(f"Alfa en ligne K trouvée (dernier mode {mode}, marque {marque or 'non choisie'})", d.mode == "fiat")
+                d.deconnecter()
+            FauxPort.bus = "rien"
+            d = G.Diagnostic(lambda *a: None)
+            try:
+                d.rapide("COM5", "fiat", auto=True); verifie("aucune voiture : le dit", False)
+            except E.ErreurElm as e:
+                verifie("aucune voiture : le dit et referme le port", "ne répond pas" in str(e) and d.elm is None and d.session is None)
+            FauxPort.bus = "kwp"
             # calculateur encore occupé par une ancienne session : attente normale, puis connexion
             G.time.sleep, dodo2 = dort, []
             from mapgab.diag import protocoles as PR

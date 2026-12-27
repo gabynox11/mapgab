@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from . import detect, maps, modif, recette, banc, biblio, profils as P, ia, stages, formats, definitions as DF
 from . import universel as U
 from . import origine as OG
+from . import surete
 
 RACINE = Path(__file__).resolve().parent.parent
 FICHIERS = RACINE / "fichiers"
@@ -140,6 +141,7 @@ class Session:
 
 
 S = Session()
+SECOURS = surete.Brouillon(S)
 app = FastAPI(docs_url=None, redoc_url=None)
 
 
@@ -159,7 +161,19 @@ def _demarrage():
         S.log("Prêt : glisse une carto (ou choisis-la en haut) quand tu en as besoin", "ok")
     def plus_tard(f, s):
         threading.Timer(s, f).start()
-    from . import PORTABLE
+    from . import PORTABLE, maj
+    try:                                        # modifications non enregistrées : copiées au fur et à mesure, proposées au démarrage
+        SECOURS.demarrer()
+        a = SECOURS.attente()
+        if a:
+            S.log(f"{a['modifs']} modification(s) non enregistrée(s) retrouvée(s) sur {a['nom']} ({a['date']}) : à reprendre ou "
+                  "à oublier dans l'onglet Fichier", "attention")
+    except Exception as e:  # noqa — jamais bloquant
+        S.log(f"Reprise des modifications indisponible : {e}", "attention")
+    threading.Thread(target=SECOURS.boucle, daemon=True).start()
+    if maj.SOURCE.exists() and not PORTABLE:    # poste source : mémoire copiée chaque jour sur un autre disque
+        surete.veilleur(lambda t: S.log(t, "biblio"),
+                        occupe=lambda: bool([t for t in PG.liste() if not t["fini"]]) or getattr(DIAG, "fichier", None))
     threading.Thread(target=_preparer_universel, daemon=True).start()
     plus_tard(_preparer_ia, 30)
     if PORTABLE:                            # clé USB : rien n'est installé ni modifié sur l'ordinateur hôte
@@ -604,6 +618,35 @@ def ouvrir(o: Ouvrir):
 
 
 SESSION_F = Path(__file__).resolve().parent.parent / "bibliotheque" / "session.json"
+
+
+@app.get("/api/brouillon")
+def brouillon():
+    """Modifications non enregistrées laissées par la dernière séance (plantage, coupure, fenêtre fermée)."""
+    return SECOURS.attente() or {}
+
+
+@app.post("/api/brouillon/oublier")
+def brouillon_oublier():
+    SECOURS.oublier()
+    return {"ok": True}
+
+
+@app.post("/api/brouillon/reprendre")
+def brouillon_reprendre():
+    a = SECOURS.attente()
+    if not a:
+        raise HTTPException(400, "Plus rien à reprendre")
+    if S.base is not None and len(S.journal) > S.n_enregistre:
+        raise HTTPException(400, "Enregistre ou annule d'abord les modifications en cours")
+    with PG.Tache(f"Ouverture de {a['nom']}", total=6) as t:
+        r = _ouvrir(Ouvrir(nom=a["nom"]), t, auto=False)       # sans relancer WinOLS / ECM ni l'expertise
+    try:
+        n = SECOURS.reprendre()
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    S.log(f"{n} modification(s) reprise(s) sur {a['nom']}. Vérifie-les, puis enregistre", "ok")
+    return r
 
 
 def _ouvrir(o, t, auto=True):
@@ -1747,8 +1790,12 @@ def formes_etat():
         n_loc = len(json.loads(FO.LOCAL.read_text(encoding="utf-8")).get("prototypes", []))
     except (OSError, ValueError):
         n_loc = 0
-    n_com = sum(len(json.loads(f.read_text(encoding="utf-8")).get("prototypes", []))
-                for f in FO.COMMUN.glob("*.json")) if FO.COMMUN.exists() else 0
+    n_com = 0
+    for f in FO.COMMUN.glob("*.json") if FO.COMMUN.exists() else ():
+        try:
+            n_com += len(json.loads(f.read_text(encoding="utf-8")).get("prototypes", []))
+        except (OSError, ValueError):           # fichier en cours d'arrivée : compté au prochain passage
+            continue
     return {"locales": n_loc, "communautaires": n_com}
 
 
@@ -3842,16 +3889,15 @@ def _auto_connecter():
         der = json.loads(DERNIERE_CNX.read_text(encoding="utf-8"))
     except Exception:  # noqa
         der = {}
-    ports = [p["port"] for p in lister_ports()]
+    ports = [p["port"] for p in _ports_tries()]
     essais = ([(der["port"], der.get("mode", "obd"))] if der.get("port") in ports else []) + \
-             [(p, "obd") for p in ports if p != der.get("port")]
+             [(p, der.get("mode", "obd")) for p in ports if p != der.get("port")]
     if not essais:
         raise HTTPException(400, "Aucune interface OBD trouvée : branche-la (ou associe-la en Bluetooth) et mets le contact")
     for port, mode in essais:
         try:
             S.log(f"Connexion automatique à l'interface ({port})…", "diag")
-            DIAG.connecter(port, mode, None, True)
-            _noter_connexion(port, mode)
+            _noter_connexion(port, DIAG.connecter_auto(port, mode, constructeur=True))
             return
         except Exception as e:  # noqa
             S.log(f"{port} : pas de réponse ({str(e) or type(e).__name__})", "diag")
@@ -3976,9 +4022,22 @@ def _diag(f, *a):
         raise HTTPException(400, str(e))
 
 
+def _ports_tries():
+    """Le port de la dernière connexion réussie d'abord, puis les liaisons Bluetooth et USB ; les ports internes du PC à la fin."""
+    try:
+        der = json.loads(DERNIERE_CNX.read_text(encoding="utf-8")).get("port")
+    except Exception:  # noqa
+        der = None
+
+    def rang(p):
+        interne = re.search(r"active management|\bSOL\b|\(LPT|printer|imprimante", p["description"], re.I)
+        return 0 if p["port"] == der else 3 if interne else 1 if p["bluetooth"] else 2
+    return [{**p, "derniere": p["port"] == der} for p in sorted(lister_ports(), key=rang)]
+
+
 @app.get("/api/diag/ports")
 def diag_ports():
-    return {"ports": lister_ports(), "ecus": DIAG.ecus()}
+    return {"ports": _ports_tries(), "ecus": DIAG.ecus()}
 
 
 class Connexion(BaseModel):
@@ -4204,9 +4263,9 @@ def diag_rapide(d: Rapide):
             raise HTTPException(400, "Choisis le port de ton interface dans l'onglet Connexion" if ports else
                                 "Aucune interface trouvée : branche-la (ou associe-la en Bluetooth) et mets le contact")
     neuf = DIAG.session is None
-    l, temps = _diag(lambda: DIAG.rapide(port, mode, d.ecu, d.marque, d.essence))
+    l, temps = _diag(lambda: DIAG.rapide(port, mode, d.ecu, d.marque, d.essence, auto=not d.mode))
     if neuf and mode != "demo":
-        _noter_connexion(port, mode)
+        _noter_connexion(port, DIAG.mode or mode)
     return {"defauts": [CW.completer(f, DIAG.base_defauts, d.marque or DIAG.marque(), d.modele) for f in l], "temps": temps, "etat": DIAG.etat()}
 
 

@@ -92,6 +92,7 @@ def init(db):
         UNIQUE(logiciel, offset));
     CREATE INDEX IF NOT EXISTS i_et_cle ON etiquettes(cle_axes);
     CREATE INDEX IF NOT EXISTS i_et_dims ON etiquettes(nx, ny, famille);
+    CREATE INDEX IF NOT EXISTS i_et_ecu ON etiquettes(ecu);
     CREATE TABLE IF NOT EXISTS descripteurs(chemin TEXT PRIMARY KEY, mtime REAL, nb INT, format TEXT, epk TEXT,
         cible TEXT, logiciel TEXT, base INT);
     CREATE INDEX IF NOT EXISTS i_desc_sw ON descripteurs(logiciel);

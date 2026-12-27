@@ -50,14 +50,18 @@ class Elm:
         except serial.SerialException as e:
             raise ErreurElm(f"Impossible d'ouvrir {self.port} : {e}. Un autre logiciel (MultiECUScan, AlfaOBD…) l'utilise peut-être.")
         time.sleep(0.05)
+        self.preparer()
+        self.log(f"Interface : {self.version} sur {self.port}")
+        return self.version
+
+    def preparer(self):
+        """Interface remise dans son état de départ (aussi entre deux façons de parler à la voiture)."""
         # ATWS = remise à zéro complète sans le test des voyants (bien plus court que ATZ) ; ATZ en secours
         if not any(re.search(r"ELM|OBD|STN|V\d\.\d", l, re.I) for l in self.at("ATWS", delai=1.5)):
             self.at("ATZ", delai=3)
         for c in ("ATE0", "ATL0", "ATS1", "ATH0", "ATAT1"):
             self.at(c)
         self.version = " ".join(self.at("ATI")) or "?"
-        self.log(f"Interface : {self.version} sur {self.port}")
-        return self.version
 
     def fermer(self):
         try:

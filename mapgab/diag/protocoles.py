@@ -241,13 +241,15 @@ class SessionKwp:
             self.elm.at(f"ATIIA{self.adr}")
         return self._sonder()                 # la 1re requête (1A 97) déclenche l'init, comme l'outil Fiat d'origine
 
-    def ouvrir(self, attente_session=True, proto=0):
+    def ouvrir(self, attente_session=True, proto=0, bref=False):
         """Essai direct d'abord. L'attente de 5,5 s (P3max ISO 14230 : une ancienne session doit expirer) ne sert que si la voiture ne répond pas."""
         self.proto = 0
         connu = proto if proto in (4, 5) else 0
         if self._essai(connu or 5):
             self.proto = connu or 5
             return True
+        if bref:                                # une seule tentative : l'OBD standard sera essayé ensuite
+            return False
         if attente_session:
             self.elm.at("ATPC")
             time.sleep(5.5)
@@ -265,8 +267,8 @@ class SessionKwp:
             pass
         self.elm.at("ATPC")
 
-    def demarrer(self, proto=0):
-        if not self.ouvrir(attente_session=not isinstance(self.elm, ElmDemo), proto=proto):
+    def demarrer(self, proto=0, bref=False):
+        if not self.ouvrir(attente_session=not isinstance(self.elm, ElmDemo), proto=proto, bref=bref):
             raise ErreurElm(f"calculateur 0x{self.adr} introuvable en K-line (broche 7). Contact mis ? Rallonge ?")
         ident = self.identification()
         attendu = self.ecu.get("reconnaissance", {}).get("egal")

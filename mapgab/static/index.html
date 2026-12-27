@@ -45,6 +45,8 @@
     <h1>Fichier</h1>
     <p class="aide">Choisis ou importe un fichier en haut. L'original n'est jamais modifié : tu travailles sur une copie, et
       « Enregistrer » crée un nouveau fichier daté.</p>
+    <div id="reprise" hidden><div class="alerte attention"><b></b><span><span id="repriseTxt"></span>
+      <button class="btn principal" id="btnReprendre">Reprendre</button> <button class="btn discret" id="btnOublier">Oublier</button></span></div></div>
     <div id="zoneDepot" class="depot">Glisse ici un fichier calculateur (.bin, .ori, .hex, .s19…) ou une définition (.a2l, .dam, .xdf, .kp, .csv)</div>
     <div class="grille3" id="tuilesId"></div>
     <div class="carte-panneau"><h3>Identification</h3><div id="detailsId" class="kv">—</div></div>
@@ -515,7 +517,7 @@
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
 <script src="/static/i18n.js?v=20261204b"></script>
-<script src="/static/app.js?v=20261227l"></script>
+<script src="/static/app.js?v=20261227m"></script>
 <script src="/static/signaler.js?v=20261205a"></script>
 <script src="/static/installateur.js?v=20261205a"></script>
 <script src="/static/logiciels.js?v=20261206b"></script>
