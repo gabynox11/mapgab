@@ -193,10 +193,17 @@ def appliquer(data, profil, stage, journal, log=print, cartes=None, embrayage=No
     o = _v(lim, ori)
     faites.append(("limiteur_couple", lim, o, np.maximum(np.minimum(o, emb), np.minimum(besoin(np.array(lim.axe_x, float)), emb)[None, :])))
     ecrire(lim, faites[-1][3])
+    lx, lo, ln = np.array(lim.axe_x, float), _v(lim, ori).max(axis=0), _v(lim, data).max(axis=0)
     for c in dem:
         o = _v(c, ori)
         x, u = np.array(c.axe_x, float), np.array(c.axe_y, float) / max(1.0, float(c.axe_y[-1]))
-        manque = np.maximum(0, np.minimum(besoin(x) * 1.01, emb + 100) - o[-1])
+        # la demande garde au-dessus du limiteur l'écart d'origine (20 à 35 Nm) : c'est le limiteur qui règle le couple, sans à-coup
+        avant, apres = np.interp(x, lx, lo), np.interp(x, lx, ln)
+        ecart = np.clip(o[-1] - avant, 20 / E["couple"], 35 / E["couple"])
+        manque = np.where((x >= 1500) & (x <= 4750) & (apres > avant), np.maximum(0, apres + ecart - o[-1]), 0)
+        for i in range(len(x) - 2, -1, -1):                                                       # pente douce vers les bas régimes
+            if x[i] >= 1500:
+                manque[i] = max(manque[i], manque[i + 1] - 0.024 * (x[i + 1] - x[i]) / E["couple"])
         s = np.clip((u - 0.3) / 0.55, 0, 1)
         s = s * s * (3 - 2 * s)                                                                   # montée en S : aucune marche
         vif = np.outer(np.interp(u, [.08, .3, .55, .9], [0, 1, 1, 0]), np.interp(x, [1000, 1500, 2000, 3500, 4500], [0, .7, 1, .8, 0]))

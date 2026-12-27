@@ -3,6 +3,8 @@ Il lui faut une lecture d'origine avec un profil complet dans « fichiers/origin
 import sys
 from pathlib import Path
 
+import numpy as np
+
 RACINE = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(RACINE), str(Path(__file__).resolve().parent)]
 from mapgab import banc, mappeur, objectif as OB, profils as P, recette  # noqa: E402
@@ -52,6 +54,11 @@ def main():
         for a in P.adresses(prof, "duree_injection"):
             c = mappeur._carte(cartes, a)
             verifie(f"stage {s} : durée d'injection intacte", ori[c.data_offset:c.fin] == d[c.data_offset:c.fin])
+        l = mappeur._carte(cartes, P.adresses(prof, "limiteur_couple")[0])
+        for a in P.adresses(prof, "demande_conducteur"):
+            c, x_ = mappeur._carte(cartes, a), range(1500, 4751, 250)
+            e = lambda q: np.interp(x_, c.axe_x, c.lire(q)[-1].astype(float)) - np.interp(x_, l.axe_x, l.lire(q).max(axis=0).astype(float))
+            verifie(f"stage {s} : la pédale demande plus que le limiteur ({c.nom})", (e(d) >= np.minimum(e(ori), 150) - 15).all())
         verifie(f"stage {s} : vraiment différent du style MapGab", d != stage(s, "mapgab")[0])
         # seules les cartes annoncées dans le journal changent
         dites = {l["carte"] for l in j}

@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-27T16:07:16",
+"date": "2026-12-27T16:27:15",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "7f75a5956a1fe5cc4d9daee754cc99992c485a87be38ccb35ed53fc96eea9457",
@@ -151,7 +151,7 @@
 "mapgab/logiciels.py": "6679d5ecbe358e9e1798ffc0020f80fb5565c7468357c7320b7bfcbc6cb2a96f",
 "mapgab/maj.py": "4702222812ba48914ab8be9d5fa81d23862ba1ecf65a2c0067bdc94d7c440665",
 "mapgab/mappack.py": "b077f3d23ea633c32dabead47d856fcfab6b0c668906fadde6913ee67f40d268",
-"mapgab/mappeur.py": "d6520cc5733ed303756ad72f635d66fb6b7a2125bb1563b2078bb0ec520d7241",
+"mapgab/mappeur.py": "040bfc0d93f29bf7446500bddb290525a4ef2582e53ea0ae109432e764721f90",
 "mapgab/maps.py": "55dd2f2811968cd6e8227aa64082a2e801ec248b67c7580f6e2f004556f53e41",
 "mapgab/memoire.py": "a006e743927f96e8cc3d374a26c583b441dbe2e01abb50fa7de92b9b6532efa6",
 "mapgab/modif.py": "84402cbf69db6a081722515258bc78bfe15f92f0cf2e931e04d91b20c6609fb6",
@@ -220,11 +220,11 @@
 "savoir/tests/test_essai.py": "79b85e898e58073581d2f0150657d96ef0084630c0856057be95a413e18ef51c",
 "savoir/tests/test_historique.py": "cea860e302450dcf91643c22658b5e055042ad0712daf4bc08fa554fee966c3d",
 "savoir/tests/test_liaison.py": "9407a20f8970c0c0907fd7a3aaebdae2e2e60922c94b80f2600eb017435324f7",
-"savoir/tests/test_mappeur.py": "cfea881d13c8f0507b3bd3d9ca720d2d1d2c389588f3c436ba59083725ca7397",
+"savoir/tests/test_mappeur.py": "4a05a1ed12b40c4aafff6a2d1dd9d011ef7def12379cefbd63986f390f97dcf0",
 "savoir/tests/test_reglages.py": "e0da76acbaba1cf20f7f2f273f02fc9a386982296d6d56c94dd3bb8c2704b956",
 "savoir/tests/test_surete.py": "fb2a88652eea593d176ef879ba9d649a71124f6dfe69e857cf2e716e2087aff5",
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "75b8f595f19505da35b9ec626fd1e1648247b22455f38f3622b245406cb0b4ef4a6e23833fdc8bbe61f22517301d21bf60654f957ace2b2122504f2eecca7705"
+"signature": "af3ecfe8c83be4764f2fcae11a950bdf50f43cfb0e5357438b4a9aeb55929683ba28ed16dca8ee74e6976caab87c0e1edab79b3a9170f4858562591ea648110c"
 }
