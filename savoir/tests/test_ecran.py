@@ -1,11 +1,14 @@
 """Examen de la lecture d'écran des VM (sans VM, sans Windows) : python savoir/tests/test_ecran.py"""
+import json
 import subprocess
 import sys
+import tempfile
 import time
+from types import SimpleNamespace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from mapgab import attente, ecm, ocr  # noqa: E402
+from mapgab import attente, ecm, ocr, releves  # noqa: E402
 
 L = lambda x, y, t: {"x": x, "y": y, "t": t, "mots": [[x, m] for m in t.split()]}
 
@@ -101,6 +104,34 @@ def main():
     attente.ajouter(100)
     time.sleep(0.4)
     verifie("maximum absolu respecté", not d.reste())
+
+    # 4) relevé déjà fait pour le même logiciel : repris seulement s'il colle vraiment au fichier ouvert
+    cartes = [SimpleNamespace(offset=0x10000 + 600 * i, data_offset=0x10044 + 600 * i) for i in range(100)]
+    juste = [{"adresse": c.data_offset, "type": "x", "nom": "x"} for c in cartes]
+    decale = [{**x, "adresse": x["adresse"] + 6} for x in juste]
+    h = lambda i: f"{i:012x}"
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        ecrire = lambda nom, l, **k: (t / f"{nom}.json").write_text(json.dumps({"attendu": 100, "cartes": l, **k}), encoding="utf-8")
+        cherche = lambda o="winols", **k: releves.chercher(t, "1037000001", o, cartes, **k)
+        ecrire("1037000001_" + h(1), decale)
+        verifie("relevé mal lu refusé", cherche() is None)
+        ecrire("1037000002_" + h(2), juste)
+        verifie("relevé d'un autre logiciel ignoré", cherche() is None)
+        ecrire("1037000001_" + h(3), juste[:80])
+        verifie("relevé incomplet refusé", cherche() is None)
+        ecrire("1037000001_" + h(6), juste[:79])
+        verifie("deux relevés partiels d'accord : repris", (cherche() or {}).get("attendu") in (79, 80))
+        (t / f"1037000001_{h(6)}.json").unlink()
+        ecrire("1037000001_" + h(4), juste, copie_de="1037000001_x")
+        verifie("une copie ne sert pas de source", cherche() is None)
+        ecrire("1037000001_" + h(5), juste)
+        verifie("bon relevé repris", (cherche() or {}).get("fichier") == "1037000001_" + h(5))
+        verifie("démo et VM jamais mélangées", cherche("demo") is None)
+        verifie("logiciel inconnu : rien repris", releves.chercher(t, "inconnu", "winols", cartes) is None)
+        (t / f"1037000009_{h(1)}.json").write_text("[]")
+        (t / f"1037000009_{h(2)}.json").write_text("[]")
+        verifie("essais ECM sans résultat comptés", releves.essais_vides(t, "1037000009") == 2)
     print("\n".join("✗ " + x for x in ko) or f"{n} contrôles de lecture d'écran : tout est bon")
     return 1 if ko else 0
 

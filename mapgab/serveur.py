@@ -1120,7 +1120,7 @@ def _recherches_auto(p):
     (ils partagent l'écran). Les résultats déjà connus pour ce logiciel sont réutilisés sans relancer les logiciels."""
     biblio.PAUSE.set()                  # (déjà posée par l'ouverture) l'apprentissage reste en pause
     S.log("Apprentissage de la bibliothèque en pause : MapGab se consacre à ton fichier", "biblio")
-    externes = False
+    externes, temps, depart = False, [], time.time()
     try:
         time.sleep(1.5)
         if not S.defs:
@@ -1147,14 +1147,18 @@ def _recherches_auto(p):
                   "dès que tu les indiques)", "attention")
             return
         if winols_reglages()["auto"] and dispo["demo"]:    # 1) WinOLS démo (sur le PC, la plus rapide)
-            externes |= not winols.charger(_cle_demo())
+            t0 = time.time()
             _etape_winols_demo(p, nom)
+            temps.append(("WinOLS démo", time.time() - t0))
         if S.nom == nom and winols_reglages()["auto"] and dispo["vm_winols"]:   # 2) VM WinOLS 4.51
-            externes |= not winols.charger(_cle())
+            t0 = time.time()
             _etape_winols(p, nom)
+            temps.append(("WinOLS (VM)", time.time() - t0))
         if S.nom == nom and ecm_reglages_get()["auto"] and dispo["ecm"]:        # 3) VM ECM Titanium (driver)
-            externes |= ecm.charger(_cle()) is None
+            t0 = time.time()
             _etape_ecm(p, nom)
+            temps.append(("ECM Titanium", time.time() - t0))
+        externes = any(t > 15 for _, t in temps)           # un logiciel a vraiment été lancé (sinon : relevés repris)
         if S.nom == nom:                                   # 4) croisement des trois sources
             try:
                 croisement()
@@ -1162,6 +1166,9 @@ def _recherches_auto(p):
                 S.log(f"Croisement des sources impossible : {e}", "attention")
     finally:
         biblio.PAUSE.clear()
+        from .releves import duree
+        S.log(f"Analyse terminée en {duree(time.time() - depart)}" + (
+            " (" + ", ".join(f"{n} {duree(t)}" for n, t in temps) + ")" if temps else ""), "ok")
         S.log("Reconnaissance terminée : l'apprentissage de la bibliothèque reprend", "ok")
         if S.nom == nom:
             threading.Thread(target=auto_expertise, args=("reconnaissance",), daemon=True).start()
@@ -1188,11 +1195,11 @@ def _ia_lancer(quoi, forcer=False):
                 _recherches_auto(p)
                 return
             if quoi == "ecm":
-                _etape_ecm(p, nom)
+                _etape_ecm(p, nom, forcer)
             elif quoi == "winols":
-                _etape_winols(p, nom)
+                _etape_winols(p, nom, forcer)
             elif quoi == "winols_demo":
-                _etape_winols_demo(p, nom)
+                _etape_winols_demo(p, nom, forcer)
             if S.nom == nom:
                 croisement()
         except Exception as e:  # noqa
@@ -1246,11 +1253,36 @@ def _resume_voisins():
     return txt
 
 
+def _reprendre_releve(outil):
+    """Relevé déjà fait sur une autre carto du même logiciel et vérifié sur celle-ci : recopié pour ce fichier. True si oui."""
+    from . import releves, winols, ecm
+    dossier = ecm.DOSSIER if outil == "ecm" else winols.DOSSIER
+    cle = _cle_demo() if outil == "demo" else _cle()
+    try:
+        r = releves.chercher(dossier, S.sw, outil, [c for c in S.cartes if not isinstance(c, DF.CarteDef)], sauf=cle)
+        if not r:
+            return False
+        if outil == "ecm":
+            ecm.sauver(cle, r["cartes"])
+        else:
+            (dossier / f"{cle}.json").write_text(json.dumps({"attendu": r["attendu"], "cartes": r["cartes"],
+                                                             "copie_de": r["fichier"]}), encoding="utf-8")
+    except Exception as e:  # noqa — au moindre doute, l'outil est relancé normalement
+        S.log(f"Relevé déjà connu non repris ({e})", "attention")
+        return False
+    nom = {"demo": "WinOLS démo", "winols": "WinOLS (VM)", "ecm": "ECM Titanium"}[outil]
+    S.log(f"{nom} : relevé déjà fait pour ce logiciel, vérifié sur ta carto ({r['accord'] * 100:.0f} % des adresses "
+          f"retrouvées) : {len(r['cartes'])} cartes reprises sans relancer le logiciel", "ok")
+    return True
+
+
 _verrou_ecran = threading.Lock()      # WinOLS et ECM utilisent la souris et l'écran : un seul à la fois
 
 
-def _etape_winols(p, nom):
+def _etape_winols(p, nom, force=False):
     from . import winols, vmwinols
+    if not force and not winols.charger(_cle()):
+        _reprendre_releve("winols")
     if winols.vide(_cle()):
         S.log("WinOLS (VM) avait déjà ouvert ce fichier sans y trouver de carte potentielle : pas relancé", "biblio")
         return
@@ -1384,9 +1416,11 @@ def _exe_demo():
     return ""
 
 
-def _etape_winols_demo(p, nom):
+def _etape_winols_demo(p, nom, force=False):
     """WinOLS démo (version récente, sur le PC) : recherche de cartes potentielles, gardée à part de la VM."""
     from . import winols
+    if not force and not winols.charger(_cle_demo()):
+        _reprendre_releve("demo")
     if not winols.charger(_cle_demo()):
         if not _exiger_vehicule(nom):              # marque, modèle, motorisation : avant tout envoi
             return
@@ -1477,8 +1511,14 @@ def croisement():
     return {"sources": ["MapGab"] + dispo, "cartes": lignes}
 
 
-def _etape_ecm(p, nom):
-    from . import ecm
+def _etape_ecm(p, nom, force=False):
+    from . import ecm, releves
+    if not force and not ecm.charger(_cle()) and not _reprendre_releve("ecm") and ecm.charger(_cle()) is None:
+        vides = releves.essais_vides(ecm.DOSSIER, S.sw)
+        if vides >= 2:
+            S.log(f"ECM Titanium non relancé : {vides} cartos de ce logiciel y ont déjà été ouvertes sans aucune carte. Pour "
+                  "réessayer quand même, utilise le bouton d'analyse ECM.", "biblio")
+            return
     if ecm.charger(_cle()) is not None:
         S.log("Relevé ECM Titanium déjà connu pour ce logiciel : comparaison", "biblio")
         try:
@@ -1624,7 +1664,7 @@ def ecm_piloter():
     f = ecm.DOSSIER / f"{_cle()}.json"
     if f.exists():
         f.unlink()
-    threading.Thread(target=_etape_ecm, args=(_chemin(S.nom), S.nom), daemon=True).start()
+    threading.Thread(target=_etape_ecm, args=(_chemin(S.nom), S.nom, True), daemon=True).start()
     return {"ok": True}
 
 

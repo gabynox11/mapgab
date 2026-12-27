@@ -6,7 +6,9 @@
 L'OCR de Windows est repris à chaque lecture : un raté (PC chargé) ne vaut que pour l'image en cours. Avant, le moteur de
 secours, bien moins bon, était gardé jusqu'à la fermeture de MapGab et plus rien n'était reconnu dans les VM.
 """
+import copy
 import ctypes
+import hashlib
 import json
 import os
 import re
@@ -133,12 +135,17 @@ def lire_image(image, k=None):
     lo, hi = np.percentile(gris, 2), np.percentile(gris, 98)
     gris = np.clip((gris - lo) * 255.0 / max(hi - lo, 1), 0, 255).astype(np.uint8)
     DERNIER["gris"] = gris
+    cle = (gris.shape, k, hashlib.sha1(gris.tobytes()).digest())
+    if cle == DERNIER.get("cle") and ETAT["moteur"] == "windows":       # écran inchangé, déjà bien lu : même texte
+        return copy.deepcopy(DERNIER["lues"])
+    DERNIER["cle"] = None
     img = _ecrire_bmp(np.clip(_bilineaire(gris.astype(np.float32), k), 0, 255).astype(np.uint8),
                       TMP / f"mapgab_ocr_{os.getpid()}_{threading.get_ident()}.bmp")
     DERNIER["img"] = str(img)
     res = _essayer(img, 0, 0, k)
     if res is not None:
         DERNIER["lignes"], DERNIER["zone"] = res, [0, 0, image.width, image.height, k]
+        DERNIER["cle"], DERNIER["lues"] = cle, copy.deepcopy(res)
         return res
     raise OcrIndisponible("aucun moteur de lecture d'écran")
 

@@ -267,7 +267,7 @@ class Vnc:
         for essai in range(ESSAIS):
             try:
                 self.s.sendall(struct.pack(">BBHHHH", 3, 1 if incremental and essai == 0 else 0, 0, 0, self.w, self.h))
-                self._recevoir_maj(10 if essai == 0 else 25)    # 1er essai court : un raté coûte 10 s, pas 25
+                self._recevoir_maj(3 if essai == 0 else 25)     # 1er essai court : un raté coûte 3 s, pas 25
                 if essai:                       # image figée : ce temps ne compte pas dans les délais de pilotage
                     from . import attente
                     attente.ajouter(time.time() - debut)
@@ -276,7 +276,7 @@ class Vnc:
                 print("VNC : écran non reçu", e, "- reconnexion", f"({essai + 1}/{ESSAIS})")
                 if essai == ESSAIS - 1:
                     raise ErreurVnc(f"l'écran de la VM ne s'affiche plus par VNC depuis ~5 min ({e})")
-                time.sleep(5)
+                time.sleep(0.3 if essai == 0 else 5)     # presque toujours, une simple reconnexion suffit
                 try:
                     self.reconnecter()          # VM encore figée : la reconnexion peut échouer, on réessaie
                 except (ErreurVnc, OSError) as e2:
