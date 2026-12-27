@@ -2,8 +2,9 @@
 import sys
 from pathlib import Path
 if sys.stdout is None or sys.stderr is None:   # lancé sans console (pythonw) : journal dans un fichier
-    _log = open(Path(__file__).resolve().parent.parent / "mapgab.log", "a", encoding="utf-8", buffering=1)
-    sys.stdout = sys.stderr = _log
+    from .journal import Journal
+    sys.stdout = sys.stderr = Journal(Path(__file__).resolve().parent.parent / "mapgab.log")
+    print("===== MapGab démarre =====")
 import os
 import socket
 import threading

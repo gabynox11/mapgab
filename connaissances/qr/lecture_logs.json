@@ -106,7 +106,7 @@
     "log seul mapgab",
     "comment identifier les cartes avec un log"
    ],
-   "r": "L'onglet Log propose des essais courts, rangés par catégorie et déjà cochés pour ton calculateur. En roulant, MapGab compare les valeurs du log aux cartes du fichier et confirme lesquelles sont la consigne turbo, le rail, le limiteur de fumée, etc.",
+   "r": "L'onglet Log guidé propose des essais courts, rangés par catégorie et déjà cochés pour ton calculateur. En roulant, MapGab compare les valeurs du log aux cartes du fichier et confirme lesquelles sont la consigne turbo, le rail, le limiteur de fumée, etc.",
    "niveau": "verifiee",
    "sources": [
     "MapGab"

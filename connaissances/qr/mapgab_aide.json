@@ -6,7 +6,7 @@
     "enregistrer un log dans mapgab",
     "faire un log mapgab"
    ],
-   "r": "Onglet Diagnostic → Connexion : interface branchée, contact mis, choisis le port et le mode, puis Connecter. Onglet « Log » : les paramètres utiles à la carto ouverte sont déjà cochés ; lance, roule, puis « Arrêter et analyser ». L’analyse se fait toute seule. Pleine charge en 3e ou 4e, de 1500 tr/min au rupteur, moteur chaud, sur route fermée.",
+   "r": "Onglet Diagnostic → Connexion : interface branchée, contact mis, choisis le port et le mode, puis Connecter. Onglet « Log guidé » : les paramètres utiles à la carto ouverte sont déjà cochés ; lance, roule, puis « Arrêter et analyser ». L’analyse se fait toute seule. Pleine charge en 3e ou 4e, de 1500 tr/min au rupteur, moteur chaud, sur route fermée.",
    "niveau": "verifiee",
    "sources": [
     "MapGab"

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/style.css?v=20261206a">
+<link rel="stylesheet" href="/static/style.css?v=20261227a">
 <script src="/plotly.js"></script>
 </head>
 <body>
@@ -153,14 +153,9 @@
     <h1>Stage</h1>
     <p class="aide">Le stage est appliqué sur le fichier d'origine, puis le banc virtuel se lance automatiquement.</p>
     <div class="grille4" id="cartesStage"></div>
-    <div class="carte-panneau" id="avantApresBloc" hidden style="border-color:var(--accent)">
-      <div class="titre-carte"><h3>Avant / après</h3><button class="btn discret" id="btnAvantApres">Actualiser</button></div>
-      <p class="petit">Ce que le stage (ou toute modification) a changé par rapport au fichier d'origine : puissance et couple
-        au banc virtuel, puis chaque carte modifiée — en gris l'origine, en bleu le nouveau profil, et l'écart en % cellule
-        par cellule (orange = augmenté, bleu = baissé).</p>
-      <div id="avantApresResume"></div>
-      <div id="avantApresListe"></div>
-    </div>
+    <details class="carte-panneau repli" id="stageAutres"><summary><h3>Autres réglages</h3>
+      <span class="petit">style du stage, fumée, contrôle technique, vitesse maxi, ralenti, stages manuels</span> <span id="stageAutresChoix" class="puce" hidden></span></summary>
+      <div class="grille4" id="stageAutresGrille"></div>
     <div class="carte-panneau" id="ralentiBloc">
       <div class="titre-carte"><h3>Ralenti</h3><span id="ralentiEtat" class="puce">—</span></div>
       <p class="petit">Après un volant moteur ou un embrayage changé, un turbo plus gros, ou pour un ralenti qui « galope » :
@@ -180,6 +175,15 @@
       <p class="petit">Gains constatés sur de vraies cartos origine / modifiée de la communauté (médiane, et la moitié des
         cartos entre les deux valeurs). Repère indicatif : MapGab reste toujours dans les limites de ton profil moteur.</p>
       <div id="tendancesListe" class="petit"></div>
+    </div>
+    </details>
+    <div class="carte-panneau" id="avantApresBloc" hidden style="border-color:var(--accent)">
+      <div class="titre-carte"><h3>Avant / après</h3><button class="btn discret" id="btnAvantApres">Actualiser</button></div>
+      <p class="petit">Ce que le stage (ou toute modification) a changé par rapport au fichier d'origine : puissance et couple
+        au banc virtuel, puis chaque carte modifiée — en gris l'origine, en bleu le nouveau profil, et l'écart en % cellule
+        par cellule (orange = augmenté, bleu = baissé).</p>
+      <div id="avantApresResume"></div>
+      <div id="avantApresListe"></div>
     </div>
     <div class="carte-panneau" id="planStage" style="border-color:var(--accent)">
       <div class="titre-carte"><h3>Compléter le profil par des logs</h3>
@@ -212,7 +216,7 @@
     </div>
     <div class="onglets" id="ongletsDiag">
       <button data-d="connexion" class="actif">Connexion</button><button data-d="essai">Tester ma carto</button><button data-d="tdb">Tableau de bord</button>
-      <button data-d="defauts">Défauts</button><button data-d="logseul">Log</button><button data-d="logs">Logs</button>
+      <button data-d="defauts">Défauts</button><button data-d="logseul">Log guidé</button><button data-d="logs">Mes logs</button>
     </div>
 
     <div id="d-connexion" class="sous actif">
@@ -268,6 +272,7 @@
         <button class="btn" id="dEffDef" style="border-color:var(--danger);color:var(--danger)" title="Efface puis relit aussitôt">Effacer et vérifier</button>
         <button class="btn" id="dScan" title="La première fois, environ 1 minute. Ensuite, seulement les modules qui ont répondu.">Modules (K-line)</button>
         <button class="btn discret" id="dScanTout">Scan complet</button>
+        <button class="btn discret" id="dHisto" title="Ce qui a déjà été lu et effacé sur chaque voiture">Historique</button>
         <span class="petit" id="dTemps"></span>
       </div>
       <div class="ligne-form">
@@ -279,12 +284,13 @@
         <span class="petit" id="dNbCodes"></span>
       </div>
       <div id="dExplorer" hidden><div id="dExListe"></div></div>
+      <div id="dHistoBloc" class="carte-panneau" hidden></div>
       <div id="dModules"></div>
       <div id="dDefauts"></div>
     </div>
 
     <div id="d-logseul" class="sous">
-      <p class="aide">Log seul : identifie les cartes de la carto ouverte par des logs courts, rangés par catégorie. Chaque
+      <p class="aide">Log guidé : identifie les cartes de la carto ouverte par des logs courts, rangés par catégorie. Chaque
         étape ne lit que les paramètres utiles (déjà cochés) pour garder une lecture rapide. Lance l'étape, roule en suivant
         la conduite indiquée, puis « Arrêter et analyser » : MapGab reconnaît les cartes tout seul et passe à l'étape suivante.</p>
       <div class="kv" id="lsContexte"></div>
@@ -336,25 +342,6 @@
       <div class="petit">Phases : inventaire 0-5 % · indexation 5-55 % · comparaison ori/modifié 55-85 % · définitions 85-97 % · WinOLS et base 97-100 %</div>
     </div>
     <div class="carte-panneau">
-      <div class="titre-carte"><h3>Reconnaissance des cartes par la forme</h3><span id="formesEtat" class="puce">—</span></div>
-      <p class="petit">MapGab reconnaît le rôle des cartes (turbo, couple, fumée, rail…) à leur forme. Chaque définition
-        (DAMOS, A2L, XDF, KP) ou profil que tu valides lui apprend des formes <b>anonymes</b> : dimensions, plages d'axes
-        et de valeurs, rôle. Ni adresse, ni nom, ni donnée de fichier. Partagées sur GitHub, elles servent à tout le monde ;
-        celles de la communauté sont téléchargées à chaque démarrage.</p>
-      <button class="btn discret" id="btnFormesPartager">Partager mes formes</button>
-      <a class="petit" id="lienFormesGithub" href="https://github.com/gabynox11/mapgab/upload/main/communaute/formes" target="_blank" rel="noopener" title="Page GitHub d'envoi des formes (communaute/formes du projet)">Envoyer sur GitHub › communaute/formes</a>
-      <span id="formesLien" class="petit"></span>
-    </div>
-    <div class="carte-panneau" id="contribBloc">
-      <div class="titre-carte"><h3>Ce que tes logs apprennent à MapGab</h3><span id="contribEtat" class="puce">—</span></div>
-      <p class="petit">Chaque log pied au plancher fait avec une carto ouverte est résumé (turbo, rail, EGT, lambda, air par
-        régime) et chaque carte confirmée par un log est notée pour son numéro de logiciel. Partagés sur GitHub, ces
-        résultats servent à tout le monde : les cartes d'un même logiciel sont reconnues sans log, et les mesures réelles
-        recalent le banc. Jamais partagés : le log brut, le fichier, le numéro de châssis, le GPS, les dates, les noms.
-        Les adresses tirées d'un DAMOS ne sont jamais partagées : seulement ce qu'un log a prouvé.</p>
-      <button class="btn discret" id="btnContribPartager">Partager mes résultats de logs</button> <span id="contribLien" class="petit"></span>
-    </div>
-    <div class="carte-panneau">
       <div class="titre-carte"><h3>Catalogue de tous tes fichiers</h3><span id="catEtat" class="puce">—</span></div>
       <p class="petit">Scan unique de tous les disques (fait tout seul au premier démarrage), puis classement Marque › Modèle ›
         Calculateur › Logiciel. Les fichiers restent où ils sont. Nouveau fichier : dépose-le dans MapGab\fichiers, il est
@@ -362,14 +349,6 @@
       <input id="catRech" placeholder="Chercher : alfa gt, edc16c39, 1037395299, golf pcr…" style="width:100%">
       <div id="catArbre" class="petit" style="margin:8px 0"></div>
       <div id="catListe" style="max-height:360px;overflow:auto"></div>
-    </div>
-    <div class="carte-panneau">
-      <div class="titre-carte"><h3>Empreintes de contenu</h3><span id="empEtat" class="puce">—</span></div>
-      <p class="petit">Pour retrouver un fichier proche même quand le numéro de logiciel est inconnu. Le calcul se fait
-        tout seul la nuit (23 h → 7 h) si le PC reste allumé, sans mise en veille pendant ce temps, et reprend où il s'était
-        arrêté. Il se met en pause quand tu travailles sur une carto.</p>
-      <button class="btn discret" id="btnEmpLancer">Lancer maintenant</button>
-      <button class="btn discret" id="btnEmpStop">Arrêter</button>
     </div>
     <h3>Disques branchés <span class="petit">(clique pour choisir le dossier)</span></h3>
     <div id="disques" class="disques"></div>
@@ -386,7 +365,34 @@
     </div>
     <div id="listeDossiers"></div>
     <div class="grille4" id="tuilesBiblio"></div>
-    <div class="carte-panneau" id="savoirBloc">
+    <div data-repli class="carte-panneau">
+      <div class="titre-carte"><h3>Reconnaissance des cartes par la forme</h3><span id="formesEtat" class="puce">—</span></div>
+      <p class="petit">MapGab reconnaît le rôle des cartes (turbo, couple, fumée, rail…) à leur forme. Chaque définition
+        (DAMOS, A2L, XDF, KP) ou profil que tu valides lui apprend des formes <b>anonymes</b> : dimensions, plages d'axes
+        et de valeurs, rôle. Ni adresse, ni nom, ni donnée de fichier. Partagées sur GitHub, elles servent à tout le monde ;
+        celles de la communauté sont téléchargées à chaque démarrage.</p>
+      <button class="btn discret" id="btnFormesPartager">Partager mes formes</button>
+      <a class="petit" id="lienFormesGithub" href="https://github.com/gabynox11/mapgab/upload/main/communaute/formes" target="_blank" rel="noopener" title="Page GitHub d'envoi des formes (communaute/formes du projet)">Envoyer sur GitHub › communaute/formes</a>
+      <span id="formesLien" class="petit"></span>
+    </div>
+    <div data-repli class="carte-panneau" id="contribBloc">
+      <div class="titre-carte"><h3>Ce que tes logs apprennent à MapGab</h3><span id="contribEtat" class="puce">—</span></div>
+      <p class="petit">Chaque log pied au plancher fait avec une carto ouverte est résumé (turbo, rail, EGT, lambda, air par
+        régime) et chaque carte confirmée par un log est notée pour son numéro de logiciel. Partagés sur GitHub, ces
+        résultats servent à tout le monde : les cartes d'un même logiciel sont reconnues sans log, et les mesures réelles
+        recalent le banc. Jamais partagés : le log brut, le fichier, le numéro de châssis, le GPS, les dates, les noms.
+        Les adresses tirées d'un DAMOS ne sont jamais partagées : seulement ce qu'un log a prouvé.</p>
+      <button class="btn discret" id="btnContribPartager">Partager mes résultats de logs</button> <span id="contribLien" class="petit"></span>
+    </div>
+    <div data-repli class="carte-panneau">
+      <div class="titre-carte"><h3>Empreintes de contenu</h3><span id="empEtat" class="puce">—</span></div>
+      <p class="petit">Pour retrouver un fichier proche même quand le numéro de logiciel est inconnu. Le calcul se fait
+        tout seul la nuit (23 h → 7 h) si le PC reste allumé, sans mise en veille pendant ce temps, et reprend où il s'était
+        arrêté. Il se met en pause quand tu travailles sur une carto.</p>
+      <button class="btn discret" id="btnEmpLancer">Lancer maintenant</button>
+      <button class="btn discret" id="btnEmpStop">Arrêter</button>
+    </div>
+    <div data-repli class="carte-panneau" id="savoirBloc">
       <div class="ligne-form" style="justify-content:space-between">
         <h3 style="margin:0">Connaissances de MapGab (apprentissage traçable)</h3>
         <span><label class="petit"><input type="checkbox" id="savoirActif"> activé</label>
@@ -397,7 +403,7 @@
       <div class="grille4" id="savoirNiveaux"></div>
       <div class="petit" id="savoirTestRes"></div>
     </div>
-    <div class="carte-panneau" id="logicielsBloc">
+    <div data-repli class="carte-panneau" id="logicielsBloc">
       <div class="titre-carte"><h3>Logiciels de cartographie trouvés</h3>
         <button class="btn discret" id="btnLogiciels">Chercher à nouveau</button></div>
       <p class="petit">WinOLS (démo ou licence) et ECM Titanium, installés sur ce PC ou dans une machine virtuelle : MapGab
@@ -406,7 +412,7 @@
         pilote ensuite tout seul.</p>
       <div id="logicielsListe" class="petit">—</div>
     </div>
-    <div class="carte-panneau" id="cheminsBloc">
+    <div data-repli class="carte-panneau" id="cheminsBloc">
       <div class="titre-carte"><h3>Machines virtuelles : chemins des logiciels</h3><span id="cheminsEtat" class="puce">—</span></div>
       <p class="petit">MapGab trouve seul VMware et VirtualBox à leur place habituelle. S'ils sont installés ailleurs, colle ici
         le chemin du programme (laisse vide pour la recherche automatique). Enregistré dans bibliotheque\config.json.</p>
@@ -415,7 +421,7 @@
       <div class="ligne-form"><label>VBoxManage.exe : <input id="chVbox" placeholder="trouvé automatiquement" style="width:420px"></label> <span id="chVboxEtat" class="petit"></span></div>
       <div class="ligne-form"><label>Lettre du dossier partagé « MapGab » dans la VM ECM : <input id="chLecteur" placeholder="Z:" style="width:60px"></label></div>
     </div>
-    <div class="carte-panneau"><h3>Par calculateur</h3><div id="parEcu"></div></div>
+    <div data-repli class="carte-panneau"><h3>Par calculateur</h3><div id="parEcu"></div></div>
     <div class="carte-panneau">
       <div class="titre-carte"><h3>Propositions pour le fichier ouvert</h3>
         <span><button class="btn discret" id="btnProps">Chercher</button>
@@ -517,7 +523,7 @@
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
 <script src="/static/i18n.js?v=20261204b"></script>
-<script src="/static/app.js?v=20261227m"></script>
+<script src="/static/app.js?v=20261227o"></script>
 <script src="/static/signaler.js?v=20261205a"></script>
 <script src="/static/installateur.js?v=20261205a"></script>
 <script src="/static/logiciels.js?v=20261206b"></script>

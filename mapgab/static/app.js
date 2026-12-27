@@ -315,6 +315,7 @@ function materielS2() {     // matériel déclaré pour le vrai stage 2 (et les 
 }
 async function chargerStages() {
   const s = await api("/api/stages");
+  $("#stageAutresGrille").innerHTML = "";
   $("#cartesStage").innerHTML = Object.entries(s).map(([k, v]) => `<div class="stage${k === "ct" ? " stage-ct" : ""}"><h2>${v.titre || "Stage " + k}</h2>
     <p><b>Matériel :</b> ${v.materiel}</p><p>${v.notes}</p>
     ${k === "2" ? `<div class="materiel-s2 petit">
@@ -375,6 +376,7 @@ async function chargerStages() {
         <option value="W">W (270 km/h)</option><option value="Y">Y (300 km/h)</option></select></label><br>
       <button class="btn principal" id="btnVmax">Relever le bridage</button>
     </div></div>`);
+  rangerStages();
   $("#vmaxCase").onchange = () => { $("#vmaxChamps").hidden = !$("#vmaxCase").checked; };
   $("#btnVmax").onclick = async e => {
     if (!etat.ouvert) return toast("Ouvre d'abord un fichier", true);
@@ -399,6 +401,23 @@ async function chargerStages() {
   if (etat.ouvert) planStage(etat.stagePlan || "4");
   stageMax();
 }
+// l'essentiel reste devant (objectif, stages automatiques) ; le reste va dans le volet « Autres réglages »
+function rangerStages() {
+  const g = $("#stageAutresGrille"), puce = $("#stageAutresChoix");
+  $$("#cartesStage > .stage").filter(s => s.matches(".stage-style,.stage-propre,.stage-ct,.stage-vmax") || s.querySelector(":scope > button:disabled")).forEach(s => g.append(s));
+  const dire = () => { puce.hidden = styleStage() !== "pro"; puce.textContent = "style pro choisi"; };
+  $$('input[name="styleStage"]').forEach(r => r.addEventListener("change", dire)); dire();
+}
+// volets : le contenu d'un cadre [data-repli] s'ouvre d'un clic sur son titre, et le choix est retenu
+$$("[data-repli]").forEach(p => {
+  const t = p.firstElementChild, cle = "mapgab_volet_" + t.textContent.trim().slice(0, 30);
+  let ouvert = false; try { ouvert = localStorage.getItem(cle) === "1"; } catch (_) {}
+  const poser = () => { p.classList.toggle("volet-ouvert", ouvert); t.setAttribute("aria-expanded", ouvert); };
+  t.classList.add("volet-titre"); t.tabIndex = 0; t.setAttribute("role", "button"); poser();
+  const changer = e => { if (e.target !== t && e.target.closest("button,input,a,label,select")) return; ouvert = !ouvert; poser(); try { localStorage.setItem(cle, ouvert ? "1" : "0"); } catch (_) {} };
+  t.addEventListener("click", changer);
+  t.addEventListener("keydown", e => { if (e.target === t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); changer(e); } });
+});
 
 // ---------- réglage par objectif : quatre propositions chiffrées, gains et pertes ----------
 function afficherObjectifs(r) {
@@ -863,7 +882,7 @@ async function montrerDefauts(l) {
   D.lus = l.map(d => d.code);
   chercherInternet(l, async () => {            // fiches complétées par Internet : on ne redemande rien à la voiture
     const r = await api(`/api/diag/codes?q=${encodeURIComponent(cs)}&${choixDefaut("")}`), par = Object.fromEntries(r.resultats.map(x => [x.code, x]));
-    $("#dDefauts").innerHTML = (r.conseil ? `<div class="alerte attention"><b></b><span>${r.conseil}</span></div>` : "") + l.map(d => ficheDefaut({...par[d.code] || d, statut: d.statut, source: d.source})).join("");
+    $("#dDefauts").innerHTML = (r.conseil ? `<div class="alerte attention"><b></b><span>${r.conseil}</span></div>` : "") + l.map(d => ficheDefaut({...par[d.code] || d, statut: d.statut, source: d.source, passe: d.passe})).join("");
   });
 }
 const secondes = x => String(x).replace(".", ",") + " s";
@@ -877,6 +896,27 @@ $("#dLireDef").onclick = async e => {
     await montrerDefauts(r.defauts);
   } catch (x) { $("#dTemps").textContent = ""; throw x; } finally { occupe(e.target, false); }
 };
+// historique par voiture : affiché seulement quand on le demande
+async function montrerHistorique(r) {
+  const z = $("#dHistoBloc"); z.hidden = false;
+  if (!r.voitures.length) { z.innerHTML = '<p class="petit">Encore rien. Chaque lecture et chaque effacement seront notés ici, voiture par voiture.</p>'; return; }
+  const bouton = c => `<button class="btn discret" data-code="${echap(c.code)}" title="${echap(c.libelle || "")}">${echap(c.code)}</button>`;
+  const ligne = p => p.genre === "lecture" ? (p.codes.length ? p.codes.map(bouton).join("") : "aucun défaut")
+    : !p.ok ? "effacement refusé par le calculateur" : `effacé${p.avant.length ? " : " + p.avant.map(echap).join(", ") : ""}. ${p.codes.length ? "Encore là juste après : " + p.codes.map(bouton).join("") : "Plus aucun code juste après."}`;
+  z.innerHTML = `<div class="ligne-form"><label>Voiture <select id="hiVoiture">${r.voitures.map(v => `<option value="${echap(v.cle)}">${echap(v.nom)} — ${v.derniere}</option>`).join("")}</select></label>
+      <input id="hiNom" value="${echap(r.nom)}" maxlength="60" aria-label="Nom de la voiture" style="min-width:220px"> <button class="btn discret" id="hiNommer">Renommer</button>
+      <button class="btn discret" id="hiOublier">Effacer cet historique</button></div>
+    ${r.sure ? "" : '<p class="petit">Cette voiture ne donne pas son numéro de châssis : plusieurs voitures peuvent être mélangées ici.</p>'}
+    ${r.reviennent.length ? `<div class="alerte danger"><b></b><span>Reviennent après effacement : ${r.reviennent.map(c => `${bouton(c)} ${c.fois} fois${c.module === "moteur" ? "" : " (" + echap(c.module) + ")"}`).join(" · ")}</span></div>` : ""}
+    ${r.passages.slice(0, 30).map(p => `<div class="histo-ligne"><b>${p.date}</b>${p.module === "moteur" ? "" : " · " + echap(p.module)} — ${ligne(p)}</div>`).join("")}
+    ${r.passages.length > 30 ? `<p class="petit">Les 30 derniers passages sur ${r.passages.length}.</p>` : ""}`;
+  $("#hiVoiture").value = r.cle;
+  $("#hiVoiture").onchange = async e => montrerHistorique(await api("/api/diag/historique?cle=" + encodeURIComponent(e.target.value)));
+  $("#hiNommer").onclick = async () => montrerHistorique(await api("/api/diag/historique/nommer", {json: {cle: r.cle, nom: $("#hiNom").value}}));
+  $("#hiOublier").onclick = async () => { if (confirm(`Effacer l'historique de « ${r.nom} » ? Les défauts de la voiture ne sont pas touchés.`)) montrerHistorique(await api("/api/diag/historique/oublier", {json: {cle: r.cle}})); };
+}
+$("#dHisto").onclick = async () => { const z = $("#dHistoBloc"); if (!z.hidden) { z.hidden = true; return; } montrerHistorique(await api("/api/diag/historique")); };
+$("#dHistoBloc").addEventListener("click", e => { const c = e.target.closest("[data-code]"); if (c) { chercherCode(c.dataset.code); $("#dDefauts").scrollIntoView({behavior: "smooth", block: "nearest"}); } });
 // recherche dans la base multimarque, sans voiture branchée
 const choixDefaut = p => `${p}marque=${encodeURIComponent($("#dMarque").value)}&essence=${$("#dCarbu").value === "essence"}&modele=${encodeURIComponent($("#dModele").value.trim())}`;
 async function chercherCode(q) {
@@ -1020,6 +1060,7 @@ function ficheDefaut(d) {
   const niveau = {sure: "", probable: '<span class="petit"> (à confirmer)</span>', inconnu: "", internet: '<span class="petit"> (Internet)</span>'}[d.niveau] ?? "";
   return `<div class="defaut"><h3>${echap(d.code)} — ${echap(d.libelle)}${niveau}</h3>
       <div class="petit">${infos}</div>
+      ${d.passe ? (d.passe.genre === "revenu" ? `<div class="alerte danger"><b></b><span>${echap(d.passe.texte)}</span></div>` : `<div class="petit">${echap(d.passe.texte)}</div>`) : ""}
       ${d.portee ? `<div class="petit">${echap(d.portee)}</div>` : ""}
       ${d.avertissement ? `<div class="alerte attention"><b></b><span>${echap(d.avertissement)}</span></div>` : ""}
       ${d.origine ? `<p class="petit">Traduit par MapGab. Texte d'origine : « ${echap(d.origine)} »</p>` : ""}
@@ -1721,9 +1762,9 @@ async function majCatalogue() {
     : sc.fait ? `${r.total} fichiers classés (scan du ${sc.date})` : "scan prévu au démarrage";
   $("#catEtat").className = "puce " + (sc.fait && !sc.en_cours ? "ok" : "");
   if (sc.fait && sc.trouves) $("#catEtat").title = Object.entries(sc.trouves).map(([k, v]) => `${v} ${k}`).join(", ");
-  $("#catArbre").innerHTML = r.arbre.slice(0, 30).map(a => `<span class="puce" style="margin:2px;cursor:pointer" data-q="${_esc(a.marque + " " + a.modele + " " + a.calculateur)}">${_esc(a.marque)} ${_esc(a.modele)} · ${_esc(a.calculateur)} — ${a.fichiers} (${a.origines} ori)</span>`).join(" ");
+  $("#catArbre").innerHTML = r.arbre.slice(0, 12).map(a => `<span class="puce" style="display:inline-block;margin:3px 2px;cursor:pointer" data-q="${_esc(a.marque + " " + a.modele + " " + a.calculateur)}">${_esc(a.marque)} ${_esc(a.modele)} · ${_esc(a.calculateur)} — ${a.fichiers} (${a.origines} ori)</span>`).join(" ");
   $("#catArbre").querySelectorAll("[data-q]").forEach(x => x.onclick = () => { $("#catRech").value = x.dataset.q; majCatalogue(); });
-  $("#catListe").innerHTML = r.lignes.length ? `<table class="petit"><tr><th>Marque</th><th>Modèle</th><th>Moteur</th><th>Calculateur</th><th>Logiciel</th><th>Rôle</th><th>Fichier</th></tr>` +
+  $("#catListe").innerHTML = !$("#catRech").value.trim() ? '<p class="petit">Tape un mot ou clique sur une étiquette pour voir les fichiers.</p>' : r.lignes.length ? `<table class="petit"><tr><th>Marque</th><th>Modèle</th><th>Moteur</th><th>Calculateur</th><th>Logiciel</th><th>Rôle</th><th>Fichier</th></tr>` +
     r.lignes.map(l => `<tr title="${_esc(l.dossier)}"><td>${_esc(l.marque)}</td><td>${_esc(l.modele)}</td><td>${_esc(l.moteur)}</td><td>${_esc(l.calculateur)}</td><td>${_esc(l.logiciel)}</td><td>${_esc(l.role)}</td><td>${_esc(l.nom)}</td></tr>`).join("") + "</table>" : '<p class="petit">Rien pour l\'instant.</p>';
 }
 let _catT; $("#catRech").oninput = () => { clearTimeout(_catT); _catT = setTimeout(majCatalogue, 400); };

@@ -335,7 +335,7 @@ class Diagnostic:
             raise ErreurElm("Pas de connexion")
         with self.prioritaire():
             lst = regrouper(self.session.defauts())
-            if not marque and not self.ident:       # le numéro de châssis donne la marque
+            if not self.ident:                      # le numéro de châssis donne la marque et la voiture (historique)
                 self.ident = self.session.identification()
         m = marque or self.marque()
         for d in lst:
@@ -436,7 +436,9 @@ class Diagnostic:
         self._pause_live()
         ecu = getattr(self.session, "ecu", None) or charger_ecus()[0]
         try:
-            return self._effacer_un(ecu, adresse)["ok"]
+            r = self._effacer_un(ecu, adresse)
+            self.dernier_effacement = {**r, "nom": next((m["nom"] for m in self.modules if m["adresse"] == adresse), "0x" + adresse)}
+            return r["ok"]
         finally:
             self._reprendre()
 

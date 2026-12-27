@@ -4145,11 +4145,53 @@ async def diag_log_importer(f: UploadFile = File(...)):
     return {"nom": dst.name}
 
 
+def _historique(module, genre, l, marque="", ok=True):
+    """Note ce qui vient d'être lu ou effacé dans l'historique de la voiture, et le rappelle sur chaque fiche."""
+    from .diag import historique as HI
+    try:
+        r = HI.noter(DIAG.ident, DIAG.mode, marque or DIAG.marque(), module, genre, l, ok)
+        return [{**f, "passe": r.get(f["code"])} for f in l]
+    except Exception as e:  # noqa — jamais bloquant : la lecture passe avant
+        S.log(f"Historique des défauts non enregistré : {e}", "attention")
+        return l
+
+
+def _nom_module(m):
+    return "moteur" if m["adresse"] == "10" else m["nom"]
+
+
+@app.get("/api/diag/historique")
+def diag_historique(cle: str = ""):
+    from .diag import historique as HI
+    return HI.voir(cle)
+
+
+class VoitureHisto(BaseModel):
+    cle: str
+    nom: str = ""
+
+
+@app.post("/api/diag/historique/nommer")
+def diag_historique_nommer(v: VoitureHisto):
+    from .diag import historique as HI
+    cle = HI.nommer(v.cle, v.nom)
+    if not cle:
+        raise HTTPException(400, "Donne un nom à la voiture")
+    return HI.voir(cle)
+
+
+@app.post("/api/diag/historique/oublier")
+def diag_historique_oublier(v: VoitureHisto):
+    from .diag import historique as HI
+    HI.oublier(v.cle)
+    return HI.voir()
+
+
 @app.get("/api/diag/defauts")
 def diag_defauts(marque: str = "", essence: bool = False, modele: str = ""):
     from .diag import codes_web as CW
     l = _diag(lambda: DIAG.defauts(marque, essence))
-    return [CW.completer(f, DIAG.base_defauts, marque or DIAG.marque(), modele) for f in l]
+    return _historique("moteur", "lecture", [CW.completer(f, DIAG.base_defauts, marque or DIAG.marque(), modele) for f in l], marque)
 
 
 @app.get("/api/diag/codes")
@@ -4231,7 +4273,8 @@ def diag_effacer(c: Confirmation):
         raise HTTPException(400, "Confirmation requise")
     from .diag import codes_web as CW
     r = _diag(lambda: DIAG.effacer_et_verifier(c.marque, c.essence))
-    r["restants"] = [CW.completer(f, DIAG.base_defauts, c.marque or DIAG.marque(), c.modele) for f in r["restants"]]
+    r["restants"] = _historique("moteur", "effacement", [CW.completer(f, DIAG.base_defauts, c.marque or DIAG.marque(), c.modele)
+                                                         for f in r["restants"]], c.marque, r["ok"])
     return r
 
 
@@ -4266,21 +4309,23 @@ def diag_rapide(d: Rapide):
     l, temps = _diag(lambda: DIAG.rapide(port, mode, d.ecu, d.marque, d.essence, auto=not d.mode))
     if neuf and mode != "demo":
         _noter_connexion(port, DIAG.mode or mode)
-    return {"defauts": [CW.completer(f, DIAG.base_defauts, d.marque or DIAG.marque(), d.modele) for f in l], "temps": temps, "etat": DIAG.etat()}
+    l = _historique("moteur", "lecture", [CW.completer(f, DIAG.base_defauts, d.marque or DIAG.marque(), d.modele) for f in l], d.marque)
+    return {"defauts": l, "temps": temps, "etat": DIAG.etat()}
 
 
 @app.post("/api/diag/modules/scanner")
 def diag_scanner(complet: bool = False):
     from .diag import codes_web as CW
     r = _diag(lambda: DIAG.scanner(complet))
-    return [{**m, "defauts": [CW.completer(f, DIAG.base_defauts, DIAG.marque() or "FIAT") for f in m["defauts"]]} for m in r]
+    return [{**m, "defauts": _historique(_nom_module(m), "lecture", [CW.completer(f, DIAG.base_defauts, DIAG.marque() or "FIAT")
+                                                                     for f in m["defauts"]])} for m in r]
 
 
 @app.post("/api/diag/modules/effacer_tout")
 def diag_effacer_modules(c: Confirmation):
     if not c.confirme:
         raise HTTPException(400, "Confirmation requise")
-    return _diag(DIAG.effacer_modules)
+    return [{**m, "restants": _historique(_nom_module(m), "effacement", m["restants"], ok=m["ok"])} for m in _diag(DIAG.effacer_modules)]
 
 
 class Module(BaseModel):
@@ -4292,7 +4337,10 @@ class Module(BaseModel):
 def diag_effacer_module(m: Module):
     if not m.confirme:
         raise HTTPException(400, "Confirmation requise")
-    return {"ok": _diag(DIAG.effacer_module, m.adresse)}
+    ok = _diag(DIAG.effacer_module, m.adresse)
+    r = DIAG.dernier_effacement
+    _historique(_nom_module(r), "effacement", r["restants"], ok=ok)
+    return {"ok": ok}
 
 
 @app.get("/api/diag/vehicules")
