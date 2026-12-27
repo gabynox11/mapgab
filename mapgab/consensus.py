@@ -3,6 +3,7 @@
 Le relais publie tout seul ce qui passe ses contrôles : quelqu'un qui se trompe, ou qui veut nuire, peut donc
 envoyer de faux rôles de cartes. Rien de ce qu'envoie un seul poste n'est cru sur parole :
   * « sûre »          : donnée publiée et signée par le poste source, ou apprise sur CE poste ;
+  * « certifiée »     : prouvée par un log fait et signé par MapGab (certificat.py) : une seule source suffit ;
   * « confirmée »     : la même chose dite par plusieurs sources différentes (voir SEUILS), sans contradiction ;
   * « non confirmée » : pas assez de sources. Affichable comme simple piste, JAMAIS utilisée pour un profil ou
                         un stage ;
@@ -156,23 +157,28 @@ def statuer_formes(protos, proche, roles_valides) -> list:
 def statuer_roles(entrees) -> dict:
     """entrees : [(logiciel, adresse, rôle, carte, origine, sure)]. Renvoie {logiciel: {adresse: {…carte…,
     "role", "sources", "statut"}}} — un rôle contredit à égalité (ou par une source sûre) est écarté."""
+    from .certificat import valable
     votes = {}
     for sw, a, role, c, org, sur in entrees:
         v = votes.setdefault((sw, a), {})
-        e = v.setdefault(role, {"origines": set(), "sure": False, "carte": c})
+        e = v.setdefault(role, {"origines": set(), "sure": False, "carte": dict(c), "certifie": False})
         e["origines"].add(org)
+        if valable(c.get("preuve")):                       # log fait et signé par MapGab : une seule personne suffit
+            e["certifie"], e["carte"]["preuve"] = True, c["preuve"]
+        elif not e["certifie"]:
+            e["carte"].pop("preuve", None)
         e["sure"] |= bool(sur)
     out = {}
     for (sw, a), roles in votes.items():
-        classes = sorted(roles.items(), key=lambda kv: (kv[1]["sure"], len(kv[1]["origines"])), reverse=True)
+        classes = sorted(roles.items(), key=lambda kv: (kv[1]["sure"], kv[1]["certifie"], len(kv[1]["origines"])), reverse=True)
         role, e = classes[0]
         n = len(e["origines"])
         autres = classes[1:]
         if autres and any(x["sure"] for _, x in autres) and not e["sure"]:
             continue
-        if autres and not e["sure"] and len(autres[0][1]["origines"]) * 2 > n:
+        if autres and not e["sure"] and (autres[0][1]["certifie"] if e["certifie"] else len(autres[0][1]["origines"]) * 2 > n):
             continue                                      # pas de majorité nette : on ne choisit pas
-        statut = "sure" if e["sure"] else ("confirmee" if n >= SEUILS["logs"] else "non_confirmee")
+        statut = "sure" if e["sure"] else "certifiee" if e["certifie"] else ("confirmee" if n >= SEUILS["logs"] else "non_confirmee")
         out.setdefault(sw, {})[a] = {**e["carte"], "role": role, "sources": n, "statut": statut}
     return out
 

@@ -45,10 +45,10 @@ INCLURE = ["mapgab/**/*.py", "mapgab/static/*.js", "mapgab/static/*.html", "mapg
            "mapgab/outils/*.ps1", "mapgab/diag/donnees/*.json", "mapgab/static/i18n/*.json",
            "savoir/*.py", "savoir/*.md", "savoir/tests/*.py",
            "savoir/donnees/glossaire_symboles.json", "savoir/donnees/signatures_ecu_openremap.json",
-           "connaissances/*.md", "connaissances/qr/*.json", "mapgab/recettes_vm/*.json", "communaute/**/*.json", "communaute/**/*.md",
+           "connaissances/*.md", "connaissances/qr/*.json", "mapgab/recettes_vm/*.json", "communaute/**/*.json", "communaute/**/*.md", "communaute/packs/**/*.xdf",
            "donnees/vehicules/*", "poste_externe/*", "*.bat", "*.ps1", "requirements.txt", "MapGab.ico"]
 EXCLURE = {"test_ocr.bat"}
-TEXTE = {".py", ".js", ".html", ".css", ".md", ".txt", ".json", ".bat", ".ps1", ".csv", ""}
+TEXTE = {".py", ".js", ".html", ".css", ".md", ".txt", ".json", ".bat", ".ps1", ".csv", ".xdf", ""}
 
 PROFILS_PUBLICS = (
     "# Profils fournis avec MapGab. La version publique n'en contient aucun : les adresses tirées d'un DAMOS ou d'un\n"
@@ -211,7 +211,7 @@ def examen():
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
         py = py.with_name("python.exe")
-    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py"):
+    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py"):
         f = RACINE / "savoir" / "tests" / nom
         if not f.exists():
             continue
@@ -411,6 +411,11 @@ def demarrer(journal=_rien, attente=20):
         try:
             if SOURCE.exists():
                 if premier:
+                    try:                                 # packs venus des autres MapGab, contrôlés avant d'entrer
+                        from . import packs
+                        packs.collecter(journal)
+                    except Exception as e:  # noqa
+                        journal(f"Map packs partagés non mis à jour : {e}", "attention")
                     publier(journal)
             else:
                 mettre_a_jour(journal)

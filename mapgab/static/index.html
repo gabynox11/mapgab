@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/style.css?v=20261227c">
+<link rel="stylesheet" href="/static/style.css?v=20261227d">
 <script src="/plotly.js"></script>
 </head>
 <body>
@@ -97,6 +97,7 @@
   <section id="v-cartes" class="vue">
     <div class="deux-col">
       <div class="liste-cartes">
+        <div id="bilanCartes" class="carte-panneau" hidden></div>
         <input id="rechCarte" placeholder="Rechercher (nom, rôle, adresse)…">
         <label class="petit"><input type="checkbox" id="chkRoles"> seulement les cartes du profil</label>
         <div class="ligne-form petit"><button class="btn discret" id="btnPackKP" title="Toutes les cartes de MapGab, nommées et rangées par dossier, à importer dans WinOLS">⬇ Map pack WinOLS (.kp)</button>
@@ -359,6 +360,13 @@
       <div id="catArbre" class="petit" style="margin:8px 0"></div>
       <div id="catListe" style="max-height:360px;overflow:auto"></div>
     </div>
+    <details class="encart" id="packsPartages"><summary>
+        <span class="encart-tete"><span class="encart-ico">🗺</span><span><b>Map packs partagés</b><small>Gratuits : noms et emplacements des cartes, pour WinOLS ou TunerPro.</small></span>
+          <span class="btn principal encart-btn"></span></span></summary>
+      <input id="packRech" placeholder="Chercher : alfa gt, edc16c39, 1037395299…" style="width:calc(100% - 32px);margin:8px 16px">
+      <div id="packListe"></div>
+      <p class="petit">Trouvés par MapGab, jamais copiés d'un DAMOS ou d'un pack acheté. Le checksum reste à faire dans ton outil.</p>
+    </details>
     <h3>Disques branchés <span class="petit">(clique pour choisir le dossier)</span></h3>
     <div id="disques" class="disques"></div>
     <div class="ligne-form">
@@ -532,7 +540,8 @@
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
 <script src="/static/i18n.js?v=20261204b"></script>
-<script src="/static/app.js?v=20261227s"></script>
+<script src="/static/app.js?v=20261227t"></script>
+<script src="/static/nommage.js?v=20261227a"></script>
 <script src="/static/signaler.js?v=20261205a"></script>
 <script src="/static/installateur.js?v=20261205a"></script>
 <script src="/static/logiciels.js?v=20261206b"></script>

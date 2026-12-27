@@ -282,7 +282,7 @@ def profil_auto(reco: dict, profil: dict):
             continue
         if role in multiples:
             l = cartes.setdefault(role, [])
-            if hex(off) not in [x.lower() for x in l] and len(l) < 3:
+            if hex(off) not in [x.lower() for x in l] and len(l) < (4 if str(r.get("source", "")).startswith("structure") else 3):
                 l.append(hex(off)); n += 1
         else:
             cartes[role] = hex(off); n += 1

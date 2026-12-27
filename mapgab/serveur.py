@@ -94,6 +94,7 @@ class Session:
         self._cartes = None
         self.reco, self.freq = {}, {}
         self.defs, self.def_nom, self.base_img, self.fmt = [], None, 0, "brut"
+        self.def_etat, self._noms, self._noms_cle = "", {}, None     # la définition correspond ? ; noms et niveaux de confiance
         self.plan_log, self.dernier_identlog, self.log_stage = None, None, None
         self.stage_applique, self.n_stage = None, 0     # stage de la recette appliquée (pour le nom du fichier)
         self.niveau_stage = None                        # niveau détecté de la carto ouverte (origine, 1 à 4)
@@ -109,12 +110,35 @@ class Session:
             raise HTTPException(400, "Ouvre d'abord un fichier")
 
     @property
+    def seules(self):
+        """Cartes que MapGab trouve seul dans le fichier, sans aucune définition."""
+        fam = " ".join(filter(None, [(self.ident or {}).get("verdict", ""),
+                                     ((self.ident or {}).get("universel") or {}).get("famille", "")]))
+        v = getattr(self, "_seules", None)
+        if v is None or v[0] is not self.base or v[1] != fam:
+            v = self._seules = (self.base, fam, maps.trouver_cartes(self.base, courbes=True, famille=fam or None))
+        return v[2]
+
+    @property
+    def calculs(self):
+        """Cartes pour les stages et le banc : une définition glissée ajoute des noms, elle ne change jamais un réglage."""
+        l = self.cartes
+        if not self.defs:
+            return l
+        v = getattr(self, "_calculs", None)
+        if v is None or v[0] is not l:
+            from dataclasses import replace
+            noms = {d.data_offset: d.nom for d in self.defs}
+            auto = [replace(c, nom=noms.get(c.data_offset) or c.nom) for c in self.seules]
+            vus = {c.data_offset for c in auto}
+            v = self._calculs = (l, auto + [d for d in self.defs if d.data_offset not in vus])
+        return v[1]
+
+    @property
     def cartes(self):
         """Cartes décrites (A2L/DAMOS/XDF) + cartes trouvées automatiquement qui ne les chevauchent pas."""
         if self._cartes is None:
-            fam = " ".join(filter(None, [(self.ident or {}).get("verdict", ""),
-                                         ((self.ident or {}).get("universel") or {}).get("famille", "")]))
-            auto = maps.trouver_cartes(self.base, courbes=True, famille=fam or None)
+            auto = list(self.seules)
             if self.defs:
                 zones = sorted((c.data_offset, c.fin) for c in self.defs)
                 import bisect
@@ -129,6 +153,11 @@ class Session:
     def carte(self, off):
         for c in self.cartes:
             if c.offset == off:
+                return c
+        # définition chargée : la même carte y est rangée à l'adresse de ses données, pas à celle de son en-tête
+        d = next((c.data_offset for c in self.seules if c.offset == off), None) if self.defs else None
+        for c in self.cartes if d is not None else []:
+            if c.data_offset == d:
                 return c
         raise HTTPException(404, f"Carte {off:06X} introuvable")
 
@@ -575,10 +604,17 @@ async def importer(f: UploadFile = File(...)):
         threading.Thread(target=U.apprendre_definition, args=(dst, lambda t: S.log(t, "biblio")), daemon=True).start()
     est_def = dst.suffix.lower() in DF.EXT_DEF
     if est_def and S.base is not None:
+        n, erreur = 0, ""
         try:
-            appliquer_definition(Definition(nom=dst.name))
+            n = appliquer_definition(Definition(nom=dst.name))["cartes"]
         except HTTPException as e:
-            S.log(e.detail, "attention")
+            erreur = str(e.detail)
+            S.log(erreur, "attention")
+        except Exception as e:  # noqa — fichier abîmé ou format non lu
+            erreur = f"Définition illisible : {e}"
+            S.log(erreur, "attention")
+        return {"nom": dst.name, "definition": True, "etat": S.def_etat if n else "non", "cartes": n, "erreur": erreur,
+                "bilan": _bilan()}
     return {"nom": dst.name, "definition": est_def}
 
 
@@ -667,7 +703,7 @@ def _ouvrir(o, t, auto=True):
         S.ident["universel"] = U.identifier(img)
         S.roles_universel = {}
         S.sw, S.profil = P.charger(S.base)
-        S.defs, S.def_nom = [], None
+        S.defs, S.def_nom, S.def_etat = [], None, ""
     _vehicule(p, internet=False)
     if S.fmt != "brut":
         S.log(f"{p.name} : format {S.fmt.upper()} décodé (image {len(img) // 1024} Ko, base {S.base_img:#x})", "ok")
@@ -711,7 +747,7 @@ def _ouvrir(o, t, auto=True):
     S.reco = biblio.reconnaitre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)])
     _completer_communaute()
     for c in S.defs:   # les cartes décrites donnent leur rôle directement
-        r = __import__("mapgab.reconnaissance", fromlist=["x"]).role_depuis_nom(c.nom)
+        r = _role_def(c)
         if r:
             S.reco[c.offset] = {"nom": c.nom, "role": r, "confiance": 1.0, "source": S.def_nom, "exemple": ""}
         elif c.offset in (getattr(S, "roles_universel", None) or {}):
@@ -737,6 +773,7 @@ def _ouvrir(o, t, auto=True):
     except Exception as e:  # noqa
         S.log(f"Nommage par la forme impossible : {e}", "attention")
     _formes_ouverture()
+    _nommer_structure()
     _logs_communaute_ouverture()
     S.freq = biblio.frequence_modif(S.cartes)
     if S.reco:
@@ -758,26 +795,116 @@ def _ouvrir(o, t, auto=True):
     except Exception:  # noqa
         pass
     t.avance(etape="Vérification des informations manquantes")
+    S.log("Cartes : " + _bilan()["texte"], "ok")
+    _pack_ouverture()
     threading.Thread(target=_detecter_niveau_auto, daemon=True).start()   # stage 1, 2, 3, 4 ou origine ?
     _preparer_plan_log()
     return {"identification": S.ident, "profil": S.profil["nom"], "manquants": manque, "nb_cartes": len(S.cartes),
             "definition": S.def_nom, "nb_decrites": len(S.defs), "format": S.fmt, "plan_log": S.plan_log}
 
 
+def _role_def(c):
+    """Rôle d'une carte décrite : dit par nos map packs partagés, sinon déduit de son nom."""
+    from . import reconnaissance as RC
+    return getattr(c, "role_mg", None) or RC.role_depuis_nom(c.nom)
+
+
+def _noms():
+    """{offset: nom, niveau (sûr / probable), raison…} du fichier ouvert, recalculé seulement si quelque chose a changé."""
+    from . import nommage as N
+    cle = (id(S.base), id(S.defs), S.def_etat, json.dumps((S.profil or {}).get("cartes", {}), sort_keys=True, default=str),
+           hash(tuple(sorted((o, str(r.get("nom")), str(r.get("source"))) for o, r in S.reco.items()))))
+    if S._noms_cle != cle:
+        S._noms = N.nommer(S.base, S.seules, S.profil, S.reco, S.defs, S.def_etat, S.def_nom or "",
+                           bool(S.sw) and S.sw in P.PROFILS_INTEGRES)
+        S._noms_cle = cle
+    return S._noms
+
+
+def _nommer_structure():
+    """Noms trouvés par la structure du calculateur. Ne remplace jamais un log, une définition ou un profil ; remplace les
+    suppositions « par la forme », qui se trompent plus souvent."""
+    from . import nommage as N
+    try:
+        st = N.par_structure(S.base, S.seules)
+        if not st:
+            return
+        par = {c.offset: c for c in S.cartes if not isinstance(c, DF.CarteDef)}
+        prouve = lambda r: r.get("source") == "log" or bool(S.defs and r.get("source") == S.def_nom)
+        roles = {N.TYPES[x["type"]][4] for x in st.values()} - {None}
+        for off, r in list(S.reco.items()):              # même fonction supposée ailleurs que là où elle est : fausse piste
+            if off not in st and not prouve(r) and (str(r.get("source", "")).startswith("forme") or r.get("role") in roles
+                                                   or "(variante)" in str(r.get("nom"))):
+                if off in par and par[off].nom == r.get("nom"):
+                    par[off].nom = f"CARTE_{off:06X}"
+                del S.reco[off]
+        for off, x in st.items():
+            ex = S.reco.get(off, {})
+            if off not in par or prouve(ex):
+                continue
+            nom, role = N.libelle(x["type"], x["rang"], x["sur"]), N.TYPES[x["type"]][4] or ""
+            # paire turbo ou rail : la dernière est celle de la conduite normale, les autres servent à la régénération
+            conf = (.97 if x["niveau"] == N.SUR else .75) + (.01 if x["rang"] == x["sur"] > 1 else 0)
+            S.reco[off] = {"nom": nom, "role": role, "confiance": round(conf, 2), "source": f"structure ({x['niveau']})", "exemple": ""}
+            par[off].nom = nom
+    except Exception as e:  # noqa — jamais bloquant
+        S.log(f"Nommage par la structure impossible : {e}", "attention")
+
+
+def _pack_ouverture():
+    """Carto reconnue par sa structure : la liste des cartes (jamais le fichier) rejoint les map packs partagés."""
+    from . import packs as PK, contributions as CB, maj
+    try:
+        l = PK.cartes_partageables(S.base, S.seules)
+        if S.sw and len(l) >= PK.MINI:
+            CB.noter_structure(S.sw, _famille_ouverte(), l)
+            if maj.SOURCE.exists():
+                PK.ecrire(S.sw, _famille_ouverte() or "EDC16", l, (PK.index().get(S.sw) or {}).get("vehicule", ""))
+    except Exception as e:  # noqa — jamais bloquant
+        S.log(f"Map pack partagé non préparé : {e}", "attention")
+
+
+def _bilan():
+    from . import nommage as N
+    return {**N.bilan(_noms(), _roles_ok()), "definition": S.def_nom, "etat": S.def_etat}
+
+
+@app.get("/api/reconnaissance")
+def reconnaissance_bilan():
+    S.exige()
+    return _bilan()
+
+
 def _charger_definition(chemin=None):
-    """Cherche (ou applique) un fichier de définition pour le fichier ouvert."""
+    """Cherche (ou applique) un fichier de définition pour le fichier ouvert. Une définition qui tombe de travers sur ce
+    fichier n'est pas appliquée ; d'une version proche, seules les cartes qui tombent juste sont gardées."""
+    from . import nommage as N
+    S.def_refus = ""
     sources = [(chemin, DF.lire_definition(chemin))] if chemin else biblio.definition_pour(S.base, DEFINITIONS)
     for ch, D in sources:
         if not D:
             continue
         cs, base = DF.instancier(D, S.base, S.base_img, maps.trouver_cartes(S.base, courbes=True) if D["format"] == "CSV" else None)
+        etat, total = "", len(cs)
+        if len(cs) >= 5:
+            epk = str(D.get("epk") or "").strip().encode("latin-1", "ignore")[:40]
+            etat, cs = N.concordance(cs, S.seules, len(epk) > 8 and epk in S.base)
+        for c in cs:                                      # map pack partagé : le niveau est écrit dans le titre
+            m = N.MARQUE.search(c.nom)
+            if m:
+                c.nom, c.niveau = c.nom[:m.start()], N.PROBABLE if m[1] == "probable" else N.SUR
+                c.role_mg = N.role_du_nom(c.nom)
         if len(cs) >= 5:
             with S.verrou:
-                S.defs, S.def_nom, S._cartes = cs, Path(ch).name, None
+                S.defs, S.def_nom, S.def_etat, S._cartes = cs, Path(ch).name, etat, None
+            if etat == "proche":
+                S.log(f"« {Path(ch).name} » vient d'une version proche : {len(cs)} cartes sur {total} tombent juste, les autres sont "
+                      "laissées de côté", "attention")
             S.log(f"Définition {D['format']} « {Path(ch).name} » appliquée : {len(cs)} cartes nommées avec unités", "ok")
             return len(cs)
         if chemin:
-            S.log(f"{Path(ch).name} ne correspond pas à ce fichier ({len(cs)} cartes placées)", "attention")
+            S.def_refus = etat or "non"
+            S.log(f"{Path(ch).name} ne correspond pas à ce fichier : rien n'est appliqué", "attention")
     return 0
 
 
@@ -798,9 +925,10 @@ def _transferer(source_def, auto=False):
         S.log(f"Transfert depuis {source_def['nom']} : trop peu de cartes retrouvées ({st['places']}), non appliqué", "attention")
         return st
     with S.verrou:
+        S.def_etat = "proche"
         S.defs, S.def_nom, S._cartes = res, f"{source_def['nom']} (transféré : {st['places']} cartes, {st['taux']} %)", None
     for c in res:
-        r = RC.role_depuis_nom(c.nom)
+        r = _role_def(c)
         if r:
             S.reco[c.offset] = {"nom": c.nom, "role": r, "confiance": c.confiance, "source": "transfert", "exemple": ""}
     if P.manquants(S.profil):
@@ -1044,10 +1172,12 @@ def _logs_communaute_ouverture():
     """Cartes de ce logiciel confirmées par des logs d'autres utilisateurs (même adresse, mêmes dimensions)."""
     try:
         from . import contributions as CB
-        trouves = CB.reconnaitre(S.sw, S.cartes)
+        trouves = CB.reconnaitre(S.sw, S.cartes, S.base)
         n = 0
         for off, x in trouves.items():
-            if off in S.reco and S.reco[off].get("confiance", 0) >= 0.9:
+            if off in S.reco and S.reco[off].get("confiance", 0) >= (0.99 if x.get("statut") == "certifiee" else 0.9):
+                continue
+            if x.get("statut") == "ailleurs":            # log valable, mais la carte de ce fichier est différente
                 continue
             c = S.carte(off)
             if not c.nom or c.nom.startswith("CARTE_"):
@@ -1059,8 +1189,10 @@ def _logs_communaute_ouverture():
                                "source": f"communauté (log, NON CONFIRMÉ : {x['confirmations']} source)", "exemple": ""}
                 n += 1
                 continue
-            S.reco[off] = {"nom": x["nom"], "role": x["role"], "confiance": 0.9,
-                           "source": f"communauté (log, {'source sûre' if x.get('statut') == 'sure' else str(x['confirmations']) + ' sources'})",
+            certifie = x.get("statut") == "certifiee"
+            S.reco[off] = {"nom": x["nom"], "role": x["role"], "confiance": 0.98 if certifie else 0.9,
+                           "source": "communauté (certifié par un log MapGab)" if certifie else
+                           f"communauté (log, {'source sûre' if x.get('statut') == 'sure' else str(x['confirmations']) + ' sources'})",
                            "exemple": ""}
             n += 1
         if n:
@@ -1073,12 +1205,12 @@ def _formes_ouverture():
     """1. Une définition (DAMOS, A2L, XDF, KP) est appliquée : MapGab en tire des formes ANONYMES (dimensions, plages
     d'axes et de valeurs, rôle) qui lui servent ensuite sur toutes les cartos de la même famille.
     2. Les cartes encore sans rôle sont reconnues par leur forme (règles MapGab + formes apprises et partagées)."""
-    from . import forme as FO, reconnaissance as RC
+    from . import forme as FO
     fam = _famille_ouverte()
     try:
         connus = {}
         for c in S.defs:
-            r = RC.role_depuis_nom(c.nom)
+            r = _role_def(c)
             if r in FO.NOMS:
                 connus[c.offset] = r
         if connus:
@@ -1917,10 +2049,10 @@ def mappack_exporter(b: Pack):
     sortie = DEFINITIONS / f"{Path(S.nom).stem}_MapGab.{fmt}"
     with PG.Tache(f"Export map pack {fmt.upper()}", type_="analyse"):
         try:
-            p, avert = MP.exporter(S.cartes, S.profil or {}, bytes(S.travail), sortie, S.sw or "")
+            p, avert = MP.exporter(S.cartes, S.profil or {}, bytes(S.travail), sortie, S.sw or "", _noms())
         except Exception as e:  # noqa
             raise HTTPException(500, f"Export impossible : {e}")
-    n_noms = sum(1 for c in S.cartes if c.nom and not c.nom.startswith("CARTE_"))
+    n_noms = len(_noms())
     S.log(f"Map pack {fmt.upper()} : {p} ({len(S.cartes)} cartes, dont {n_noms} nommées)", "ok")
     if sys.platform == "win32":
         try:
@@ -1928,6 +2060,43 @@ def mappack_exporter(b: Pack):
         except OSError:
             pass
     return {"chemin": str(p), "cartes": len(S.cartes), "nommees": n_noms, "avertissements": avert}
+
+
+class PackPartage(BaseModel):
+    logiciel: str
+    format: str = "xdf"
+
+
+@app.get("/api/packs")
+def packs_liste():
+    """Map packs partagés, trouvés par MapGab, par numéro de logiciel."""
+    from . import packs as PK, mappack as MP
+    return {"ouvert": S.sw if S.base is not None else "", "kp": MP.disponible(),
+            "packs": [{"logiciel": k, **{c: v.get(c, "") for c in ("famille", "vehicule", "cartes", "sures")}} for k, v in PK.index().items()]}
+
+
+@app.post("/api/packs/telecharger")
+def packs_telecharger(b: PackPartage):
+    from . import packs as PK, mappack as MP
+    src = PK.chemin(b.logiciel)
+    if not src:
+        raise HTTPException(404, "Pas de map pack partagé pour ce logiciel")
+    dossier = RACINE / "map_packs"
+    dossier.mkdir(exist_ok=True)
+    try:
+        if b.format == "kp":
+            p = MP.convertir(src, dossier / f"MapGab_{src.stem}.kp")
+        else:
+            p = Path(shutil.copy2(src, dossier / f"MapGab_{src.stem}.xdf"))
+    except Exception as e:  # noqa
+        raise HTTPException(500, f"Map pack non créé : {e}")
+    S.log(f"Map pack partagé enregistré : {p}", "ok")
+    if sys.platform == "win32":
+        try:
+            subprocess.Popen(["explorer", "/select,", str(p)])
+        except OSError:
+            pass
+    return {"chemin": str(p)}
 
 
 # ======================================================================
@@ -1990,7 +2159,7 @@ def auto_expertise(raison="ouverture", appliquer=True):
             if MP.disponible():
                 DEFINITIONS.mkdir(parents=True, exist_ok=True)
                 MP.exporter(S.cartes, S.profil or {}, bytes(S.travail),
-                            DEFINITIONS / f"{Path(S.nom).stem}_MapGab.kp", S.sw or "")
+                            DEFINITIONS / f"{Path(S.nom).stem}_MapGab.kp", S.sw or "", _noms())
         except Exception as e:  # noqa
             S.log(f"Map pack automatique : {e}", "attention")
     except Exception as e:  # noqa
@@ -2156,8 +2325,21 @@ def appliquer_definition(d: Definition):
     n = _charger_definition(str(_chemin(d.nom)))
     if not n:
         raise HTTPException(400, "Cette définition ne correspond pas au fichier ouvert")
+    from . import reconnaissance as RC
+    logs = {o: r for o, r in S.reco.items() if r.get("source") == "log"}
     S.reco = biblio.reconnaitre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)])
     _completer_communaute()
+    for c in S.defs:                                     # les cartes décrites donnent leur rôle directement
+        r = _role_def(c)
+        if r:
+            S.reco[c.offset] = {"nom": c.nom, "role": r, "confiance": 1.0 if S.def_etat == "correspond" else 0.85,
+                                "source": S.def_nom, "exemple": ""}
+    _nommer_structure()
+    _logs_communaute_ouverture()
+    S.reco.update({o: r for o, r in logs.items() if any(c.offset == o for c in S.cartes)})
+    if P.manquants(S.profil):
+        RC.profil_auto(S.reco, S.profil)
+    _preparer_plan_log(annoncer=False)
     return {"cartes": n}
 
 
@@ -2165,15 +2347,16 @@ def appliquer_definition(d: Definition):
 @app.get("/api/cartes")
 def cartes():
     S.exige()
-    roles = S.roles()
+    roles, noms = S.roles(), _noms()
     out = []
     for c in S.cartes:
-        if c.ny == 1 and c.offset not in roles and c.offset not in S.reco and not isinstance(c, DF.CarteDef):
+        if c.ny == 1 and c.offset not in noms and c.offset not in roles and c.offset not in S.reco and not isinstance(c, DF.CarteDef):
             continue
         mod = bytes(S.travail[c.data_offset:c.fin]) != S.base[c.data_offset:c.fin]
         rc = S.reco.get(c.offset, {})
         est_def = isinstance(c, DF.CarteDef)
-        out.append({"offset": c.offset, "nom": c.nom if est_def else (rc.get("nom") or c.nom), "adresse": hex(c.offset),
+        nm = noms.get(c.offset, {})
+        out.append({"niveau": nm.get("niveau", ""), "raison": nm.get("raison", ""), "offset": c.offset, "nom": c.nom if est_def else (nm.get("nom") or rc.get("nom") or c.nom), "adresse": hex(c.offset),
                     "taille": f"{c.nx}×{c.ny}", "decrite": est_def, "unite": getattr(c, "unite", ""),
                     "transfert": f"{getattr(c, 'methode', '')} · {getattr(c, 'confiance', 1):.0%}" if getattr(c, "methode", "") else "",
                     "role": roles.get(c.offset, "") or (P.ROLES[rc["role"]][0] if rc.get("role") else ""),
@@ -2181,7 +2364,7 @@ def cartes():
                     "preparateurs": S.freq.get(c.offset, 0),
                     "categorie": c.categorie, "modifiee": mod,
                     "x": f"{c.axe_x[0]}…{c.axe_x[-1]}", "y": f"{c.axe_y[0]}…{c.axe_y[-1]}" if c.axe_y else ""})
-    out.sort(key=lambda r: (r["role"] == "", not r["modifiee"], not r["reconnue"], not r["decrite"], -r["preparateurs"], r["offset"]))
+    out.sort(key=lambda r: (r["role"] == "", {"sûr": 0, "probable": 1}.get(r["niveau"], 2), not r["modifiee"], not r["reconnue"], not r["decrite"], -r["preparateurs"], r["offset"]))
     return out
 
 
@@ -2189,8 +2372,8 @@ def cartes():
 def carte(off: int):
     S.exige()
     c = S.carte(off)
-    rc = S.reco.get(c.offset, {})
-    return {"nom": (rc.get("nom") + " · " + c.nom) if rc.get("nom") and rc.get("nom") != c.nom else c.nom,
+    rc, nm = S.reco.get(c.offset, {}), _noms().get(c.offset, {})
+    return {"niveau": nm.get("niveau", ""), "raison": nm.get("raison", ""), "nom": nm.get("nom") if nm and not isinstance(c, DF.CarteDef) else (rc.get("nom") + " · " + c.nom) if rc.get("nom") and rc.get("nom") != c.nom else c.nom,
             "role": S.roles().get(c.offset, "") or (P.ROLES[rc["role"]][0] if rc.get("role") else ""), "offset": hex(c.offset), "donnees": hex(c.data_offset),
             "ordre": maps.ORDRE[c.endian], "axe_x": list(c.axe_x), "axe_y": list(c.axe_y) or [0],
             "base": c.lire(S.base).tolist(), "travail": c.lire(bytes(S.travail)).tolist(),
@@ -2307,6 +2490,7 @@ class Stage(BaseModel):
     stage: str
     materiel: dict | None = None             # vrai stage 2 : {"intercooler": bool, "ligne": bool, "embrayage_nm": int}
     style: str = "mapgab"                    # « mapgab » (recette MapGab, poussée) ou « pro » (appris sur la bibliothèque)
+    accepte: bool = False                    # averti que des cartes ne sont que probables, l'utilisateur continue
 
 
 def _origine_ouverte():
@@ -2314,7 +2498,7 @@ def _origine_ouverte():
     cle = (S.nom, id(S.base), json.dumps((S.profil or {}).get("cartes", {}), sort_keys=True), len(S.cartes))
     if getattr(S, "_origine_cle", None) != cle:
         try:
-            S._origine = OG.analyser(S.base, _chemin(S.nom), S.profil, S.cartes, S.sw, ORIGINE)
+            S._origine = OG.analyser(S.base, _chemin(S.nom), S.profil, S.calculs, S.sw, ORIGINE)
         except Exception as e:  # noqa — jamais bloquant
             S.log(f"Contrôle de l'origine indisponible : {e}", "attention")
             S._origine = {"etat": "inconnue", "origine": None, "nom": None, "roles": [], "niveau": None, "texte": ""}
@@ -2338,7 +2522,7 @@ def _chercher_objectifs(materiel):
     ori = org["origine"] or bytes(S.base)
     with PG.Tache("Essais au banc virtuel", type_="analyse") as t:
         try:
-            r = OB.chercher(bytes(S.base), ori, S.profil, S.cartes, materiel,
+            r = OB.chercher(bytes(S.base), ori, S.profil, S.calculs, materiel,
                             avance=lambda i, n: t.avance(fait=i, total=n, etape=f"Essai {i} / {n}"))
         except ValueError as e:
             raise HTTPException(400, str(e))
@@ -2352,8 +2536,8 @@ def objectif_comparer(o: Objectif):
     fiches = []
     for k, g in r["reglages"].items():
         d = bytearray(S.base)
-        OB.appliquer(d, ori, S.profil, S.cartes, g, r["moteur"], r["R"])
-        fiches.append(OB.fiche(k, d, ori, bytes(S.base) if org["etat"] == "modifiee" else None, S.profil, S.cartes))
+        OB.appliquer(d, ori, S.profil, S.calculs, g, r["moteur"], r["R"])
+        fiches.append(OB.fiche(k, d, ori, bytes(S.base) if org["etat"] == "modifiee" else None, S.profil, S.calculs))
     S.log(f"Réglage par objectif : {r['essais']} essais au banc virtuel, {len(fiches)} proposition(s)", "banc")
     return json.loads(json.dumps({"fiches": fiches, "essais": r["essais"], "materiel_complet": r["complet"],
                                   "avertissement": org["texte"] if org["etat"] in OG.AVERTIR else "",
@@ -2373,7 +2557,7 @@ def objectif_appliquer(o: Objectif):
     with S.verrou:
         S.travail, S.journal, S.n_enregistre = bytearray(S.base), [], 0
         S.journal += [{**e, "source": f"objectif {OB.OBJECTIFS[k]['titre'].lower()}"} for e in
-                      OB.appliquer(S.travail, ori, S.profil, S.cartes, r["reglages"][k], r["moteur"], r["R"])]
+                      OB.appliquer(S.travail, ori, S.profil, S.calculs, r["reglages"][k], r["moteur"], r["R"])]
     S.stage_applique, S.n_stage = f"objectif_{k}", len(S.journal)
     if org["etat"] == "modifiee":
         S.log(f"Carto déjà modifiée : les cartes de puissance sont recalculées depuis l'origine « {org['nom']} », le reste du "
@@ -2395,6 +2579,13 @@ def lister_stages():
     return r
 
 
+@app.get("/api/stage/avis")
+def stage_avis(stage: str):
+    """Avant d'appliquer : les cartes du stage qui ne sont que probables (averti, jamais bloqué)."""
+    S.exige()
+    return {"faibles": _cartes_peu_sures(stage)}
+
+
 def _cartes_peu_sures(stage):
     """Cartes que la recette modifierait mais dont l'identité n'est que supposée (déduite / hypothèse / inconnue)."""
     from . import savoir, identlog
@@ -2411,6 +2602,8 @@ def _cartes_peu_sures(stage):
             off = int(adr, 16) if isinstance(adr, str) else int(adr)
             row = db.execute("SELECT niveau FROM savoir_etat WHERE logiciel=? AND offset=?", (S.sw or "", off)).fetchone()
             src = (S.reco.get(off) or {}).get("source", "")
+            if (_noms().get(off) or {}).get("niveau") == "sûr":
+                continue
             if row and rang.get(row[0], 0) < rang["extraite"] and src not in ("profil", "log") and not S.def_nom:
                 faibles.append(f"{P.ROLES[r][0]} ({hex(off)}, {savoir.LIBELLES[row[0]]})")
     return faibles
@@ -2422,10 +2615,10 @@ def appliquer_stage(s: Stage):
     org = _origine_ouverte()
     faibles = _cartes_peu_sures(s.stage)
     if faibles:
-        msg = ("Stage refusé par sécurité : ces cartes ne sont que supposées — " + " ; ".join(faibles)
-               + ". Confirme-les par les logs guidés de l'onglet Identification.")
-        S.log(msg, "danger")
-        raise HTTPException(400, msg)
+        msg = "Cartes seulement probables : " + " ; ".join(faibles) + ". Un log guidé (onglet Identification) les confirmerait."
+        S.log(msg, "attention")
+        if not s.accepte:
+            raise HTTPException(409, msg)
     with S.verrou:
         S.travail, S.journal, S.n_enregistre = bytearray(S.base), [], 0
         S.log(("Application de la carto Contrôle technique" if str(s.stage).lower() == "ct" else
@@ -2436,7 +2629,7 @@ def appliquer_stage(s: Stage):
         try:
             from . import biblio as _B
             recette.appliquer(S.travail, S.profil, s.stage, S.journal, log=lambda t: S.log(t, "modif"),
-                              cartes=S.cartes, materiel=s.materiel, style=s.style,
+                              cartes=S.calculs, materiel=s.materiel, style=s.style,
                               ecu=_B._ecu_court(bytes(S.base)) or "")
         except ValueError as e:
             S.log(str(e), "danger")
@@ -2462,7 +2655,7 @@ def stage_niveau():
     from . import niveau_stage as NS
     S.exige()
     org = _origine_ouverte()
-    d = NS.detecter(S.base, S.profil, S.cartes, ori=org["origine"], nom=org["nom"])
+    d = NS.detecter(S.base, S.profil, S.calculs, ori=org["origine"], nom=org["nom"])
     if org["niveau"]:                      # le journal de MapGab sait quel stage il a appliqué : plus sûr que les écarts
         d["niveau"] = org["niveau"].replace("stage ", "")
     S.niveau_stage = d
@@ -2478,7 +2671,7 @@ def stage_propre(p: Propre):
     with S.verrou:
         avant = len(S.journal)
         try:
-            recette.stage_propre(S.travail, S.profil, S.cartes, p.niveau, ori=ori, journal=S.journal,
+            recette.stage_propre(S.travail, S.profil, S.calculs, p.niveau, ori=ori, journal=S.journal,
                                  log=lambda t: S.log(t, "modif"))
         except ValueError as e:
             S.log(str(e), "danger")
@@ -2533,7 +2726,7 @@ def _detecter_niveau_auto():
     try:
         from . import niveau_stage as NS
         org = _origine_ouverte()
-        d = NS.detecter(S.base, S.profil, S.cartes, ori=org["origine"], nom=org["nom"])
+        d = NS.detecter(S.base, S.profil, S.calculs, ori=org["origine"], nom=org["nom"])
         if org["niveau"]:
             d["niveau"] = org["niveau"].replace("stage ", "")
         S.niveau_stage = d
@@ -2658,7 +2851,7 @@ def _ident_plan():
     from . import guide, identlog
     connecte = DIAG.session is not None
     lent = connecte and "KWP" in (getattr(DIAG.session, "nom", "") or "")
-    ok, faits = _roles_ok(), _faits()
+    ok, faits = _roles_ok() - set(_bilan()["doute_roles"]), _faits()      # une carte seulement probable reste à confirmer
     limite = identlog.MAX_CANAUX_KLINE + 1 if lent else identlog.MAX_CANAUX
     etapes = []
     for e in guide.ETAPES:
@@ -2883,7 +3076,7 @@ def _banc_virtuel():
         try:
             from . import objectif as OB
             r["alertes"] += [{"niveau": "attention", "texte": t}
-                             for t in OB.cassures_pedale(bytes(S.travail), ref or S.base, S.profil, S.cartes)]
+                             for t in OB.cassures_pedale(bytes(S.travail), ref or S.base, S.profil, S.calculs)]
         except Exception as e:  # noqa — un contrôle en plus ne doit jamais casser le banc
             S.log(f"Contrôle de douceur indisponible : {e}", "attention")
     r["origine"] = {"etat": org["etat"], "nom": org["nom"], "texte": org["texte"]}
@@ -3561,7 +3754,7 @@ def _apres_log(nom):
                 continue
             k = c["candidats"][0]
             if k["certitude"] == "sûre" and c["role"] in P.ROLES and c["role"] in attendus:
-                identlog_valider(Validation(offset=k["offset"], role=c["role"], nom=P.ROLES[c["role"]][0]))
+                identlog_valider(Validation(offset=k["offset"], role=c["role"], nom=P.ROLES[c["role"]][0], log=nom, preuve=k.get("preuve")))
                 confirmes.append(P.ROLES[c["role"]][0])
             else:
                 a_voir.append(f"{c['consigne']} → {k['carte']} ({k['certitude']}, R² {k['r2']})")
@@ -4000,7 +4193,7 @@ def _analyser_log_stage(nom, ls):
             jumelles = [x for x in c["candidats"] if P.ROLES[c["role"]][1] and k["r2"] > 0.99 and x["r2"] >= k["r2"] - 0.002]
             if k["certitude"] == "sûre" or len(jumelles) > 1:
                 for x in (jumelles if len(jumelles) > 1 else [k]):
-                    identlog_valider(Validation(offset=x["offset"], role=c["role"], nom=P.ROLES[c["role"]][0]))
+                    identlog_valider(Validation(offset=x["offset"], role=c["role"], nom=P.ROLES[c["role"]][0], log=nom, preuve=x.get("preuve")))
                 confirmes.append(c["role"])
             else:
                 a_voir.append(f"{P.ROLES[c['role']][0]} → {k['carte']} ({k['certitude']}, R² {k['r2']})")
@@ -4442,6 +4635,23 @@ class Validation(BaseModel):
     offset: int
     role: str
     nom: str
+    log: str = ""                 # log qui l'a prouvée
+    preuve: dict | None = None    # points anonymes du log (certificat.py)
+
+
+def _certificat(v):
+    """(partageable, preuve) : la preuve n'accompagne la carte que si le log a été fait et signé par MapGab. Un log pris sur
+    une voiture dont le logiciel n'est pas celui du fichier ouvert reste valable ici, mais n'est pas partagé."""
+    from . import certificat as CE
+    try:
+        f = CE.lire(DG.chemin_log(v.log)) if v.log else None
+    except Exception:  # noqa
+        f = None
+    if f and f.get("logiciel_voiture") and S.sw and f["logiciel_voiture"] != S.sw:
+        S.log(f"Le logiciel lu dans la voiture ({f['logiciel_voiture']}) n'est pas celui du fichier ouvert ({S.sw}) : la carte est "
+              "gardée ici, mais pas partagée", "attention")
+        return False, None
+    return True, v.preuve if f and CE.valable(v.preuve) else None
 
 
 @app.post("/api/identlog/valider")
@@ -4473,7 +4683,9 @@ def identlog_valider(v: Validation):
     if v.role in P.ROLES:                         # partageable : rôle prouvé par un log (nom générique MapGab)
         try:
             from . import contributions as CB
-            CB.noter_role(S.sw, _famille_ouverte(), c, v.role, P.ROLES[v.role][0])
+            partage, preuve = _certificat(v)
+            if partage:
+                CB.noter_role(S.sw, _famille_ouverte(), c, v.role, P.ROLES[v.role][0], preuve=preuve)
         except Exception as e:  # noqa
             S.log(f"Contribution non enregistrée : {e}", "attention")
     S.log(f"{c.nom} validée comme « {v.nom} » — ajoutée au profil et à la bibliothèque", "ok")
@@ -4854,7 +5066,7 @@ def ralenti_ajuster(r: Ralenti):
     S.exige()
     with S.verrou:
         try:
-            j = recette.ralenti(S.travail, S.profil, S.cartes, r.delta, r.chaud, log=lambda t: S.log(t, "modif"))
+            j = recette.ralenti(S.travail, S.profil, S.calculs, r.delta, r.chaud, log=lambda t: S.log(t, "modif"))
             for e in j:
                 e.update(source="réglage du ralenti", role_cle="consigne_ralenti",
                          detail=f"{r.delta:+d} tr/min" + (" moteur chaud" if r.chaud else ""))

@@ -88,6 +88,16 @@ def _r2_lin(X, cible):
     return float(1 - np.sum(res ** 2) / tot) if tot > 0 else 0.0
 
 
+def _preuve(D, r, masque=None):
+    """Points anonymes qui prouvent la carte r (voir certificat.py)."""
+    from .certificat import points
+    ix, iy, it = r.pop("_i")
+    m = ~(np.isnan(D[ix]) | np.isnan(D[it]) | (np.isnan(D[iy]) if iy is not None else False))
+    if masque is not None:
+        m &= masque
+    return {"r2": r["r2"], "pts": points(D[ix][m] * r["echelle_x"], D[iy][m] * r["echelle_y"] if iy is not None else None, D[it][m])}
+
+
 def identifier(cartes, data, log, max_par_cible=3, prog=None):
     cols = log["colonnes"]
     D = [_num(c) for c in log["donnees"]]
@@ -178,7 +188,7 @@ def identifier(cartes, data, log, max_par_cible=3, prog=None):
                                        "entree_y": cols[iy] if iy is not None else "", "echelle_y": ky,
                                        "r2": round(r2, 4), "gain_sur_lineaire": round(gain, 4),
                                        "confiance": round(min(1.0, 0.6 * r2 + 0.4 * min(1, max(0, gain) * 10 + (0.5 if r2 > 0.99 else 0))), 2),
-                                       "consigne": cols[it], "role": role})
+                                       "consigne": cols[it], "role": role, "_i": (ix, iy, it)})
     out = []
     for it, cle, role in cibles:
         meilleurs = {}
@@ -188,6 +198,7 @@ def identifier(cartes, data, log, max_par_cible=3, prog=None):
         for i, r in enumerate(top):    # « sûr » si nettement devant le suivant
             marge = r["r2"] - (top[i + 1]["r2"] if i + 1 < len(top) else 0.8)
             r["certitude"] = "sûre" if i == 0 and r["r2"] > 0.99 and marge > 0.01 else ("probable" if i == 0 and r["r2"] > 0.97 else "possible")
+            r["preuve"] = _preuve(D, r)
         out.append({"consigne": cols[it], "role": role, "candidats": top})
     out += identifier_derivees(cartes, data, cols, D, max_par_cible)
     return {"cibles": out, "entrees": [cols[i] for i in entrees], "points": int(len(D[0])), "qualite": qualite}
@@ -266,6 +277,8 @@ def identifier_derivees(cartes, data, cols, D, max_par_cible=3):
     for libelle, role, ix, iy, it, masque, dim in taches:
         top = _ajuster(cartes, data, D, ix, iy, it, masque, dim)[:max_par_cible]
         for i, r in enumerate(top):
+            r["_i"] = (ix, iy, it)
+            r["preuve"] = _preuve(D, r, masque)
             marge = r["r2"] - (top[i + 1]["r2"] if i + 1 < len(top) else 0.8)
             r.update(entree_x=cols[ix], entree_y=cols[iy] if iy is not None else "", consigne=libelle, role=role,
                      confiance=round(r["r2"], 2),

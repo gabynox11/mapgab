@@ -32,6 +32,7 @@ input[type=number]{width:90px}
 .btn.principal:hover{background:var(--accent2)}
 .btn:disabled{opacity:.5;cursor:wait}
 .puce{padding:4px 10px;border-radius:20px;background:var(--panneau2);border:1px solid var(--bord);font-size:12px;white-space:nowrap}
+.puce.niv{padding:1px 7px;font-size:11px}
 .puce.vide{color:var(--doux)}
 .puce.ok{border-color:var(--ok);color:var(--ok)}
 .puce.attention{border-color:var(--attention);color:var(--attention)}

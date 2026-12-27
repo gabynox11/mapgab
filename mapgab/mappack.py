@@ -50,8 +50,9 @@ def _axe(adr, endian):
             "value": {"conversion": {"factor": 1.0, "offset": 0.0}, "precision": 0, "units": ""}}
 
 
-def modele(cartes, profil, nom_projet, sw=""):
-    """Modèle xdfkit (schema 1) des cartes trouvées par MapGab, nommées et rangées par dossier."""
+def modele(cartes, profil, nom_projet, sw="", noms=None):
+    """Modèle xdfkit (schema 1) des cartes trouvées par MapGab, nommées et rangées par dossier. noms : voir nommage.py."""
+    noms = noms or {}
     roles = {}
     for role in P.ROLES:
         for off in P.adresses(profil or {}, role):
@@ -71,24 +72,29 @@ def modele(cartes, profil, nom_projet, sw=""):
         nom = c.nom or f"CARTE_{c.offset:06X}"
         if role and nom.startswith("CARTE_"):
             nom = f"{lib} {c.offset:06X}"
+        nm = noms.get(c.offset) or {}
+        if nm:
+            nom = nm["nom"]
         cle = nom
         while cle in vus:
             cle += "_"
         vus.add(cle)
         ech = ECHELLE_ROLE.get(role)
         f = P.ECHELLES[ech] if ech else 1.0
-        if role:
+        if nm.get("type"):                                  # nom trouvé par MapGab : son dossier, son unité, son niveau
+            cat, f = nm["dossier"], nm["facteur"]
+        elif role:
             cat = DOSSIERS.get(role, "Identifiées")
         elif not nom.startswith("CARTE_"):
             cat = "Identifiées (" + (nom.split("_")[0] if "_" in nom else "autres") + ")"
         else:
             cat = "Détectées (à identifier)"
         ax = c.offset + (4 if c.format == "A" else 2)
-        o = {"key": _txt(cle), "id": _txt(cle), "description": _txt(lib or (c.categorie or "")),
+        o = {"key": _txt(cle), "id": _txt(cle), "description": _txt(f"{nm['niveau']} : {nm['raison']}" if nm else lib or (c.categorie or "")),
              "categories": [dossier(cat)],
              "address": f"0x{c.data_offset:X}", "data": {"bits": 16, "endian": e},
              "value": {"conversion": {"factor": f, "offset": 0.0}, "precision": 3 if ech == "lambda" else
-                       (2 if ech == "quantite" else 1 if f < 1 else 0), "units": UNITES.get(ech, "")}}
+                       (2 if ech == "quantite" or f < .1 else 1 if f < 1 else 0), "units": _txt(nm.get("unite") or UNITES.get(ech, ""))}}
         if c.ny <= 1:
             o.update(shape="1d", rows=1, cols=c.nx, x=_axe(ax, e))
         else:
@@ -102,7 +108,7 @@ def modele(cartes, profil, nom_projet, sw=""):
             "categories": [{"id": i + 2, "name": _txt(n)} for i, n in enumerate(noms_dossiers)], "objects": objets}
 
 
-def exporter(cartes, profil, image: bytes, sortie: Path, sw=""):
+def exporter(cartes, profil, image: bytes, sortie: Path, sw="", noms=None):
     """Écrit le map pack (.kp WinOLS ou .xdf TunerPro selon l'extension). Renvoie (chemin, avertissements)."""
     if not disponible():
         raise RuntimeError("xdfkit absent (MapGab\\outils\\xdfkit)")
@@ -110,13 +116,24 @@ def exporter(cartes, profil, image: bytes, sortie: Path, sw=""):
     fmt = "xdf" if sortie.suffix.lower() == ".xdf" else "kp"
     with tempfile.TemporaryDirectory() as t:
         mj, img = Path(t) / "modele.json", Path(t) / "image.bin"
-        mj.write_text(json.dumps(modele(cartes, profil, sortie.stem, sw), ensure_ascii=False), encoding="utf-8")
+        mj.write_text(json.dumps(modele(cartes, profil, sortie.stem, sw, noms), ensure_ascii=False), encoding="utf-8")
         args = ["-f", fmt, "--force", str(mj), str(sortie)]
         if fmt == "xdf":
             img.write_bytes(image)
             args[0:0] = ["-i", str(img)]
         avert = _run(args)
     return sortie, avert
+
+
+def convertir(xdf, sortie):
+    """Map pack partagé (.xdf) → .kp WinOLS."""
+    if not disponible():
+        raise RuntimeError("xdfkit absent (MapGab\\outils\\xdfkit)")
+    with tempfile.TemporaryDirectory() as t:
+        x = Path(t) / "pack.xdf"
+        x.write_text(_txt(Path(xdf).read_text(encoding="utf-8")), encoding="utf-8")
+        _run(["-f", "kp", "--force", str(x), str(sortie)])
+    return Path(sortie)
 
 
 def lire_kp(chemin):

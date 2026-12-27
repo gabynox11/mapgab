@@ -1,0 +1,205 @@
+{
+ "format": "mapgab-packs/1",
+ "packs": {
+  "1037372048": {
+   "famille": "EDC16C8",
+   "vehicule": "Alfa GT 1.9 JTDM 150 ch",
+   "cartes": 30,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037372048.xdf"
+  },
+  "1037377779": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 147 1.9 JTDM 120 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037377779.xdf"
+  },
+  "1037377871": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 159 1.9 JTDM 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037377871.xdf"
+  },
+  "1037377872": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 159 1.9 JTDM 136 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037377872.xdf"
+  },
+  "1037377947": {
+   "famille": "EDC16",
+   "vehicule": "Fiat Croma",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037377947.xdf"
+  },
+  "1037379005": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 147 1.9 JTDM 120 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037379005.xdf"
+  },
+  "1037379006": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa GT 1.9 JTDM 16V 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037379006.xdf"
+  },
+  "1037379380": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 147 1.9 JTD 16V 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037379380.xdf"
+  },
+  "1037379445": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 159 1.9 JTD 120 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037379445.xdf"
+  },
+  "1037379446": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 166",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037379446.xdf"
+  },
+  "1037379905": {
+   "famille": "EDC16",
+   "vehicule": "Fiat Doblo",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037379905.xdf"
+  },
+  "1037380494": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 159 1.9 JTD 16V 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037380494.xdf"
+  },
+  "1037386724": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 147 1.9 JTDM 120 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037386724.xdf"
+  },
+  "1037386726": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 1.9 JTD 150 ch",
+   "cartes": 27,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037386726.xdf"
+  },
+  "1037386727": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 147 1.9 JTDM 150 ch",
+   "cartes": 27,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037386727.xdf"
+  },
+  "1037389875": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 159 2.4 JTDM 200 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037389875.xdf"
+  },
+  "1037389889": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 159 1.9 JTD 16V 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037389889.xdf"
+  },
+  "1037391754": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 159 1.9 JTD 16V 150 ch",
+   "cartes": 25,
+   "sures": 20,
+   "prouvees": 0,
+   "fichier": "EDC16/1037391754.xdf"
+  },
+  "1037394529": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 1.9 JTD 115 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037394529.xdf"
+  },
+  "1037394532": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 159 1.9 JTD 16V 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037394532.xdf"
+  },
+  "1037395299": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa GT 1.9 JTDM Q2 170 ch",
+   "cartes": 26,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037395299.xdf"
+  },
+  "1037398252": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 159 1.9 JTD 16V 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037398252.xdf"
+  },
+  "1037398255": {
+   "famille": "EDC16C39",
+   "vehicule": "Alfa 159 1.9 JTD 16V 150 ch",
+   "cartes": 28,
+   "sures": 24,
+   "prouvees": 0,
+   "fichier": "EDC16/1037398255.xdf"
+  },
+  "1037400513": {
+   "famille": "EDC16C39",
+   "vehicule": "Lancia Delta / Fiat Bravo 2.0 Multijet",
+   "cartes": 23,
+   "sures": 18,
+   "prouvees": 0,
+   "fichier": "EDC16/1037400513.xdf"
+  },
+  "1037501103": {
+   "famille": "EDC16",
+   "vehicule": "Alfa 147 1.9 JTD 150 ch",
+   "cartes": 23,
+   "sures": 18,
+   "prouvees": 0,
+   "fichier": "EDC16/1037501103.xdf"
+  }
+ }
+}

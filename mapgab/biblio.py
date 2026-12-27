@@ -463,7 +463,8 @@ def definition_pour(data: bytes, dossier_local=None):
         if (e and len(e) > 8 and e in data) or (sw and lsw == sw):
             cands.append(chemin)
     if dossier_local:
-        cands += [str(p) for p in Path(dossier_local).iterdir() if p.suffix.lower() in DESC_EXT]
+        cands += [str(p) for p in Path(dossier_local).iterdir() if p.suffix.lower() in DESC_EXT
+                  and not re.search(r"_MapGab$", p.stem)]        # nos propres exports ne sont pas des définitions
     for chemin in dict.fromkeys(cands):
         if not Path(chemin).exists():
             continue

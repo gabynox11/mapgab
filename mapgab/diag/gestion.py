@@ -315,6 +315,11 @@ class Diagnostic:
             nom = self.fichier.name
             self.fichier.close()
             self.fichier, self.ecriv = None, None
+            try:                                     # log fait par MapGab : signé (il servira de certificat)
+                from ..certificat import signer
+                signer(nom, self.mode, self.cols, self.ident)
+            except Exception as e:  # noqa — jamais bloquant
+                self.log(f"Log non signé : {e}")
             self.log(f"Enregistrement terminé : {Path(nom).name}")
             if self.apres_log:
                 threading.Thread(target=self.apres_log, args=(Path(nom).name,), daemon=True).start()

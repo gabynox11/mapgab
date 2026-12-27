@@ -169,7 +169,7 @@ async function importer(f) {
   const fd = new FormData(); fd.append("f", f);
   const r = await api("/api/importer", {method:"POST", body:fd});
   await rafraichir();
-  if (r.definition) { toast("Définition importée : " + r.nom); if (etat.ouvert) chargerCartes(); return; }
+  if (r.definition) { if (etat.ouvert && r.etat) definitionImportee(r); else toast("Définition importée : " + r.nom + ". Elle servira à la prochaine carto ouverte."); return; }
   ouvrir(r.nom);
 }
 // modifications non enregistrées retrouvées au démarrage : proposées, jamais reprises toutes seules
@@ -232,16 +232,16 @@ $("#btnEnregistrer").onclick = async () => {
 function majApresModif() { rafraichir(); if (etat.carte != null) afficherCarte(etat.carte); if ($("#v-cartes").classList.contains("actif")) chargerCartes(); }
 
 // ---------- cartes ----------
-async function chargerCartes() { etat.cartes = await api("/api/cartes"); filtrerCartes(); }
+async function chargerCartes() { etat.cartes = await api("/api/cartes"); filtrerCartes(); chargerBilan(); }
 $("#rechCarte").oninput = filtrerCartes; $("#chkRoles").onchange = filtrerCartes;
 function filtrerCartes() {
   const q = $("#rechCarte").value.toLowerCase(), roles = $("#chkRoles").checked;
   const l = etat.cartes.filter(c => (!roles || c.role) && (!q || (c.nom + c.role + c.offset.toString(16)).toLowerCase().includes(q)));
   $("#listeCartes").innerHTML = l.map(c => `<div class="ligne-carte ${c.offset === etat.carte ? "sel" : ""}" data-o="${c.offset}">
-     <div class="n">${c.nom} <span>${c.modifiee ? '<i class="point" title="modifiée"></i>' : ""} <span class="petit">${c.taille}</span></span></div>
-     ${c.role ? `<div class="r">${c.role}</div>` : `<div class="c">${c.categorie}</div>`}
+     <div class="n">${c.nom} <span>${c.niveau ? `<span class="puce niv ${c.niveau === "sûr" ? "ok" : "attention"}" title="${echap(c.raison)}">${c.niveau}</span> ` : ""}${c.modifiee ? '<i class="point" title="modifiée"></i>' : ""} <span class="petit">${c.taille}</span></span></div>
+     ${c.niveau && !c.decrite ? `<div class="c">${echap(c.raison)}</div>` : c.role ? `<div class="r">${c.role}</div>` : `<div class="c">${c.categorie}</div>`}
      ${c.decrite ? `<div class="c">${c.transfert ? "🔁 transférée · " + c.transfert : "📘 décrite"}${c.unite ? " · " + c.unite : ""} · ${c.adresse}</div>` : ""}
-     ${c.reconnue && !c.decrite ? `<div class="c">🧠 ${c.reconnue}</div>` : ""}${c.preparateurs ? `<div class="c">🔧 modifiée dans ${c.preparateurs} fichier(s) préparé(s)</div>` : ""}</div>`).join("") || '<p class="petit" style="padding:10px">Aucune carte</p>';
+     ${c.reconnue && !c.decrite && !c.niveau ? `<div class="c">🧠 ${c.reconnue}</div>` : ""}${c.preparateurs ? `<div class="c">🔧 modifiée dans ${c.preparateurs} fichier(s) préparé(s)</div>` : ""}</div>`).join("") || '<p class="petit" style="padding:10px">Aucune carte</p>';
   $$(".ligne-carte").forEach(d => d.onclick = () => afficherCarte(+d.dataset.o));
 }
 $("#chkPhys").onchange = () => etat.carte != null && afficherCarte(etat.carte);
@@ -257,7 +257,7 @@ async function afficherCarte(off) {
   const phys = c0.phys && $("#chkPhys").checked;
   const c = phys ? {...c0, base:c0.phys.base, travail:c0.phys.travail, axe_x:c0.phys.axe_x.map(v => +v.toFixed(2)), axe_y:c0.phys.axe_y.map(v => +v.toFixed(2))} : c0;
   const ux = phys ? c0.phys.unite_x : "", uy = phys ? c0.phys.unite_y : "", uz = phys ? c0.phys.unite : "";
-  $("#descCarte").textContent = c0.description || "";
+  $("#descCarte").textContent = [c0.niveau ? `Nom ${c0.niveau} : ${c0.raison}.` : "", c0.description].filter(Boolean).join(" ");
   $("#nomCarte").textContent = `${c.nom}  ·  ${c.offset}`;
   $("#roleCarte").textContent = c.role || c.ordre; $("#roleCarte").className = "puce " + (c.role ? "ok" : "vide");
   const ecart = c.travail.map((l, i) => l.map((v, j) => c.base[i][j] ? (v / c.base[i][j] - 1) * 100 : 0));
@@ -326,8 +326,9 @@ async function chargerStages() {
     ${v.auto ? `<button class="btn principal" data-s="${k}">${k === "ct" ? "Appliquer la carto Contrôle technique" : "Appliquer le stage " + k}</button>` : `<button class="btn" disabled>Calibration au banc (manuel)</button>`}</div>`).join("");
   $$("#cartesStage [data-s]").forEach(b => b.onclick = async () => {
     if (!etat.ouvert) return toast("Ouvre d'abord un fichier", true);
+    const acc = await stageAccepte(b.dataset.s); if (!acc) return;
     occupe(b, true);
-    try { const r = await api("/api/stage", {json:{stage:b.dataset.s, materiel:materielS2(), style:styleStage()}}); afficherBanc(r); vue("banc"); majApresModif(); }
+    try { const r = await api("/api/stage", {json:{...acc, stage:b.dataset.s, materiel:materielS2(), style:styleStage()}}); afficherBanc(r); vue("banc"); majApresModif(); }
     catch (e) { planStage(b.dataset.s); $("#planStage").scrollIntoView({behavior:"smooth"}); }
     finally { occupe(b, false); }
   });
@@ -463,8 +464,9 @@ async function stageMax() {
          : `<p>Dernier palier validé.</p>`}`;
   if (!n) return;
   $("#smAppliquer").onclick = async e => {
+    const acc = await stageAccepte("max" + n); if (!acc) return;
     occupe(e.target, true);
-    try { const x = await api("/api/stage", {json:{stage:"max" + n, materiel:materielS2(), style:styleStage()}}); afficherBanc(x); vue("banc"); majApresModif(); }
+    try { const x = await api("/api/stage", {json:{...acc, stage:"max" + n, materiel:materielS2(), style:styleStage()}}); afficherBanc(x); vue("banc"); majApresModif(); }
     catch (er) {} finally { occupe(e.target, false); }
   };
   $("#smLog").onclick = async e => {
