@@ -102,7 +102,7 @@ def main():
             return self.r
 
         def lire_page(self, u, a=0, b=0):
-            return {"texte": self.pages[u]} if u in self.pages else {"erreur": "x"}
+            return (self.pages[u] if isinstance(self.pages[u], dict) else {"texte": self.pages[u]}) if u in self.pages else {"erreur": "x"}
     forum = [{"titre": "Défaut 407", "url": "https://forum-peugeot.exemple/a", "extrait": "Peugeot 407 HDi. P1351 : circuit relais pré-postchauffage P1598 : autre"},
              {"titre": "Voyant 407", "url": "https://autre-forum.exemple/b", "extrait": "Peugeot 407, P1351 : relais de préchauffage, circuit ouvert"},
              {"titre": "P1351", "url": "https://carverif.fr/p1351", "extrait": "Peugeot P1351 : circuit climatisation, capteur"}]
@@ -155,6 +155,21 @@ def main():
         fi = CW.completer(b.fiche("P1336", "FIAT"), b, "FIAT", "GT")
         verifie("fiche complète avec une définition sans système", "couple" in fi["libelle"])
         verifie("rien ne répond : hors ligne, rien de mémorisé", CW.chercher("P1398", "PSA", "407", Web({"erreur": "x"}))["etat"] == "hors_ligne" and CW.souvenir("P1398", "PSA", "407") is None)
+        # pages réelles qui se contredisent ou disent la même chose avec d'autres mots
+        vrai = lambda c, a, ta, d, m="alfa-romeo": Web({"erreur": "x"}, {ic + f"{m}-{c.lower()}": {"titre": ta, "texte": a}, cd + f"{c.lower()}-{m}/": f"{c} {m.title()} : {d}"})
+        r6 = CW.chercher("P1642", "RENAULT", "", vrai("P1642", "Le calculateur signale une anomalie sur le circuit primaire de commande de la pompe à carburant.\nLe code P1642 est un code constructeur enregistré par le calculateur d'injection.",
+                         "Code Défaut P1642 Renault : Pompe à Carburant — Solutions", "Relais de thermoplongeur n° 1, défaut du circuit", "renault"))
+        verifie("deux sites qui se contredisent : les deux gardés", r6["fiabilite"] == "faible" and len(r6["sites"]) == 2 and any("Pompe" in x for x in [r6["libelle"], *r6["autres"]]) and any("hermoplongeur" in x for x in [r6["libelle"], *r6["autres"]]))
+        verifie("contradiction affichée sur la fiche", "Pompe" in (t := CW.completer(b.fiche("P1642", "RENAULT"), b, "RENAULT", "")["libelle"]) and "hermoplongeur" in t)
+        r7 = CW.chercher("P1320", "FIAT", "", vrai("P1320", "Sur une Alfa Romeo, le code P1320 signifie « Boîtier MultiAir — non programmé ». Le système…", "", "Boîtier électronique du système de levée variable des soupapes - non programmé(e)"))
+        r8 = CW.chercher("P1481", "FIAT", "", vrai("P1481", "Chez Alfa Romeo, le code P1481 porte la définition constructeur « Motoventilateur de refroidissement — panne de signal ». Le", "", "Motoventilateur de refroidissement - panne de signal"))
+        r9 = CW.chercher("P1605", "FIAT", "", vrai("P1605", "Chez Alfa Romeo, le code P1605 signifie « Calculateur moteur — erreur interne ».", "", "Capteur de pluie - signal absent"))
+        verifie("même sens avec d'autres mots : d'accord", r7["fiabilite"] == r8["fiabilite"] == "recoupe")
+        verifie("deux définitions sans rapport : jamais « d'accord »", r9["fiabilite"] == "faible")
+        CW._ecrire({**CW._lire(), "RENAULT||P1699": {"date": "2026-12-27", "v": 3, "libelle": "Relais X", "systeme": "GEN", "fiabilite": "seule", "sites": []}})
+        verifie("ancienne définition non confirmée : montrée et recherchée à nouveau", CW.completer(b.fiche("P1699", "RENAULT"), b, "RENAULT", "")["cherchable"])
+        CW.noter("P1699", "RENAULT", "", "juste")
+        verifie("définition confirmée : jamais recherchée à nouveau", not CW.completer(b.fiche("P1699", "RENAULT"), b, "RENAULT", "")["cherchable"])
         CW._ecrire({"PSA|407|P1362": {"date": "2099-01-01", "libelle": "", "sites": []}})
         verifie("recherche ratée par une ancienne version : refaite", CW.souvenir("P1362", "Peugeot", "407") is None)
         from mapgab import web as W
