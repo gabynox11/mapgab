@@ -263,10 +263,14 @@ class Vnc:
         Une VM peut se figer plus d'une minute (disque externe, hôte) puis repartir : on patiente jusqu'à ~5 min."""
         from PIL import Image
         ESSAIS = 10
+        debut = time.time()
         for essai in range(ESSAIS):
             try:
                 self.s.sendall(struct.pack(">BBHHHH", 3, 1 if incremental and essai == 0 else 0, 0, 0, self.w, self.h))
                 self._recevoir_maj(10 if essai == 0 else 25)    # 1er essai court : un raté coûte 10 s, pas 25
+                if essai:                       # image figée : ce temps ne compte pas dans les délais de pilotage
+                    from . import attente
+                    attente.ajouter(time.time() - debut)
                 break
             except (ErreurVnc, OSError) as e:
                 print("VNC : écran non reçu", e, "- reconnexion", f"({essai + 1}/{ESSAIS})")

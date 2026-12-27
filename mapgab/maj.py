@@ -211,7 +211,7 @@ def examen():
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
         py = py.with_name("python.exe")
-    for nom in ("test_assistant.py", "test_reglages.py"):
+    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py"):
         f = RACINE / "savoir" / "tests" / nom
         if not f.exists():
             continue

@@ -451,6 +451,7 @@ def _detecter_vms():
 def _verifier_ocr():
     from . import ocr
     with PG.Tache("Vérification de la lecture d'écran (WinOLS / ECM)", type_="analyse"):
+        ocr.AVERTIR = lambda t: S.log("⚠ " + t, "attention")
         m = ocr.verifier(log=lambda t: S.log(t, "biblio"))
     S.log(f"Lecture d'écran prête : {m}" if m else "Lecture d'écran indisponible : le pilotage de WinOLS et ECM ne marchera pas",
           "ok" if m else "attention")
@@ -1305,6 +1306,7 @@ def _etape_winols(p, nom):
             import traceback; traceback.print_exc()
             d = ocr.garder_debug("winols")
             e = str(e) or type(e).__name__
+            e = f"{e}. {ocr.message()}".rstrip(". ") if ocr.message() else e
             S.log(f"Pilotage WinOLS interrompu : {e}" + (f" (capture gardée : {Path(d).name})" if d else ""), "attention")
 
 
@@ -1511,6 +1513,7 @@ def _etape_ecm(p, nom):
             import traceback; traceback.print_exc()
             d = ocr.garder_debug("ecm")
             e = str(e) or type(e).__name__
+            e = f"{e}. {ocr.message()}".rstrip(". ") if ocr.message() else e
             S.log(f"Pilotage ECM interrompu : {e}" + (f" (capture gardée : {Path(d).name})" if d else ""), "attention")
 
 

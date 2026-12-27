@@ -614,8 +614,9 @@ class Ecran:
         return {**l, "x": x_de(l, motif.lstrip("^").rstrip("$"))}
 
     def attendre(self, motif, delai=30, absent=False):
-        fin = time.time() + delai
-        while time.time() < fin:
+        from .attente import Delai
+        d = Delai(delai)
+        while d.reste():
             self.lire()
             l = self.cherche(motif)
             if (l is None) == absent:

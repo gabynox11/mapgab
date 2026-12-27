@@ -483,13 +483,13 @@ class EcranVnc:
         return {**l, "x": x_de(l, motif.lstrip("^").rstrip("$"))}
 
     def attendre(self, motif, delai=30, absent=False):
-        debut = time.time()
-        fin, entier = debut + delai, False
-        while time.time() < fin:
+        from .attente import Delai
+        d, entier = Delai(delai), False
+        while d.reste():
             l = self.cherche(motif, self.lire(entier=entier))
             if (l is None) == absent:
                 return l or True
-            if self.zone and not entier and time.time() - debut > min(6, delai / 2):
+            if self.zone and not entier and d.utile() > min(6, delai / 2):
                 entier = True                # rien dans la fenêtre d'ECM : on regarde tout l'écran
             time.sleep(0.5)
         return None
@@ -668,6 +668,47 @@ def _fermer_messages(e, lignes=None):
     return n
 
 
+def _ressemble(a, b):
+    import difflib
+    n = lambda t: re.sub(r"[^a-z]", "", t.lower())
+    return difflib.SequenceMatcher(None, n(a), n(b)).ratio()
+
+
+def icone_ecm(lignes, e=None):
+    """Raccourci « Shortcut to / Titanium » du bureau, même mal lu (« Shi ut to ») : un mot proche de « Titanium » avec, juste
+    au-dessus, un texte proche de « Shortcut to ». Jamais le dossier « Ecm titanium 1.61 », qui n'a pas ce texte."""
+    net = next((l for l in lignes if re.search(r"S\w?ortcut", l["t"], re.I)), None)
+    if net:
+        from .ocr import x_de
+        return {**net, "x": x_de(net, r"S\w?ortcut")}
+    for l in lignes:
+        for mx, mt in (l.get("mots") or [[l["x"], l["t"]]]):
+            if _ressemble(mt, "Titanium") < 0.75:
+                continue
+            for h in lignes:
+                if not 7 <= l["y"] - h["y"] <= 26:
+                    continue
+                mots = [(x, t) for x, t in (h.get("mots") or [[h["x"], h["t"]]]) if mx - 45 <= x <= mx + 75]
+                if mots and _ressemble(" ".join(t for _, t in mots), "Shortcut to") >= 0.55:
+                    return {"t": "Shortcut to", "x": mots[0][0], "y": h["y"], "mots": [list(m) for m in mots]}
+    m = reglages().get("icone") if e is not None else None      # dernière position qui a ouvert ECM, même taille d'écran
+    if m and list(m[2:]) == list(e.rect()[2:]):
+        return {"t": "Shortcut to", "x": m[0], "y": m[1], "mots": []}
+    return None
+
+
+def _ouvrir_icone(e, x, y, essai):
+    """1er essai par VNC : vrai double-clic rapide (clic + Entrée ouvrait l'icône sélectionnée AVANT si le premier clic ne
+    faisait que donner la main au bureau : « Caution… Bfx File »). Si ECM ne s'est pas ouvert, une VM figée a pris les deux
+    clics pour deux clics simples : l'icône est restée sélectionnée, alors on la reclique et on valide par Entrée."""
+    if getattr(e, "vnc", False) and essai != 2:
+        e.clic(x, y, double=True)
+        return
+    e.clic(x, y)                                       # un clic pour sélectionner l'icône, puis Entrée
+    time.sleep(0.6)                                    # (un double-clic trop lent devient « renommer »)
+    e.touche("{ENTER}")
+
+
 def lancer_ecm(e, log):
     _fermer_messages(e)
     lignes = e.lire()
@@ -675,7 +716,7 @@ def lancer_ecm(e, log):
         return
     log("ECM : lancement d'ECM Titanium dans la VM…")
     for essai in range(3):
-        icone = e.cherche(r"S\w?ortcut", lignes) or e.cherche(r"^\W*Titanium\W*$", lignes)
+        icone = icone_ecm(lignes, e) or e.cherche(r"^\W*Titanium\W*$", lignes)
         if not icone:
             raise EtapeRatee("raccourci ECM Titanium introuvable sur le bureau de la VM")
         dy = 25 if re.search(r"ortcut", icone["t"], re.I) else 35
@@ -1054,7 +1095,7 @@ def _etat(e, lignes):
     if re.search(r"Alientech|ECM Titanium 1\.", t):
         return "principal"
     if any(re.fullmatch(r"\W*(start|d[ée]marrer)\W*", l["t"].strip(), re.I) for l in lignes) or \
-            re.search(r"Recycle|Corbeille|S\w?ortcut", t, re.I):
+            re.search(r"Recycle|Corbeille|S\w?ortcut", t, re.I) or icone_ecm(lignes):
         return "bureau"
     if re.search(r"Windows\s?XP|Copyright|Bienvenue|Welcome|Loading your|Chargement", t, re.I):
         return "demarrage"
@@ -1692,8 +1733,9 @@ def _analyser(e, nom, log, prog, ind=None):
     if SANS_MEMOIRE:
         _session_neuve(e, log)
         relance_ecm = True                   # déjà fait ici
-    debut = time.time()
-    while time.time() - debut < 540:
+    from .attente import Delai
+    d_total = Delai(540, 1500)               # 9 min utiles : les coupures d'image de la VM ne comptent pas (25 min au plus)
+    while d_total.reste():
         lignes = e.lire()
         etat = _etat(e, lignes)
         inconnus = inconnus + 1 if etat == "inconnu" else 0
@@ -1970,7 +2012,7 @@ def _analyser(e, nom, log, prog, ind=None):
             def pas_dossier(l):
                 return not any(abs(d["x"] - l["x"]) < 40 and 0 <= d["y"] - l["y"] < 30 for d in dossiers) and \
                     not re.search(r"1[\.,]6\d", l["t"])
-            icone = e.cherche(r"S\w?ortcut", lignes) or e.cherche(r"^\W*Titanium\W*$", lignes) or \
+            icone = icone_ecm(lignes, e) or e.cherche(r"^\W*Titanium\W*$", lignes) or \
                 e.cherche(r"^\W*Ecm\s?[Tt]itanium\W*$", [l for l in lignes if l["y"] < e.rect()[1] + e.rect()[3] * 0.9
                                                           and pas_dossier(l)])
             if not icone:                       # bureau encore en train de s'afficher : on attend
@@ -1984,14 +2026,15 @@ def _analyser(e, nom, log, prog, ind=None):
             essais_lancement += 1
             log("ECM : lancement d'ECM Titanium dans la VM…")
             dy = 25 if re.search(r"ortcut", icone["t"], re.I) else 35
-            if getattr(e, "vnc", False):
-                # VNC : vrai double-clic rapide. (clic + Entrée ouvrait l'icône sélectionnée AVANT si le premier
-                # clic ne faisait que donner la main au bureau : « Caution… Bfx File »)
-                e.clic(icone["x"] + 20, icone["y"] - dy, double=True)
-            else:
-                e.clic(icone["x"] + 20, icone["y"] - dy)      # un clic pour sélectionner l'icône, puis Entrée
-                time.sleep(0.6)                                # (un double-clic trop lent devient « renommer »)
-                e.touche("{ENTER}")
-            e.attendre(r"Alientech|Parcourez", 90)
+            _ouvrir_icone(e, icone["x"] + 20, icone["y"] - dy, essais_lancement)
+            if e.attendre(r"Alientech|Parcourez", 90) and re.search(r"ortcut", icone["t"], re.I):
+                try:                             # position retenue : elle servira si le nom est illisible un jour
+                    r = reglages()
+                    r["icone"] = [int(icone["x"]), int(icone["y"]), *map(int, e.rect()[2:])]
+                    sauver_reglages(r)
+                except Exception:  # noqa
+                    pass
         time.sleep(1.5)
-    raise EtapeRatee("ECM ne répond pas comme prévu (9 min dépassées)")
+    p = d_total.passe() - d_total.utile()
+    raise EtapeRatee("ECM ne répond pas comme prévu (9 min dépassées" + (f", sans compter {p / 60:.0f} min de coupures d'image"
+                                                                       if p >= 60 else "") + ")")

@@ -3,7 +3,8 @@
 1. Capture de la zone en Python (API Windows, pas de module à installer), agrandie ×k pour une lecture nette.
 2. Moteur 1 : OCR intégré à Windows (via PowerShell, rien à installer).
 3. Moteur 2 si le 1 échoue : Tesseract, installé automatiquement par winget la première fois.
-Le moteur qui marche est retenu pour la suite. Au démarrage, MapGab vérifie et prépare tout (verifier()).
+L'OCR de Windows est repris à chaque lecture : un raté (PC chargé) ne vaut que pour l'image en cours. Avant, le moteur de
+secours, bien moins bon, était gardé jusqu'à la fermeture de MapGab et plus rien n'était reconnu dans les VM.
 """
 import ctypes
 import json
@@ -14,6 +15,7 @@ import struct
 import subprocess
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -21,13 +23,64 @@ import numpy as np
 SCRIPT = Path(__file__).resolve().parent / "outils" / "ocr.ps1"
 TMP = Path(tempfile.gettempdir())
 SANS_FENETRE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-ETAT = {"moteur": None, "erreurs": {}}
+ETAT = {"moteur": None, "erreurs": {}, "rates": 0, "pause": 0.0, "sans_windows": False, "secours": 0.0, "dit": 0.0}
+DELAI_WINDOWS, PAUSE = 60, 60         # secondes ; après 2 ratés de suite, Windows souffle un peu avant d'être rappelé
+AVERTIR = None                        # fonction (texte) posée par le serveur : message dans le journal de MapGab
 DERNIER = {"img": None, "lignes": [], "zone": None, "gris": None}
 TESS_CHEMINS = [r"C:\Program Files\Tesseract-OCR\tesseract.exe", r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"]
 
 
 class OcrIndisponible(Exception):
     pass
+
+
+ERREURS = (OcrIndisponible, OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError)
+
+
+def message(depuis=600):
+    """Phrase claire si la lecture d'écran a dû se passer de Windows ces dernières minutes, sinon ''."""
+    if ETAT["sans_windows"] or time.time() - ETAT["secours"] > depuis:
+        return ""
+    return ("La lecture d'écran de Windows n'a pas répondu (PC trop chargé ?) : MapGab a lu avec l'outil de secours, bien "
+            "moins précis. Passe le PC en mode performance, ferme ce qui est inutile et relance l'analyse.")
+
+
+def _essayer(img, x, y, k):
+    """Windows d'abord, à chaque image ; Tesseract en secours pour cette image seulement."""
+    ordre = ["windows", "tesseract"]
+    if ETAT["sans_windows"] or time.time() < ETAT["pause"]:
+        ordre.reverse()
+    for m in ordre:
+        debut = time.time()
+        try:
+            res = MOTEURS[m](img, x, y, k)
+        except ERREURS as e:
+            ETAT["erreurs"][m] = str(e)
+            if m == "windows":
+                ETAT["rates"] += 1
+                if "aucune langue OCR" in str(e) or isinstance(e, FileNotFoundError):
+                    ETAT["sans_windows"] = True             # Windows n'a pas cet outil : inutile d'insister
+                elif isinstance(e, subprocess.TimeoutExpired):
+                    from . import attente
+                    attente.ajouter(time.time() - debut)
+                if ETAT["rates"] >= 2:
+                    ETAT["pause"] = time.time() + PAUSE
+            continue
+        ETAT["moteur"] = m
+        if m == "windows":
+            ETAT["rates"], ETAT["pause"] = 0, 0.0
+        elif not ETAT["sans_windows"]:
+            ETAT["secours"] = time.time()
+            from . import attente
+            attente.ajouter(time.time() - debut)            # le secours est lent : ce n'est pas la faute de la VM
+            if AVERTIR and time.time() - ETAT["dit"] > 300:
+                ETAT["dit"] = time.time()
+                try:
+                    AVERTIR(message())
+                except Exception:  # noqa — un message ne doit jamais casser une lecture
+                    pass
+        return res
+    return None
 
 
 def _dpi():
@@ -83,15 +136,10 @@ def lire_image(image, k=None):
     img = _ecrire_bmp(np.clip(_bilineaire(gris.astype(np.float32), k), 0, 255).astype(np.uint8),
                       TMP / f"mapgab_ocr_{os.getpid()}_{threading.get_ident()}.bmp")
     DERNIER["img"] = str(img)
-    ordre = [ETAT["moteur"]] if ETAT["moteur"] else ["windows", "tesseract"]
-    for m in ordre + [x for x in ("windows", "tesseract") if x not in ordre]:
-        try:
-            res = MOTEURS[m](img, 0, 0, k)
-            ETAT["moteur"] = m
-            DERNIER["lignes"], DERNIER["zone"] = res, [0, 0, image.width, image.height, k]
-            return res
-        except (OcrIndisponible, OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError) as e:
-            ETAT["erreurs"][m] = str(e)
+    res = _essayer(img, 0, 0, k)
+    if res is not None:
+        DERNIER["lignes"], DERNIER["zone"] = res, [0, 0, image.width, image.height, k]
+        return res
     raise OcrIndisponible("aucun moteur de lecture d'écran")
 
 
@@ -133,17 +181,18 @@ def _ecrire_bmp(gris, f):
 
 
 def _windows(img, x, y, k):
-    out = TMP / "mapgab_ocr.json"
+    out = TMP / f"mapgab_ocr_{os.getpid()}_{threading.get_ident()}.json"      # un fichier par lecture en cours
     err = Path(str(out) + ".err")
     for f in (out, err):
         f.unlink(missing_ok=True)
     r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(SCRIPT),
-                        str(img), str(out)], capture_output=True, timeout=90, creationflags=SANS_FENETRE)
+                        str(img), str(out)], capture_output=True, timeout=DELAI_WINDOWS, creationflags=SANS_FENETRE)
     if r.returncode != 0 or not out.exists():
         detail = err.read_text(encoding="utf-8-sig", errors="ignore") if err.exists() else ""
         detail = detail or (r.stderr or b"").decode("cp850", "ignore") or (r.stdout or b"").decode("cp850", "ignore")
         raise OcrIndisponible(" ".join(detail.split())[:300] or f"code {r.returncode}")
     d = json.loads(out.read_text(encoding="utf-8-sig") or "[]")
+    out.unlink(missing_ok=True)
     d = d if isinstance(d, list) else [d]
     out = []
     for l in d:
@@ -263,17 +312,9 @@ def lire(x, y, w, h, k=3):
 def _lire(x, y, w, h, k=3):
     img = capture(int(x), int(y), int(w), int(h), k)
     DERNIER["img"] = str(img)
-    ordre = [ETAT["moteur"]] if ETAT["moteur"] else ["windows", "tesseract"]
-    for m in ordre:
-        try:
-            res = MOTEURS[m](img, x, y, k)
-            ETAT["moteur"] = m
-            return res
-        except (OcrIndisponible, OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError) as e:
-            ETAT["erreurs"][m] = str(e)
-            if ETAT["moteur"] == m:          # le moteur retenu vient de lâcher : on retente les deux
-                ETAT["moteur"] = None
-                return _lire(x, y, w, h, k)
+    res = _essayer(img, x, y, k)
+    if res is not None:
+        return res
     if installer_tesseract():
         return _tesseract(img, x, y, k)
     raise OcrIndisponible("aucun moteur de lecture d'écran : " + " ; ".join(f"{k}: {v}" for k, v in ETAT["erreurs"].items()))
@@ -304,6 +345,7 @@ def verifier(log=print):
             return "OCR Windows"
         except Exception as e:  # noqa
             ETAT["erreurs"]["windows"] = str(e)
+            ETAT["sans_windows"] = "aucune langue OCR" in str(e) or isinstance(e, FileNotFoundError)
             log(f"OCR Windows indisponible ({str(e)[:120]}) : bascule sur Tesseract")
         if installer_tesseract(log):
             _tesseract(img, 0, 0, 2)
