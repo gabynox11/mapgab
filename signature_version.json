@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-27T20:32:29",
+"date": "2026-12-28T17:26:17",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "bea673372875b3578c9c5c82017a2f7869f36c67222d34ea8c8c5eee9d5c17ce",
@@ -31,6 +31,7 @@
 "communaute/formes/formes_base.json": "9e48893e79866868703be7195c4d429b1a5efd8b93ee8399a8c38e0b8d4b33f7",
 "communaute/formes/formes_bdb4809a7c.json": "c3fa907d944fb958b0bcab52e84202b83b4d731fdcc058a25bb2ab2092994352",
 "communaute/logs/LISEZMOI.md": "3fb98e5bc55a81e08d33ee47cb525441a1536d90e31a7465ce8bfcd99e80fb10",
+"communaute/logs/logs_214e647c24.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/logs/logs_base.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/packs/EDC16/1037372048.xdf": "72bfb210c379c4e6b30730005f936474098df52a0e2e485800c9076da8f035ab",
 "communaute/packs/EDC16/1037377779.xdf": "9cfdb39d1802f0c581e1df75b180d7a8b24fa9f2ae527ad1022bb0cd759b4b3f",
@@ -260,5 +261,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "333a31133d5f9cb4db49263f0d7fcf3a3d5b2a8bc027a9070698e9c7be375de212273890ec345fb86c0b482107fef1d0080885492b4a8536ed9a5540104a110b"
+"signature": "64e6df856225977c6258eb102d0ebbc3ccb8a32055b6ea8c7956bdb2b72588df44ad2a3ba06b644f67a3a5f4d11a7f8d2b31e8dbabaec501a2fc9ea360d92706"
 }
