@@ -249,13 +249,15 @@ class Diagnostic:
                 "enregistrement": self.fichier.name if self.fichier else None, "cadence": round(self.cadence, 1)}
 
     # ---------------- direct ----------------
+    PATIENCE_PORT, PATIENCE_VOITURE = 10, 60             # secondes sans réponse avant de se déconnecter tout seul
+
     def demarrer_live(self):
         self.stop.clear()
         self.thread = threading.Thread(target=self._boucle, daemon=True)
         self.thread.start()
 
     def _boucle(self):
-        n, t_c = 0, time.time()
+        n, t_c, coupe = 0, time.time(), None              # coupe : début de la panne en cours
         while not self.stop.is_set() and self.session:
             ids = list(self.actifs)
             if not ids:
@@ -270,9 +272,24 @@ class Diagnostic:
             except EnPause:
                 continue
             except Exception as e:  # noqa
-                self.log(f"Lecture interrompue : {e}")
+                if self.stop.is_set():                          # déconnexion demandée pendant la lecture
+                    break
+                t = time.time()
+                if coupe is None:                               # dit une seule fois, pas à chaque essai
+                    coupe = t
+                    self.log(f"Lecture interrompue : {e}. Nouvel essai en cours…")
+                # interface disparue : 10 s ; voiture muette (contact coupé) : 60 s. Au-delà, plus rien à lire.
+                elif t - coupe > (self.PATIENCE_VOITURE if isinstance(e, ErreurElm) and self.elm and self.elm.ouvert else self.PATIENCE_PORT):
+                    self.log("Plus de réponse : interface débranchée ou contact coupé. MapGab s'est déconnecté tout seul ; "
+                             "rebranche et relance quand tu veux.")
+                    self.stop.set()
+                    threading.Thread(target=self.deconnecter, daemon=True).start()      # hors de cette boucle : elle doit finir
+                    break
                 time.sleep(1); continue
             t = time.time()
+            if v and coupe is not None:
+                coupe = None
+                self.log("Lecture reprise")
             if v:
                 self.dernier.update(v)
                 self.live.append((t, v))
@@ -286,7 +303,7 @@ class Diagnostic:
 
     def lecture(self, depuis=0.0):
         pts = [(t, v) for t, v in list(self.live) if t > depuis]
-        return {"maintenant": time.time(), "dernier": self.dernier, "points": pts[-400:], "cadence": round(self.cadence, 1),
+        return {"connecte": self.session is not None, "maintenant": time.time(), "dernier": self.dernier, "points": pts[-400:], "cadence": round(self.cadence, 1),
                 "enregistrement": self.fichier.name if self.fichier else None}
 
     def choisir(self, ids):

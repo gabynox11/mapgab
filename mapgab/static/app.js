@@ -860,6 +860,7 @@ function construireJauges() {
 async function rafraichirDirect() {
   if (!$("#v-diag").classList.contains("actif") && !D.etat?.enregistrement) return;
   let r; try { r = await api("/api/diag/direct?depuis=" + D.depuis); } catch (_) { return; }
+  if (r.connecte === false) { afficherEtatDiag(await api("/api/diag/etat")); return; }      // MapGab s'est déconnecté tout seul
   $("#dCadence").textContent = r.cadence ? `${r.cadence} lectures/s` + (r.enregistrement ? ` · enregistrement : ${r.enregistrement}` : "") : "";
   for (const [id, v] of Object.entries(r.dernier)) {
     const el = $("#j-" + id.replace(/:/g, "_")); if (!el) continue;

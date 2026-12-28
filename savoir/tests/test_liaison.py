@@ -91,6 +91,34 @@ def main():
                 d = G.Diagnostic(lambda *a: None); d.rapide("COM5", mode, marque=marque, auto=True)
                 verifie(f"Alfa en ligne K trouvée (dernier mode {mode}, marque {marque or 'non choisie'})", d.mode == "fiat")
                 d.deconnecter()
+            # interface arrachée pendant la lecture : dit une fois, puis se déconnecte tout seul
+            for retour in (True, False):
+                dits = []
+                d = G.Diagnostic(lambda m, *a: dits.append(str(m))); d.PATIENCE_PORT = 2.5
+                d.rapide("COM5", "fiat")
+                if d.thread is None:
+                    d.demarrer_live()
+                ecrire = FauxPort.write
+                def casse(self, *a, **k):
+                    raise Exc("Write timeout")
+                FauxPort.write = casse
+                try:
+                    dort(1.3)
+                    if retour:
+                        FauxPort.write = ecrire
+                        dort(2)
+                        verifie("coupure courte : la lecture reprend sans déconnexion", d.session is not None and any("reprise" in x for x in dits))
+                    else:
+                        fin = time.time() + 12
+                        while d.session is not None and time.time() < fin:
+                            dort(.1)
+                        verifie("interface débranchée : déconnexion automatique", d.session is None and any("tout seul" in x for x in dits))
+                        n = len(dits); dort(1.5)
+                        verifie("interface débranchée : plus aucun message ensuite", len(dits) == n)
+                    verifie("coupure : signalée une seule fois", sum("interrompue" in x for x in dits) == 1)
+                finally:
+                    FauxPort.write = ecrire
+                    d.deconnecter()
             FauxPort.bus = "rien"
             d = G.Diagnostic(lambda *a: None)
             try:
