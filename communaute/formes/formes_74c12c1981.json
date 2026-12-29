@@ -1,0 +1,1 @@
+{"format":"mapgab-formes/1","prototypes":[{"nx":16,"ny":16,"ax":"regime","ay":"charge","x0":1500,"x1":7000,"y0":0,"y1":2700,"vmin":1000,"vmax":2204,"role":"consigne_turbo","famille":"EDC17"},{"nx":5,"ny":20,"ax":"autre","ay":"autre","x0":50,"x1":65526,"y0":0,"y1":1440,"vmin":0,"vmax":2750,"role":"duree_injection","famille":"EDC17"}],"origine":"c34c87da379c"}
