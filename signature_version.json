@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-28T18:49:49",
+"date": "2026-12-30T15:14:03",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "bea673372875b3578c9c5c82017a2f7869f36c67222d34ea8c8c5eee9d5c17ce",
@@ -28,6 +28,7 @@
 "communaute/formes/formes_20261205_1757.json": "c4e47c9530598cd141ddf3711d405aa0d2d5753fefde000f4c7ec56239eafd39",
 "communaute/formes/formes_20261205_1831.json": "1a000a74324aa4474f270144501a7a2bb32844f34fdf9b5730ba916f7f00d429",
 "communaute/formes/formes_214e647c24.json": "c4e47c9530598cd141ddf3711d405aa0d2d5753fefde000f4c7ec56239eafd39",
+"communaute/formes/formes_74c12c1981.json": "de088bb5d53c4fbdf7653a756929f47b1f211f3373132e72e17a010a6c340065",
 "communaute/formes/formes_base.json": "9e48893e79866868703be7195c4d429b1a5efd8b93ee8399a8c38e0b8d4b33f7",
 "communaute/formes/formes_bdb4809a7c.json": "c3fa907d944fb958b0bcab52e84202b83b4d731fdcc058a25bb2ab2092994352",
 "communaute/formes/formes_f416ccbdfd.json": "df2505d88c8e589f4ce86001c488fd82db7f1fd4cdcdb91377b3e216bee2c521",
@@ -262,5 +263,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "172b4d21506c257a57da11459f3bac88e864ddf70fc94219207b589d69647df573b3cc21a262f90de1b7be05d97568ea83be25f426a893acc7567089bf412e0e"
+"signature": "fa05ee11df58b789acf06d2e39814973eae24dab396b7181be914088bef5284824b523bec3a4135167e88cdeeac0a0e3717a7386c4ddc1938a02182b0de7ae0b"
 }
