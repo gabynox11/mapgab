@@ -1,11 +1,11 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-30T17:28:14",
+"date": "2026-12-30T17:33:00",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
-"communaute/catalogue/EDC16/1037395299.json": "bea673372875b3578c9c5c82017a2f7869f36c67222d34ea8c8c5eee9d5c17ce",
-"communaute/catalogue/EDC16/1037400513.json": "851d2645b4800e68eff04d974b2195c3a69f179689e395dd31c1a2cb17523b41",
-"communaute/catalogue/index.json": "3e77838f852388891f3b987fa2104857591ab44c85d48879a78ce5eb6f067efd",
+"communaute/catalogue/EDC16/1037395299.json": "5ae03db66852e6bdf8996b4523ee0501a0be11ad60f5b748d6b009f10874a291",
+"communaute/catalogue/EDC16/1037400513.json": "b594fed08fbf92190b9d9ed632059e99674cbf43632ccc82ea92763554c7a5d5",
+"communaute/catalogue/index.json": "9c7f6f0f8d5d55e6209c5033391576773b62481fb70c1c6bd563692ff187aabe",
 "communaute/familles/DCM.json": "fa40000979313cbcaa3c7c9b7889406fb2593c34b94c559e7770584ca535d068",
 "communaute/familles/Denso.json": "7cfe8b7c742b7bf0c590076bb7607a9c246dda62f76dec25c89d8fcc03685a5c",
 "communaute/familles/EDC15.json": "32504b44dba80ba5063a38070638db76901f433962783d56f316cfa1d69aab67",
@@ -67,7 +67,7 @@
 "communaute/signatures.json": "f051023c782c0cff7415f649a238c00133d64b45101b6d5de187061fe953d368",
 "communaute/stages/tendances_base.json": "96a6ba7f44898c5ab6e797553a4ce22cf182b59efa6e005c364e84e7b1ea92c8",
 "communaute/style_pro.json": "a8c20095ab9f5c4a1f535e0b805e27f63ef567631b36ee61423b4358e609578c",
-"communaute/vehicules/vehicules_base.json": "5c1e0020563ac1de66ab8d9c1629e7ac96802187daddc13b6f252103b8a3d6e7",
+"communaute/vehicules/vehicules_base.json": "686c31db7963efbae74b46a7bf5523cd2e65827850c4dbcf404977759d68dae6",
 "connaissances/PARAMETRES_ECU.md": "36abc6bc404b50dfe6b352859a5c6f469aa09919de4f911bee859842e54e7613",
 "connaissances/PROTOCOLES_FIAT_ALFA.md": "a166fe49b291fc5133c939aebde26a69826159a24d76174ead3ed45bac107334",
 "connaissances/analyse_logs.md": "33d5b2199168afcfc6a3744c969f6633dc1f89aef43e22ca4c9ec6508b893cf3",
@@ -270,5 +270,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "e7c3e4eb5eb038e7fd13a7010cc7a7c4e35d4b797b197d8089cc56b56121b1e5353f7a6a94befa1fc41287040fabb4f69cac54b63835846df6b72f31d8056b01"
+"signature": "7b6e9b905923716e3c7216da3949f264329a58a36b33753ed3cd0a15c4793be29c7b6c15a22aff3962cdd1efc13dae0f756771e38925cf71af9c4679fc64be04"
 }
