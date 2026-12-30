@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="/static/style.css?v=20261227d">
+<link rel="stylesheet" href="/static/style.css?v=20261230b">
 <script src="/plotly.js"></script>
 </head>
 <body>
@@ -13,6 +13,7 @@
   <div class="fichier">
     <select id="selFichier"><option value="">— choisir un fichier —</option></select>
     <label class="btn discret" title="Importer un fichier calculateur (.bin, .hex, .s19…) ou une définition (.a2l, .dam, .xdf, .kp, .csv)">Importer…<input type="file" id="inpImport" hidden></label>
+    <label class="btn discret" title="Importer un log de n'importe quel logiciel : VCDS, Delphi, MultiECUScan, Car Scanner, Torque… (.csv, .txt, .xlsx, .msl, .mlg, .zip)">Importer un log<input type="file" id="inpLog" accept=".csv,.txt,.tsv,.log,.msl,.mlg,.xlsx,.zip,.gz" multiple hidden></label>
   </div>
   <div id="puceEcu" class="puce vide">aucun fichier</div>
   <div id="puceModifs" class="puce vide">0 modification</div>
@@ -365,8 +366,9 @@
       <div class="ligne-form">
         <select id="dLogs" style="min-width:320px"></select>
         <button class="btn" id="dOuvrirLog">Afficher</button>
-        <label class="btn discret">Importer un log (AlfaLog, ObdLog, MultiECUScan…)<input type="file" id="dImpLog" accept=".csv,.txt" hidden></label>
+        <label class="btn discret">Importer un log<input type="file" id="dImpLog" accept=".csv,.txt,.tsv,.log,.msl,.mlg,.xlsx,.zip,.gz" multiple hidden></label>
       </div>
+      <div class="carte-panneau" id="logBilan" hidden></div>
       <div id="dLogCols" class="canaux"></div>
       <div class="graph grand" id="dLogGraphe"></div>
       <p class="petit">Astuce : dans l'onglet Cartes, « Superposer un log » place ces points de fonctionnement sur la carte.</p>
@@ -594,7 +596,7 @@
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
 <script src="/static/i18n.js?v=20261204b"></script>
-<script src="/static/app.js?v=20261228a"></script>
+<script src="/static/app.js?v=20261230a"></script>
 <script src="/static/nommage.js?v=20261227a"></script>
 <script src="/static/signaler.js?v=20261205a"></script>
 <script src="/static/installateur.js?v=20261205a"></script>
@@ -603,6 +605,7 @@
 <script src="/static/communaute.js?v=20261206a"></script>
 <script src="/static/ralenti.js?v=20261206a"></script>
 <script src="/static/ethanol.js?v=20261230b"></script>
+<script src="/static/logs.js?v=20261230a"></script>
 <script src="/static/essai.js?v=20261227c"></script>
 <script src="/static/avantapres.js?v=20261206b"></script>
 <script src="/static/modifications.js?v=20261206a"></script>

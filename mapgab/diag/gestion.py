@@ -14,8 +14,9 @@ from . import garde
 
 LOGS = Path(__file__).resolve().parent.parent.parent / "logs"
 # Dossiers où déposer les logs faits avec d'autres logiciels : MapGab les trouve tout seul
-LOGS_EXTERNES = {"Delphi": LOGS.parent / "logs_Delphi", "MultiECUScan": LOGS.parent / "logs_MultiECUScan"}
-EXT_LOGS = (".csv", ".txt", ".tsv", ".log")
+IMPORTES = LOGS.parent / "logs_importes"                       # bouton « Importer un log » ; l'original va dans « originaux »
+LOGS_EXTERNES = {"Delphi": LOGS.parent / "logs_Delphi", "MultiECUScan": LOGS.parent / "logs_MultiECUScan", "importés": IMPORTES}
+EXT_LOGS = (".csv", ".txt", ".tsv", ".log", ".msl", ".mlg", ".xlsx")
 for _d in (LOGS, *LOGS_EXTERNES.values()):
     try:
         _d.mkdir(exist_ok=True)
@@ -45,7 +46,7 @@ def noter_liaison(**k):
 
 
 def chemin_log(nom):
-    """Retrouve un log par son nom dans logs, logs_Delphi ou logs_MultiECUScan."""
+    """Retrouve un log par son nom dans logs, logs_Delphi, logs_MultiECUScan ou logs_importes."""
     n = Path(str(nom)).name
     for d in (LOGS, *LOGS_EXTERNES.values()):
         if (d / n).exists():
@@ -502,69 +503,33 @@ class Diagnostic:
 
 
 # ---------------- lecture d'un log (MapGab, AlfaLog, ObdLog, MultiECUScan…) ----------------
-def _temps(v):
-    """« 12.5 », « 12,5 », « 00:01:02.350 » ou « 01:02,350 » -> secondes."""
-    v = v.strip().strip('"').replace(",", ".")
-    if ":" in v:
-        try:
-            t = 0.0
-            for x in v.split(":"):
-                t = t * 60 + float(x)
-            return t
-        except ValueError:
-            return None
-    try:
-        return float(v)
-    except ValueError:
-        return None
+_LUS = {}          # derniers logs lus : (chemin, date, taille) -> résultat (un gros log n'est décodé qu'une fois)
 
 
 def lire_log(chemin):
-    """CSV séparé par ; , ou tabulation (MapGab, AlfaLog, ObdLog, MultiECUScan, AlfaOBD…). Saute les lignes d'en-tête
-    d'export (véhicule, date…), lit le temps en secondes ou en hh:mm:ss.ms, et renvoie {colonnes, donnees}
-    avec le temps (en s depuis le début) en 1re colonne."""
-    texte = Path(chemin).read_text(encoding="utf-8-sig", errors="ignore")
-    if "\x00" in texte[:200]:                                  # export UTF-16 (certains logiciels Windows)
-        texte = Path(chemin).read_text(encoding="utf-16", errors="ignore")
-    lignes = [l for l in texte.splitlines() if l.strip()]
-    if not lignes:
-        return {"colonnes": [], "donnees": []}
-    sep = max([";", "\t", ","], key=lambda c: sum(l.count(c) for l in lignes[:40]))
-    n = max(l.count(sep) for l in lignes[:60])
-    # l'en-tête = première ligne qui a toutes les colonnes et qui est suivie de lignes surtout numériques
-    def num(l):
-        parts = l.split(sep)
-        return sum(_temps(x) is not None for x in parts) >= max(2, len(parts) * 0.6)
-    h = next((k for k, l in enumerate(lignes[:-1]) if l.count(sep) >= n * 0.8 and not num(l) and num(lignes[k + 1])), 0)
-    entete = [c.strip().strip('"') for c in lignes[h].split(sep)]
-    cols = [[] for _ in entete]
-    for l in lignes[h + 1:]:
-        parts = l.split(sep)
-        if len(parts) < 2:
-            continue
-        for k in range(len(entete)):
-            cols[k].append(_temps(parts[k]) if k < len(parts) else None)
-    if not cols or not cols[0]:
-        return {"colonnes": [], "donnees": []}
-    t = cols[0]
-    est_temps = re.search(r"(?i)temps|time|^t\b|zeit|tempo|\bs\b|sec", entete[0] or "") or all(
-        a is not None and b is not None and b >= a for a, b in zip(t[:50], t[1:51]))
-    if est_temps and t[0] is not None:
-        t0 = t[0]
-        cols[0] = [None if x is None else round(x - t0, 3) for x in t]
-        entete[0] = "Temps (s)"
-    else:                                                     # pas de colonne de temps : index des mesures
-        entete.insert(0, "Temps (mesure n°)")
-        cols.insert(0, [float(k) for k in range(len(cols[0]))])
-    garder = [0] + [k for k, c in enumerate(cols) if k and sum(x is not None for x in c) > len(c) * 0.5]
-    return {"colonnes": [entete[k] for k in garder], "donnees": [cols[k] for k in garder]}
+    """Log de n'importe quel logiciel (voir lecture_log) : {colonnes, donnees, source, reconnus…}, temps en 1re colonne.
+    Un fichier illisible rend un log vide, avec l'explication dans « erreur »."""
+    from .. import lecture_log as LL
+    p = Path(chemin)
+    st = p.stat()
+    cle = (str(p), st.st_mtime_ns, st.st_size)
+    if cle not in _LUS:
+        try:
+            r = LL.lire(p)
+        except LL.ErreurLog as e:
+            r = {"colonnes": [], "donnees": [], "erreur": str(e)}
+        while len(_LUS) >= 4:
+            _LUS.pop(next(iter(_LUS)))
+        _LUS[cle] = r
+    r = _LUS[cle]
+    return {**r, "colonnes": list(r["colonnes"]), "donnees": [list(c) for c in r["donnees"]]}
 
 
 def lister_logs():
     fichiers = [(p, "MapGab") for p in LOGS.glob("*.csv")]
     for src, d in LOGS_EXTERNES.items():
         fichiers += [(p, src) for p in d.rglob("*") if p.is_file() and p.suffix.lower() in EXT_LOGS
-                     and not p.name.upper().startswith("LISEZMOI")]
+                     and "originaux" not in p.parts and not p.name.upper().startswith("LISEZMOI")]
     return [{"nom": p.name, "source": src, "taille": p.stat().st_size,
              "date": dt.datetime.fromtimestamp(p.stat().st_mtime).strftime("%d/%m %H:%M")}
             for p, src in sorted(fichiers, key=lambda x: -x[0].stat().st_mtime)]

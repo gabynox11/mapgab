@@ -211,8 +211,10 @@ aside{min-width:0}
 img,svg,canvas{max-width:100%}
 
 @media (max-width:1500px){body{grid-template-columns:160px minmax(0,1fr) 250px}#tuilesBanc{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:1400px){header{gap:7px;padding:8px 12px}header .fichier,header .droite{gap:6px}header .btn{padding:0 9px}#selFichier{min-width:90px}#btnOptVoix{font-size:0;gap:0}#btnOptVoix::before{content:"🔊";font-size:14px}}
 @media (max-width:1300px){#tuilesBanc{grid-template-columns:repeat(3,minmax(0,1fr))}#puceEcu{display:none}}
 @media (max-width:1250px){body{grid-template-columns:160px minmax(0,1fr) 0}aside{display:none}}
+@media (max-width:1130px){header{flex-wrap:wrap}.fichier{order:3;flex-basis:100%}.droite{margin-left:auto}}
 @media (max-width:1050px){
   #cartesStage{grid-template-columns:repeat(2,minmax(0,1fr))}
   .deux-col,.deux-egal{grid-template-columns:minmax(0,1fr)}

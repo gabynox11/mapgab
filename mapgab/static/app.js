@@ -130,7 +130,7 @@ window.addEventListener("drop", e => {
     if (TEXTE_EXT.test(f.name) || (f.type || "").startsWith("text/")) { f.text().then(t => insererTexte(e.target, t)); return; }
   }
   e.preventDefault();
-  if (f) { toast("Import de " + f.name + "…"); importer(f).then(() => vue("accueil")); }
+  if (f) { toast("Import de " + f.name + "…"); importer(f).then(r => { if (r !== "log") vue("accueil"); }); }
 });
 
 // ---- Menu clic droit dans les champs (la fenêtre intégrée n'en a pas) : couper, copier, coller, tout sélectionner
@@ -1018,17 +1018,16 @@ $("#dCode").addEventListener("input", () => { clearTimeout(EX.minuteur); EX.minu
 async function chargerLogs() {
   const l = await api("/api/diag/logs");
   const groupe = src => l.filter(x => (x.source || "MapGab") === src).map(x => `<option value="${x.nom}">${x.nom} (${x.date})</option>`).join("");
-  const o = ["MapGab", "MultiECUScan", "Delphi"].map(src => { const g = groupe(src);
+  const o = ["importés", "MapGab", "MultiECUScan", "Delphi"].map(src => { const g = groupe(src);
     return g ? `<optgroup label="Logs ${src}">${g}</optgroup>` : ""; }).join("");
   $("#dLogs").innerHTML = o || '<option value="">aucun log</option>';
   $("#ovLog").innerHTML = '<option value="">— aucun —</option>' + o;
 }
-$("#dImpLog").onchange = async e => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append("f", f);
-  const r = await api("/api/diag/log/importer", {method:"POST", body:fd}); await chargerLogs(); $("#dLogs").value = r.nom; $("#dOuvrirLog").click(); };
 $("#dOuvrirLog").onclick = async () => {
   const nom = $("#dLogs").value; if (!nom) return;
   const L = await api("/api/diag/log?nom=" + encodeURIComponent(nom)); D.log = L;
-  $("#dLogCols").innerHTML = L.colonnes.slice(1).map((c, i) => `<label><input type="checkbox" value="${i + 1}" ${i < 4 ? "checked" : ""}> ${c}</label>`).join("");
+  if (!L.colonnes.length) return toast(L.erreur || "Ce log est vide", true);
+  $("#dLogCols").innerHTML = L.colonnes.slice(1).map((c, i) => `<label><input type="checkbox" value="${i + 1}" ${i < 4 ? "checked" : ""}> ${echap(c)}</label>`).join("");
   $$("#dLogCols input").forEach(i => i.onchange = tracerLog); tracerLog();
 };
 function tracerLog() {

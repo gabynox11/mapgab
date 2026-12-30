@@ -112,7 +112,6 @@
  "Effacer les défauts": "Clear fault codes",
  "Scanner tous les modules (K-line)": "Scan all modules (K-line)",
  "Connecte-toi puis lis les défauts.": "Connect, then read the fault codes.",
- "Importer un log (AlfaLog, ObdLog, MultiECUScan…)": "Import a log (AlfaLog, ObdLog, MultiECUScan…)",
  "Astuce : dans l'onglet Cartes, « Superposer un log » place ces points de fonctionnement sur la carte.": "Tip: in the Maps tab, “Overlay a log” places these operating points on the map.",
  "Identifier les cartes avec ce log": "Identify maps with this log",
  "Identifier": "Identify",
@@ -735,5 +734,13 @@
  "Véhicule enregistré — WinOLS et ECM Titanium démarrent": "Vehicle saved — WinOLS and ECM Titanium are starting",
  "Motorisation": "Engine",
  "En attente : marque, modèle et motorisation": "Waiting: make, model and engine",
- "Avant d'envoyer la carto à WinOLS et ECM Titanium : indique la marque, le modèle et la motorisation (ex. Volkswagen · Golf 6 · 1.6 TDI) dans la fenêtre qui s'ouvre": "Before sending the file to WinOLS and ECM Titanium: enter the make, model and engine (e.g. Volkswagen · Golf 6 · 1.6 TDI) in the window that opens"
+ "Avant d'envoyer la carto à WinOLS et ECM Titanium : indique la marque, le modèle et la motorisation (ex. Volkswagen · Golf 6 · 1.6 TDI) dans la fenêtre qui s'ouvre": "Before sending the file to WinOLS and ECM Titanium: enter the make, model and engine (e.g. Volkswagen · Golf 6 · 1.6 TDI) in the window that opens",
+ "Importer un log": "Import a log",
+ "Importer un log de n'importe quel logiciel : VCDS, Delphi, MultiECUScan, Car Scanner, Torque… (.csv, .txt, .xlsx, .msl, .mlg, .zip)": "Import a log from any software: VCDS, Delphi, MultiECUScan, Car Scanner, Torque… (.csv, .txt, .xlsx, .msl, .mlg, .zip)",
+ "Log lu : {}": "Log read: {}",
+ "Oui, analyser avec cette carto": "Yes, analyse with this file",
+ "Analyse du log lancée : résultat dans l'onglet Fichier": "Log analysis started: result in the File tab",
+ "Lecture du log {}…": "Reading log {}…",
+ "Ce log est vide": "This log is empty",
+ "Logs importés": "Imported logs"
 }

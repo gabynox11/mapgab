@@ -4401,20 +4401,58 @@ def diag_log(nom: str):
 
 
 @app.post("/api/diag/log/importer")
-async def diag_log_importer(f: UploadFile = File(...)):
-    n = f.filename.lower()
-    dossier = DG.LOGS_EXTERNES["MultiECUScan"] if "multi" in n or n.startswith("mes") else \
-        DG.LOGS_EXTERNES["Delphi"] if "delphi" in n or "ds150" in n or "autocom" in n else DG.LOGS
-    dst = dossier / (Path(f.filename).stem + ".csv")         # .txt rangé comme un .csv
-    with open(dst, "wb") as o:
-        shutil.copyfileobj(f.file, o)
-    L = DG.lire_log(dst)
-    if len(L["colonnes"]) < 2:
-        S.log(f"Log importé mais illisible : {dst.name} (exporte-le en CSV depuis le logiciel de diag)", "attention")
-    else:
-        S.log(f"Log importé : {dst.name} — {len(L['colonnes']) - 1} paramètres, {len(L['donnees'][0])} mesures", "diag")
-        _noter_log(L=L)
-    return {"nom": dst.name}
+def diag_log_importer(f: UploadFile = File(...), strict: bool = False):
+    """Log de n'importe quel logiciel : lu, traduit au format de MapGab et rangé dans logs_importes (l'original est gardé
+    dans « originaux »). La carto ouverte n'est PAS réglée d'office : ce log vient peut-être d'une autre voiture.
+    strict : refuse aussi un tableau sans temps ni paramètre moteur (fichier glissé dans la fenêtre)."""
+    from . import lecture_log as LL, maj
+    nom = Path(f.filename or "log.csv").name
+    propre = re.sub(r"[^\w .()+-]", "_", maj.VIN.sub("VIN", re.sub(r"[_]+", " ", Path(nom).stem))).strip()[:80] or "log"
+    d = DG.IMPORTES / "originaux"
+    d.mkdir(parents=True, exist_ok=True)
+    octets = f.file.read(LL.MAX_OCTETS + 1)
+    ori, k = d / (propre + Path(nom).suffix.lower()), 2
+    while ori.exists() and ori.read_bytes() != octets:            # autre log du même nom : les deux sont gardés
+        ori, k = d / f"{propre} ({k}){Path(nom).suffix.lower()}", k + 1
+    neuf = not ori.exists()
+    ori.write_bytes(octets)
+    try:
+        L = LL.lire(ori)
+        if strict and (L["colonnes"][0] != "Temps (s)" or not L["reconnus"]):
+            raise LL.ErreurLog("Ce fichier n'a pas l'air d'être un log.")
+    except LL.ErreurLog as e:
+        if neuf:
+            ori.unlink(missing_ok=True)
+        if not strict:
+            S.log(f"Log non importé ({nom}) : {e}", "attention")
+        raise HTTPException(400, str(e))
+    dst = DG.IMPORTES / (ori.stem + ".csv")
+    AUTO.setdefault("logs_vus", set()).add(dst.name)
+    LL.ecrire(L, dst)
+    t = L["donnees"][0]
+    duree = t[-1] if L["colonnes"][0] == "Temps (s)" else 0
+    S.log(f"Log importé : {dst.name} ({L['source']}) — {len(L['reconnus'])} paramètres reconnus, {len(L['inconnus'])} autres, "
+          f"{len(t)} mesures", "diag")
+    return {"nom": dst.name, "source": L["source"], "mesures": len(t), "duree_s": round(duree, 1),
+            "cadence_s": round(duree / max(1, len(t) - 1), 2), "reconnus": L["reconnus"], "inconnus": L["inconnus"],
+            "remarques": L["remarques"], "carto": S.nom if S.base is not None else ""}
+
+
+class LogAnalyser(BaseModel):
+    nom: str
+
+
+@app.post("/api/diag/log/analyser")
+def diag_log_analyser(b: LogAnalyser):
+    """L'utilisateur confirme que ce log importé vient de la voiture de la carto ouverte : même analyse qu'un log MapGab."""
+    S.exige()
+    if not DG.chemin_log(b.nom).exists():
+        raise HTTPException(404, "Log introuvable")
+    if AUTO["en_cours"]:
+        raise HTTPException(409, "Une analyse est déjà en cours : attends qu'elle se termine.")
+    _noter_log(b.nom)
+    threading.Thread(target=auto_log, args=(b.nom,), daemon=True).start()
+    return {"ok": True}
 
 
 def _historique(module, genre, l, marque="", ok=True):

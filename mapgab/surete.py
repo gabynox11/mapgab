@@ -155,7 +155,7 @@ class Brouillon:
 
 # ------------------------------------------------------------------ sauvegarde quotidienne sur un autre disque
 NOM = "MapGab_sauvegardes"
-A_COPIER = ("bibliotheque", "profils", "fichiers", "logs", "logs_Delphi", "logs_MultiECUScan")
+A_COPIER = ("bibliotheque", "profils", "fichiers", "logs", "logs_Delphi", "logs_MultiECUScan", "logs_importes")
 IGNORER = {"voix_cache", "debug", "drivers ecm", "brouillon", "__pycache__"}
 GARDER = 3
 COMPLETE = "COMPLETE.txt"
