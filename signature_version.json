@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-30T17:33:00",
+"date": "2026-12-30T17:37:16",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "5ae03db66852e6bdf8996b4523ee0501a0be11ad60f5b748d6b009f10874a291",
@@ -25,6 +25,7 @@
 "communaute/familles/SID.json": "83f852503f2ed3a7ca95579aacc84050dbb8ff61a0533e7b612413b73a7f65fb",
 "communaute/familles/SIMOS.json": "d4e311eb0c8be8d97cc153339d26efda7c331a86947d0e1fe082cb4230503359",
 "communaute/formes/edc16_diesel.json": "cfca9df974604e6a29ddbdcc3ca7f3657906eea6f3aac92625d0bb799e852a9b",
+"communaute/formes/formes_15438ba190.json": "c4e47c9530598cd141ddf3711d405aa0d2d5753fefde000f4c7ec56239eafd39",
 "communaute/formes/formes_20261205_1757.json": "c4e47c9530598cd141ddf3711d405aa0d2d5753fefde000f4c7ec56239eafd39",
 "communaute/formes/formes_20261205_1831.json": "1a000a74324aa4474f270144501a7a2bb32844f34fdf9b5730ba916f7f00d429",
 "communaute/formes/formes_214e647c24.json": "c4e47c9530598cd141ddf3711d405aa0d2d5753fefde000f4c7ec56239eafd39",
@@ -34,6 +35,7 @@
 "communaute/formes/formes_bdb4809a7c.json": "c3fa907d944fb958b0bcab52e84202b83b4d731fdcc058a25bb2ab2092994352",
 "communaute/formes/formes_f416ccbdfd.json": "df2505d88c8e589f4ce86001c488fd82db7f1fd4cdcdb91377b3e216bee2c521",
 "communaute/logs/LISEZMOI.md": "3fb98e5bc55a81e08d33ee47cb525441a1536d90e31a7465ce8bfcd99e80fb10",
+"communaute/logs/logs_15438ba190.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/logs/logs_214e647c24.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/logs/logs_base.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/packs/EDC16/1037372048.xdf": "72bfb210c379c4e6b30730005f936474098df52a0e2e485800c9076da8f035ab",
@@ -270,5 +272,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "7b6e9b905923716e3c7216da3949f264329a58a36b33753ed3cd0a15c4793be29c7b6c15a22aff3962cdd1efc13dae0f756771e38925cf71af9c4679fc64be04"
+"signature": "8220b35a020dc62e43c171f80be85fc0d598ce86fca8ca8d34a89ad468841ad0f06207e31d2893ec1b522f1ecf8e9334f42fa3e2a0c22febfe91a6404d061b09"
 }
