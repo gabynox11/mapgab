@@ -31,6 +31,7 @@ RACINE = Path(__file__).resolve().parent.parent
 SOURCE = RACINE / "poste_source.txt"
 JETON = RACINE / "publication_jeton.txt"
 DESACTIVE = RACINE / "pas_de_mise_a_jour.txt"
+PAUSE = RACINE / "publication_en_pause.txt"              # poste source : tant que ce fichier existe, rien n'est envoyé
 CLE = RACINE / "signature_cle.txt"                       # clé secrète du poste source : jamais publiée
 CLE_PUB_F = RACINE / "signature_cle_publique.txt"        # sa clé publique (lisible, sans danger)
 MANIFESTE = "signature_version.json"
@@ -211,7 +212,7 @@ def examen():
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
         py = py.with_name("python.exe")
-    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py"):
+    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py", "test_ethanol.py"):
         f = RACINE / "savoir" / "tests" / nom
         if not f.exists():
             continue
@@ -225,7 +226,20 @@ def examen():
     return None
 
 
+def en_pause():
+    """La pause se lève en supprimant le fichier, ou en y écrivant « non » (pratique à distance)."""
+    try:
+        return not PAUSE.read_text(encoding="utf-8-sig").strip().lower().startswith("non")
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError):
+        return True                                      # illisible : dans le doute, rien ne part
+
+
 def publier(journal=_rien, essai=False):
+    if en_pause():
+        journal("Publication GitHub en pause (publication_en_pause.txt) : rien n'est envoyé.", "attention")
+        return None
     if not JETON.exists():
         journal("Publication GitHub : pas de jeton (publication_jeton.txt), rien n'est envoyé.", "attention")
         return None

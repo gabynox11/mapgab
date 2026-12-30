@@ -465,6 +465,8 @@ def definition_pour(data: bytes, dossier_local=None):
     if dossier_local:
         cands += [str(p) for p in Path(dossier_local).iterdir() if p.suffix.lower() in DESC_EXT
                   and not re.search(r"_MapGab$", p.stem)]        # nos propres exports ne sont pas des définitions
+    from . import packs as PK
+    cands += PK.reserves(data)                                       # map packs partagés, faits pour ce logiciel précis
     for chemin in dict.fromkeys(cands):
         if not Path(chemin).exists():
             continue

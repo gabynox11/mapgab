@@ -487,7 +487,17 @@ def lire_xdf(chemin):
                 "unite": a.findtext("units") or ""}
         if "z" in axes:
             tables.append({"nom": nom, "desc": (t.findtext("description") or "").strip(), "axes": axes})
-    return {"format": "XDF", "tables": tables, "epk": ""}
+    consts = []
+    for t in racine.iter("XDFCONSTANT"):
+        ed, math = t.find("EMBEDDEDDATA"), t.find("MATH")
+        if ed is not None and ed.get("mmedaddress"):
+            fl = int(ed.get("mmedtypeflags", "0"), 16)
+            consts.append({"nom": (t.findtext("title") or "").strip(), "adr": int(ed.get("mmedaddress"), 16), "unite": t.findtext("units") or "",
+                           "conv": _eq(math.get("equation")) if math is not None else None,
+                           "dt": ("<" if fl & 2 else ">") + ("i" if fl & 1 else "u") + str(max(1, int(ed.get("mmedelementsizebits", "8")) // 8))})
+    # « fichier=XXXX » dans la description de l'en-tête : définition faite pour CE logiciel seulement, jamais appliquée à un autre
+    m = re.search(r"\bfichier=(\S{9,40})", racine.findtext("XDFHEADER/description") or "")
+    return {"format": "XDF", "tables": tables, "constantes": consts, "epk": m[1] if m else "", "exclusif": bool(m)}
 
 
 def _num(s):

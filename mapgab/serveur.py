@@ -703,7 +703,7 @@ def _ouvrir(o, t, auto=True):
         S.ident["universel"] = U.identifier(img)
         S.roles_universel = {}
         S.sw, S.profil = P.charger(S.base)
-        S.defs, S.def_nom, S.def_etat = [], None, ""
+        S.defs, S.def_nom, S.def_etat, S.def_brute = [], None, "", None
     _vehicule(p, internet=False)
     if S.fmt != "brut":
         S.log(f"{p.name} : format {S.fmt.upper()} décodé (image {len(img) // 1024} Ko, base {S.base_img:#x})", "ok")
@@ -901,6 +901,11 @@ def _charger_definition(chemin=None):
     for ch, D in sources:
         if not D:
             continue
+        if D.get("exclusif") and D["epk"].encode("latin-1", "ignore") not in S.base:     # faite pour un autre logiciel
+            if chemin:
+                S.def_refus = "non"
+                S.log(f"{Path(ch).name} est faite pour un autre logiciel : rien n'est appliqué", "attention")
+            continue
         cs, base = DF.instancier(D, S.base, S.base_img, maps.trouver_cartes(S.base, courbes=True) if D["format"] == "CSV" else None)
         etat, total = "", len(cs)
         if len(cs) >= 5:
@@ -914,6 +919,7 @@ def _charger_definition(chemin=None):
         if len(cs) >= 5:
             with S.verrou:
                 S.defs, S.def_nom, S.def_etat, S._cartes = cs, Path(ch).name, etat, None
+                S.def_brute = (D, base) if etat != "proche" else None      # constantes (mode éthanol)
             if etat == "proche":
                 S.log(f"« {Path(ch).name} » vient d'une version proche : {len(cs)} cartes sur {total} tombent juste, les autres sont "
                       "laissées de côté", "attention")
@@ -2480,6 +2486,9 @@ def _etiquette_stage(stage_main=None):
         return t + ("_PLUS_MANUEL" if len(S.journal) > S.n_stage else "")
     if stage_main and str(stage_main).strip() in "1234" and str(stage_main).strip():
         return f"STAGE{str(stage_main).strip()}"
+    eth = next((x.get("melange") for x in S.journal if x.get("source") == "éthanol"), None)
+    if eth:
+        return "ETHANOL" + re.sub(r"\D.*", "", eth)
     return "MODIF_MANUELLE"
 
 
@@ -2498,7 +2507,7 @@ def enregistrer(e: Enregistrer | None = None):
     src = MODIFIEES / S.nom              # une carto modifiée va toujours dans « modifiees », jamais à côté de l'origine
     if S.fmt != "brut":   # entrée HEX/S19 : on enregistre l'image binaire
         src = src.with_suffix(".bin")
-    src = src.with_name(re.sub(r"_(STAGE\d\w*?|MODIF_MANUELLE|MANU)?_?MAPGAB_(SANS_CHECKSUM|SCS)_\d{8}_\d{4}", "", src.stem)
+    src = src.with_name(re.sub(r"_(STAGE\d\w*?|ETHANOL\d+|MODIF_MANUELLE|MANU)?_?MAPGAB_(SANS_CHECKSUM|SCS)_\d{8}_\d{4}", "", src.stem)
                         + src.suffix)
     out = modif.sauvegarder(S.travail, str(src), f"{tag.replace('MODIF_MANUELLE', 'MANU')}_MAPGAB_SCS", S.journal)
     S.n_enregistre = len(S.journal)
@@ -5103,6 +5112,124 @@ def ralenti_etat():
     if S.base is None:
         return {"carte": False}
     return {"carte": bool(P.adresses(S.profil or {}, "consigne_ralenti"))}
+
+
+# ---- Éthanol : carto réglée pour la part d'E85 choisie (essence seulement) ------------------------------------------
+class Ethanol(BaseModel):
+    part: float = 30                 # % d'E85 dans le plein
+    saison: str = "hiver"
+    essence: int = 10                # E5 ou E10
+    mesure: float | None = None      # taux d'éthanol mesuré de l'E85
+    froid: str = "normal"
+    ms: float | None = None          # temps d'injection relevé à fond, et régime
+    regime: float | None = None
+    part_actuelle: float = 0
+    essence_confirmee: bool = False
+
+
+class EthanolCarte(BaseModel):
+    role: str
+    adresse: str = ""                # vide : oublier le choix fait pour ce rôle
+    type: str = ""                   # valeur unique : <u2, >u2, u1…
+
+
+def _carburant_sur():
+    """essence / diesel / inconnu, sans supposer (contrairement à _carburant, qui prend diesel par défaut)."""
+    from . import familles as FA
+    v = str(((S.ident or {}).get("vehicule") or {}).get("carburant") or "").lower()
+    d = FA.profil(" ".join(filter(None, [(S.ident or {}).get("verdict", ""),
+                                          ((S.ident or {}).get("universel") or {}).get("famille", "")]))) or {}
+    f = str(d.get("carburant") or "").lower()
+    return f if f in ("essence", "diesel") else v if v in ("essence", "diesel") else "inconnu"
+
+
+def _roles_ethanol():
+    from . import ethanol as ET
+    brute = getattr(S, "def_brute", None)
+    return ET.reperer(S.cartes, S.profil, ET.constantes(brute[0], S.base, brute[1], S.defs[0].endian) if brute and S.defs else (), S.base)
+
+
+@app.post("/api/ethanol/calcul")
+def ethanol_calcul(e: Ethanol):
+    """Tableau de bord du mélange choisi. Marche sans fichier ouvert ; ne modifie rien."""
+    from . import ethanol as ET
+    try:
+        r = ET.calcul(e.part, e.saison, e.essence, e.mesure, e.ms, e.regime, e.part_actuelle)
+    except ValueError as x:
+        raise HTTPException(400, str(x))
+    r["ouvert"] = S.base is not None
+    if S.base is None:
+        return r
+    roles = _roles_ethanol()
+    r["carburant"] = _carburant_sur()
+    r["cartes"] = [{"role": k, "titre": v[0], "trouvees": [{"nom": c.nom, "adresse": hex(c.data_offset), "taille": f"{c.nx}×{c.ny}"}
+                    for c in roles.get(k, [])]} for k, v in ET.ROLES.items()]
+    r["pret"] = bool(roles.get("constante") or roles.get("injection"))
+    r["flex"] = ET.flex([c.nom for c in S.defs], S.base)
+    r["applique"] = next((x.get("melange") for x in S.journal if x.get("source") == ET.SOURCE), None)
+    return r
+
+
+@app.post("/api/ethanol/carte")
+def ethanol_carte(c: EthanolCarte):
+    """L'utilisateur désigne lui-même la carte (ou la constante) d'un rôle éthanol."""
+    from . import ethanol as ET
+    S.exige()
+    if c.role not in ET.ROLES:
+        raise HTTPException(400, "Rôle inconnu")
+    eth = {k: v for k, v in (S.profil.get("ethanol") or {}).items() if k != c.role}
+    if c.adresse.strip():
+        try:
+            a = int(c.adresse.strip().lower().replace("0x", "").replace("$", ""), 16)
+        except ValueError:
+            raise HTTPException(400, "Adresse illisible : écris-la en hexadécimal, par exemple 1A2B4")
+        k = next((k for k in S.cartes if a in (k.offset, k.data_offset)), None)
+        if k is None and c.type not in ("u1", "<u2", ">u2"):
+            raise HTTPException(400, f"Aucune carte à 0x{a:X}. Pour une valeur unique, choisis son format.")
+        if k is None and (c.role != "constante" or not 0 <= a < len(S.base) - 4):
+            raise HTTPException(400, "Une valeur unique ne peut servir que de constante carburant.")
+        eth[c.role] = [{"adresse": hex(a), "nom": k.nom if k else f"Constante 0x{a:X}", "type": "" if k else c.type}]
+    S.profil["ethanol"] = eth
+    if S.sw:
+        P.sauver(S.sw, S.profil)
+    S.log(f"Éthanol : {ET.ROLES[c.role][0]} " + (f"→ {eth[c.role][0]['adresse']}" if c.role in eth else "→ choix automatique"), "ok")
+    return {"ok": True}
+
+
+@app.post("/api/ethanol")
+def ethanol_appliquer(e: Ethanol):
+    """Applique la carto éthanol sur la copie de travail. Changer de pourcentage refait le calcul depuis le fichier ouvert."""
+    from . import ethanol as ET
+    S.exige()
+    carb = _carburant_sur()
+    if carb == "diesel":
+        raise HTTPException(400, "Ce calculateur est un diesel : l'E85 est réservé aux moteurs essence.")
+    if carb == "inconnu" and not e.essence_confirmee:
+        raise HTTPException(409, "MapGab n'est pas sûr que ce soit une essence. Coche « C'est bien un moteur essence » pour continuer.")
+    with S.verrou:
+        copie = bytearray(S.travail)
+        for x in S.journal:                                   # réglage éthanol précédent retiré avant le nouveau
+            if x.get("source") == ET.SOURCE:
+                a, b = int(x["adresse"], 16), int(x["fin"], 16)
+                copie[a:b] = S.base[a:b]
+        roles = _roles_ethanol()
+        try:
+            lignes, r = ET.appliquer(copie, S.base, roles, e.part, e.saison, e.essence, e.mesure, e.froid)
+        except ValueError as x:
+            S.log(str(x), "attention")
+            raise HTTPException(400, str(x))
+        fins = {hex(c.data_offset): hex(c.fin) for l in roles.values() for c in l}
+        for x in lignes:
+            x.update(fin=fins[x["adresse"]], melange=f"{e.part:g} % d'E85")
+        S.travail[:] = copie
+        S.journal[:] = [x for x in S.journal if x.get("source") != ET.SOURCE] + lignes
+    S.log(f"Carto éthanol pour {e.part:g} % d'E85 (≈ {r['taux_reel']:.0f} % d'éthanol réel) : {r['carburant_pct']:+.1f} % de carburant, "
+          f"{len(lignes)} carte(s). Allumage non modifié. Checksum à corriger avant d'écrire.", "ok")
+    org = _origine_ouverte()
+    if org["etat"] in OG.AVERTIR:
+        r["conseils"].insert(0, "Ce fichier n'est pas d'origine : s'il est déjà réglé pour l'éthanol, le carburant serait ajouté deux fois. "
+                                "Pars plutôt de la lecture d'origine.")
+    return {**r, "journal": lignes}
 
 
 # ---- Avant / après : ce que le stage (ou toute modification) a changé, carte par carte -------------------------------

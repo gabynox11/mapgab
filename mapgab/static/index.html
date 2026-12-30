@@ -31,6 +31,7 @@
   <button data-vue="cartes"><i>▦</i>Cartes</button>
   <button data-vue="ident"><i>🎯</i>Identification <span id="badgeIdent" class="badge" hidden></span></button>
   <button data-vue="stage"><i>⚡</i>Stage</button>
+  <button data-vue="ethanol"><i>🌽</i>Éthanol</button>
   <button data-vue="banc"><i>📈</i>Banc virtuel</button>
   <button data-vue="diag"><i>🔌</i>Diagnostic</button>
   <button data-vue="biblio"><i>🗄</i>Bibliothèque</button>
@@ -202,6 +203,59 @@
       <div id="psCorps" class="petit">Ouvre un fichier pour voir ce qu'il manque.</div>
     </div>
     <div class="carte-panneau"><h3>Dernières modifications</h3><div id="journalStage" class="journal">—</div></div>
+  </section>
+
+  <!-- ETHANOL -->
+  <section id="v-ethanol" class="vue">
+    <h1>Éthanol (E85)</h1>
+    <p class="aide">Moteurs essence seulement. Choisis ton mélange : MapGab calcule le carburant nécessaire, puis règle la carto et le démarrage à froid.
+      Changer de pourcentage repart toujours du fichier ouvert.</p>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>1. Ton mélange</h3><span id="ethEtat" class="puce">—</span></div>
+      <div class="ligne-form">
+        <input type="range" id="ethPart" min="0" max="100" step="5" value="30" style="flex:1;min-width:180px" aria-label="Part d'E85 dans le plein">
+        <b id="ethPartTxt" style="min-width:7em">30 % d'E85</b>
+        <button type="button" class="btn discret" data-eth="30">30 %</button><button type="button" class="btn discret" data-eth="50">50 %</button>
+        <button type="button" class="btn discret" data-eth="70">70 %</button><button type="button" class="btn discret" data-eth="100">100 %</button>
+      </div>
+      <div class="ligne-form">
+        <label class="petit">E85 de <select id="ethSaison"><option value="hiver">hiver (≈ 70 % d'éthanol)</option><option value="ete">été (≈ 80 % d'éthanol)</option></select></label>
+        <label class="petit">ou mesuré <input id="ethMesure" inputmode="decimal" style="width:4em" placeholder="%"> %</label>
+        <label class="petit">Le reste en <select id="ethEssence"><option value="10">SP95-E10</option><option value="5">SP98 / E5</option></select></label>
+      </div>
+      <div id="ethCalcul"></div>
+    </div>
+    <div class="carte-panneau">
+      <div class="titre-carte"><h3>2. Les injecteurs suffisent-ils ?</h3></div>
+      <p class="petit">Facultatif jusqu'à 30 %, à faire absolument avant 100 %. Relève le temps d'injection à fond, vers le régime maxi.</p>
+      <div class="ligne-form petit">
+        <label>Temps d'injection <input id="ethMs" inputmode="decimal" style="width:5em"> ms</label>
+        <label>à <input id="ethRegime" inputmode="decimal" style="width:5em"> tr/min</label>
+        <label>avec <input id="ethActuel" inputmode="decimal" style="width:4em" placeholder="0"> % d'E85 dans le réservoir</label></div>
+      <div id="ethInj"></div>
+    </div>
+    <div class="carte-panneau" id="ethMain" hidden>
+      <div class="titre-carte"><h3>3. Les cartes du calculateur</h3></div>
+      <div id="ethCartes"></div>
+      <details class="petit"><summary>Indiquer une carte moi-même</summary><div class="ligne-form">
+        <select id="ethRole"><option value="constante">Constante carburant</option><option value="injection">Temps d'injection de base</option>
+          <option value="preinjection">Démarrage : première giclée (Siemens)</option><option value="demarrage">Démarrage : quantité (Siemens)</option>
+          <option value="demarrage_facteur">Démarrage : facteur (Bosch)</option><option value="apres">Juste après le démarrage</option>
+          <option value="chauffe">Montée en température</option><option value="parois">Parois et reprises (Siemens)</option></select>
+        <input id="ethAdr" style="width:8em" placeholder="adresse hexa">
+        <select id="ethType"><option value="">carte ou courbe</option><option value="u1">valeur 8 bits</option><option value="<u2">valeur 16 bits Lo-Hi</option><option value=">u2">valeur 16 bits Hi-Lo</option></select>
+        <button type="button" class="btn" id="btnEthCarte">Valider (vide = automatique)</button></div></details>
+    </div>
+    <div class="carte-panneau" style="border-color:var(--accent)">
+      <div class="titre-carte"><h3>4. Régler la carto</h3></div>
+      <label class="petit" id="ethSurBloc" hidden><input type="checkbox" id="ethSur"> C'est bien un moteur essence</label>
+      <div class="ligne-form">
+        <label class="petit">Démarrage à froid <select id="ethFroid"><option value="doux">doux</option><option value="normal" selected>normal</option><option value="fort">fort</option></select></label>
+        <button class="btn principal" id="btnEthanol" disabled>Régler la carto pour ce mélange</button></div>
+      <div id="ethRes"></div>
+      <p class="petit">Démarre mal à froid : passe à « fort ». Bougies noyées ou odeur d'essence : passe à « doux ». L'allumage n'est pas modifié : il se
+        règle après un log sain. Usage circuit ou route fermée : sur route en France, seul un boîtier E85 homologué, avec carte grise modifiée, est autorisé.</p>
+    </div>
   </section>
 
   <!-- BANC -->
@@ -548,6 +602,7 @@
 <script src="/static/contributions.js?v=20261206a"></script>
 <script src="/static/communaute.js?v=20261206a"></script>
 <script src="/static/ralenti.js?v=20261206a"></script>
+<script src="/static/ethanol.js?v=20261230b"></script>
 <script src="/static/essai.js?v=20261227c"></script>
 <script src="/static/avantapres.js?v=20261206b"></script>
 <script src="/static/modifications.js?v=20261206a"></script>

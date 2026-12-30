@@ -2,7 +2,7 @@
 
 Contenu d'un pack : nom, adresse, dimensions, unité et niveau de confiance de chaque carte. Jamais : un octet du fichier,
 un châssis, un nom, ni quoi que ce soit venu d'un DAMOS, d'un A2L ou d'un map pack acheté : seules les cartes trouvées par
-les règles de structure de MapGab, ou prouvées par un log MapGab, y entrent.
+les règles de structure de MapGab, prouvées par un log MapGab, ou relevées en lisant le programme du calculateur, y entrent.
 Format .xdf (TunerPro, texte lisible par tous) ; MapGab en fait un .kp pour WinOLS."""
 import json
 import re
@@ -92,6 +92,14 @@ def chemin(logiciel):
     x = index().get(str(logiciel))
     p = (DOSSIER / x["fichier"]).resolve() if x else None
     return p if p and p.is_relative_to(DOSSIER.resolve()) and p.exists() else None
+
+
+def reserves(data):
+    """Packs faits pour UN logiciel précis (« reserve » : son identifiant interne) présent dans ce fichier : appliqués seuls à
+    l'ouverture. Les autres packs restent à télécharger, comme avant."""
+    d = bytes(data)
+    return [str(p) for k, x in index().items() if len(str(x.get("reserve", ""))) > 8 and str(x["reserve"]).encode("latin-1", "ignore") in d
+            and (p := chemin(k))]
 
 
 def collecter(log=print):

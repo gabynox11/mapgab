@@ -1,0 +1,228 @@
+{
+ "theme": "Éthanol et flex fuel",
+ "entrees": [
+  {
+   "q": [
+    "combien de carburant en plus à l'e85",
+    "pourcentage injection en plus e85",
+    "de combien augmenter l'injection pour l'éthanol"
+   ],
+   "r": "Par rapport à l'E10 : +9 % pour 30 % d'éthanol réel, +19 % pour 50 %, +32 % pour 70 %, +43 % pour 85 %. En hiver, l'E85 de la pompe est plutôt à 70 %. L'onglet « Éthanol » fait le calcul.",
+   "niveau": "verifiee",
+   "sources": [
+    "cobbtuning.atlassian.net (guide flex fuel)"
+   ]
+  },
+  {
+   "q": [
+    "quel taux d'éthanol dans l'e85 en hiver",
+    "e85 hiver été taux d'éthanol",
+    "l'e85 contient combien d'éthanol"
+   ],
+   "r": "En France : 65 à 75 % d'éthanol l'hiver, 75 à 85 % l'été.",
+   "niveau": "verifiee",
+   "sources": [
+    "TotalEnergies ; ecologie.gouv.fr"
+   ]
+  },
+  {
+   "q": [
+    "30 % d'e85 sans carto",
+    "mettre 30 % d'éthanol sans reprog",
+    "mélanger e85 et sp95 sans modification"
+   ],
+   "r": "Moteur chaud, la sonde rattrape en général : il manque environ 8 %. Une étude américaine sur 94 voitures ordinaires à 30 % d'éthanol n'a vu que de petites corrections. Points faibles : le démarrage à froid et la pleine charge. Sur route en France, seul un boîtier homologué est en règle.",
+   "niveau": "verifiee",
+   "sources": [
+    "Nebraska Ethanol Board, 2025",
+    "Assemblée nationale (arrêté du 30 novembre 2017) ; L'argus"
+   ]
+  },
+  {
+   "q": [
+    "démarrage à froid difficile à l'éthanol",
+    "e85 démarre mal à froid",
+    "démarrage difficile avec de l'e85"
+   ],
+   "r": "L'éthanol s'évapore mal par temps froid et la sonde ne corrige pas pendant le démarreur : le mélange est trop pauvre. Il faut enrichir les cartes de démarrage selon la température, bien plus que le reste. En attendant : moins d'E85 l'hiver, bougies et batterie en bon état, mettre le contact deux fois avant de démarrer.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com (E85 et flex fuel)",
+    "forum.6enligne.net (réglage MS43 publié)"
+   ]
+  },
+  {
+   "q": [
+    "de combien enrichir le démarrage à froid e85",
+    "facteur démarrage à froid éthanol",
+    "enrichissement démarreur e85"
+   ],
+   "r": "Pour l'E85 pur, par rapport à la carte essence : ×1,5 pour commencer, environ ×2 vers 0 °C, jusqu'à ×3 à −30 °C, et seulement le carburant de base moteur chaud. Corriger ensuite de 10 % à la fois, moteur froid depuis une nuit.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com (E85 et flex fuel)",
+    "forum.6enligne.net (réglage MS43 publié)",
+    "Michigan Tech"
+   ]
+  },
+  {
+   "q": [
+    "comment régler le démarrage à froid e85",
+    "méthode réglage démarrage éthanol"
+   ],
+   "r": "1. Finir la richesse moteur chaud. 2. Laisser refroidir une nuit. 3. Essayer. Démarreur long : +10 % ; bougies noyées ou odeur d'essence : −10 %. Un ou deux essais par jour seulement. La sonde ne sert pas pendant le démarreur, elle lit toujours pauvre.",
+   "niveau": "verifiee",
+   "sources": [
+    "hpacademy.com (E85 et flex fuel)"
+   ]
+  },
+  {
+   "q": [
+    "avance à l'allumage e85",
+    "combien d'avance avec l'éthanol",
+    "peut on mettre plus d'avance à l'e85"
+   ],
+   "r": "Seulement là où l'origine retarde à cause du cliquetis : bas régime, pleine charge. Par pas de 1°, avec un log de cliquetis. À charge partielle il n'y a rien à gagner, l'E85 brûle plus vite. Le gain vient surtout entre 10 et 30 % d'éthanol, puis il plafonne.",
+   "niveau": "verifiee",
+   "sources": [
+    "MIT, Kar et Cheng : éthanol et injection indirecte à pleine charge",
+    "hpacademy.com (E85 et flex fuel)"
+   ]
+  },
+  {
+   "q": [
+    "gain de puissance e85 atmosphérique",
+    "e85 sur moteur atmo gain",
+    "l'éthanol donne combien de chevaux sans turbo"
+   ],
+   "r": "Peu de chose sur un atmosphérique d'origine : quelques pour cent au mieux, si le moteur était limité par le cliquetis. L'intérêt est surtout le prix du carburant.",
+   "niveau": "probable",
+   "sources": [
+    "MIT, Kar et Cheng : éthanol et injection indirecte à pleine charge"
+   ]
+  },
+  {
+   "q": [
+    "injecteurs assez gros pour l'e85",
+    "injecteurs d'origine e85",
+    "comment savoir si les injecteurs suffisent pour l'éthanol"
+   ],
+   "r": "Ouverture (%) = temps d'injection (ms) × régime ÷ 1200. Rester sous 80 % à l'E85 : il ne faut donc pas dépasser environ 56 % à l'essence, à fond vers le rupteur. L'onglet « Éthanol » fait ce calcul.",
+   "niveau": "verifiee",
+   "sources": [
+    "Theseus (calibration MS43 à l'E85)",
+    "cobbtuning.atlassian.net (guide flex fuel)"
+   ]
+  },
+  {
+   "q": [
+    "l'e85 abime t il le moteur",
+    "risques de l'éthanol moteur",
+    "danger e85 moteur"
+   ],
+   "r": "Le vrai danger est un mélange trop pauvre à fond : soupapes et pistons chauffent. Ensuite : durites et joints non compatibles, filtre qui se bouche aux premiers pleins, huile diluée sur petits trajets à froid (vidange plus rapprochée).",
+   "niveau": "verifiee",
+   "sources": [
+    "Theseus (calibration MS43 à l'E85)",
+    "Que Choisir"
+   ]
+  },
+  {
+   "q": [
+    "différence carto e85 et flex fuel",
+    "carto éthanol fixe ou flex",
+    "c'est quoi un flex fuel"
+   ],
+   "r": "Carto fixe : réglée pour un seul mélange. Flex fuel : le calculateur mesure ou estime le taux d'éthanol et s'adapte tout seul. Le flex doit exister dans le logiciel d'origine ; modifier des cartes ne le crée pas.",
+   "niveau": "verifiee",
+   "sources": [
+    "cobbtuning.atlassian.net (guide flex fuel)",
+    "Bosch, brevet US 7996144"
+   ]
+  },
+  {
+   "q": [
+    "comment marche un capteur flex fuel",
+    "capteur éthanol signal fréquence",
+    "capteur e85 hz"
+   ],
+   "r": "Signal carré : fréquence en Hz − 50 = pourcentage d'éthanol (50 Hz = 0 %, 150 Hz = 100 %). La largeur d'impulsion donne la température. 180 Hz ou plus : carburant contaminé ou défaut.",
+   "niveau": "verifiee",
+   "sources": [
+    "xtramotorsport.com (capteur Continental)"
+   ]
+  },
+  {
+   "q": [
+    "ma voiture est elle flex fuel d'origine",
+    "comment savoir si une voiture est flexfuel"
+   ],
+   "r": "Carte grise, case P.3 : FE pour une flex, ES pour une essence simple. Ce n'est pas une question d'année : seuls certains modèles l'ont été.",
+   "niveau": "verifiee",
+   "sources": [
+    "L'argus"
+   ]
+  },
+  {
+   "q": [
+    "quelles cartes modifier pour l'éthanol sur me7",
+    "carto e85 me7"
+   ],
+   "r": "KRKTE pour tout le carburant, puis FKSTT au démarreur, KFFWL pour la chauffe, et KFZW en dernier avec un log de cliquetis. KFZWOP : ne pas y toucher. La correction automatique s'arrête vers 24,5 %, trop peu pour l'E85 pur.",
+   "niveau": "probable",
+   "sources": [
+    "nefariousmotorsports.com",
+    "Deux DAMOS essence relus par MapGab"
+   ]
+  },
+  {
+   "q": [
+    "quelles cartes modifier pour l'éthanol sur siemens",
+    "carto e85 simos",
+    "carto e85 ms43"
+   ],
+   "r": "Temps de base (ip_tib, ip_ti_tco…ivvt) et parois (ip_ti_slow_wf, fast_wf) : le carburant en plus. Démarrage : ip_tipr_cst et ip_ti_cst, bien davantage à froid. Après démarrage : ip_ti_cast. Ne pas remettre l'éthanol dans ip_ti_fl, qui s'ajoute déjà au reste. Noms venus des MS4x, à vérifier sur un Simos.",
+   "niveau": "probable",
+   "sources": [
+    "forum.6enligne.net (réglage MS43 publié)"
+   ]
+  },
+  {
+   "q": [
+    "fabia 1.2 e85",
+    "skoda fabia 1.2 htp éthanol",
+    "1.2 htp e85"
+   ],
+   "r": "Possible en carto fixe, pas de flex d'origine connu. Calculateur Simos 3PD (40 kW) ou 3PE (47 kW). Avant : contrôler la compression, car les soupapes d'échappement sont le point faible de ce moteur, et le temps d'injection à fond. À 30 % d'E85, il s'agit surtout de corriger le démarrage à froid.",
+   "niveau": "probable",
+   "sources": [
+    "cukr-listy.cz (essais au banc du 1.2 40 kW)",
+    "cars.cz"
+   ]
+  },
+  {
+   "q": [
+    "reprog e85 légale en france",
+    "carto éthanol contrôle technique",
+    "rouler à l'e85 légal"
+   ],
+   "r": "Sur route, non : seul un boîtier homologué, posé par un installateur habilité, avec carte grise modifiée, est autorisé. Une reprogrammation E85 est réservée au circuit ou à la route fermée.",
+   "niveau": "verifiee",
+   "sources": [
+    "Assemblée nationale (arrêté du 30 novembre 2017) ; L'argus"
+   ]
+  },
+  {
+   "q": [
+    "à quoi sert le mode éthanol de mapgab",
+    "mode éthanol mapgab",
+    "régler le pourcentage d'éthanol dans mapgab"
+   ],
+   "r": "Onglet « Éthanol ». Tu choisis la part d'E85 du plein : MapGab calcule le taux réel, le carburant à ajouter et l'enrichissement à froid, puis règle les cartes identifiées. Il ne touche pas à l'allumage et refuse les diesels.",
+   "niveau": "verifiee",
+   "sources": [
+    "MapGab"
+   ]
+  }
+ ]
+}
