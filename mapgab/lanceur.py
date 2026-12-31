@@ -119,6 +119,8 @@ def main():
     from . import maj                           # mise à jour par GitHub (ou publication, sur le poste source)
     from .serveur import S
     threading.Thread(target=maj.demarrer, args=(S.log,), daemon=True).start()
+    from . import communaute                    # partage gardé (hors ligne, PC éteint…) : un essai à l'ouverture
+    threading.Thread(target=communaute.reprendre_partage, args=(S.log,), daemon=True).start()
     for _ in range(50):
         if srv.started:
             break
@@ -188,23 +190,80 @@ def main():
             pass
     _partager_en_partant()
     srv.should_exit = True
+    _fermer_ollama()
+    print("MapGab est fermé.")
+    for f in (sys.stdout, sys.stderr):
+        try:
+            f.flush()
+        except Exception:  # noqa
+            pass
+    os._exit(0)                                 # une tâche qui traîne ne garde pas le terminal ouvert
 
 
-def _partager_en_partant(delai=180):
-    """Fenêtre fermée : formes, logs et savoir partagés avec la communauté avant de quitter (3 min au plus)."""
+def _partager_en_partant(delai=900):
+    """Fenêtre fermée : MapGab attend que le partage soit confirmé. Sans Internet, il est gardé sur le PC et part
+    à une prochaine ouverture ou fermeture (communaute.reprendre_partage). 15 min au plus : au-delà il reste noté « à faire »."""
     from . import communaute
     print("MapGab se ferme : partage avec la communauté (formes, logs, savoir)…")
     fini = threading.Event()
 
     def travail():
         try:
-            communaute.partager_fermeture(log=print)
+            communaute.partager_sur(log=print)
         except Exception as e:  # noqa
-            print("partage à la fermeture impossible :", e)
+            print("partage à la fermeture impossible, il reprendra à la prochaine ouverture :", e)
         fini.set()
     threading.Thread(target=travail, daemon=True).start()
     if not fini.wait(delai):
-        print("partage à la fermeture : trop long, il reprendra à la prochaine fermeture")
+        print("partage à la fermeture : trop long, il reprendra à la prochaine ouverture")
+
+
+def _processus():
+    """{pid: (pid du parent, nom du programme)} de tout Windows."""
+    import ctypes
+    from ctypes import wintypes as w
+
+    class Entree(ctypes.Structure):
+        _fields_ = [("taille", w.DWORD), ("usage", w.DWORD), ("pid", w.DWORD), ("tas", ctypes.c_size_t), ("module", w.DWORD),
+                    ("fils", w.DWORD), ("parent", w.DWORD), ("priorite", w.LONG), ("drapeaux", w.DWORD), ("nom", w.WCHAR * 260)]
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateToolhelp32Snapshot.restype = w.HANDLE
+    k.CreateToolhelp32Snapshot.argtypes = [w.DWORD, w.DWORD]
+    k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [w.HANDLE, ctypes.POINTER(Entree)]
+    k.CloseHandle.argtypes = [w.HANDLE]
+    h = k.CreateToolhelp32Snapshot(2, 0)
+    out, e = {}, Entree()
+    e.taille = ctypes.sizeof(Entree)
+    ok = k.Process32FirstW(h, ctypes.byref(e))
+    while ok:
+        out[e.pid] = (e.parent, e.nom.lower())
+        ok = k.Process32NextW(h, ctypes.byref(e))
+    k.CloseHandle(h)
+    return out
+
+
+def _ollama_du_terminal(proc, moi):
+    """Les Ollama démarrés par le terminal de MapGab (lancer.bat) : ils y restent accrochés et le gardent ouvert.
+    Un Ollama lancé autrement (icône, démarrage de Windows) n'est pas touché."""
+    parents, p = [], moi
+    while p in proc and proc[p][0] not in parents and len(parents) < 6:
+        p = proc[p][0]
+        parents.append(p)
+        if proc.get(p, (0, ""))[1] == "cmd.exe":
+            return [i for i, (parent, nom) in proc.items() if parent == p and nom == "ollama.exe"]
+    return []
+
+
+def _fermer_ollama():
+    if os.name != "nt":
+        return
+    import subprocess
+    try:
+        for pid in _ollama_du_terminal(_processus(), os.getpid()):
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, timeout=20, creationflags=0x08000000)
+            print("Ollama (IA locale) fermé avec MapGab.")
+    except Exception as e:  # noqa
+        print("fermeture d'Ollama :", e)
 
 
 if __name__ == "__main__":

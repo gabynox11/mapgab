@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-30T19:11:52",
+"date": "2026-12-31T09:49:03",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "5ae03db66852e6bdf8996b4523ee0501a0be11ad60f5b748d6b009f10874a291",
@@ -141,7 +141,7 @@
 "mapgab/chemins.py": "74f6df70f87f14cbb9b8da571a4fe6d92cdfcc0104f1e18b74e7c1548ad0c77c",
 "mapgab/chiffrement.py": "f7bc3de4a89b41e1bb7d06c3eddfdbce14d8e70470497c18ff1646d7658f0b4b",
 "mapgab/cli.py": "e6b84dd9cc2db0134c219c152e06ea0a6a9d5a41c0f72a6cf25cb6773ae36c5b",
-"mapgab/communaute.py": "f8a199a437daf8dc2869593673c02fd5a08649e91717a98bf6d8fdf72d667881",
+"mapgab/communaute.py": "140a92f24d1ffd57b3b9b09f951f2ea08fd46c10c7216fb72f8cb79e48569c4c",
 "mapgab/consensus.py": "675b8ec13c5f15c0709610b3fb2f49dad309a9b8f93b025095c62ef63ce77c31",
 "mapgab/contributions.py": "a50c85bfbfd4c8c4cb773299d121234b020708c69ad6775e622cea355476b8ac",
 "mapgab/controle.py": "6f661d6af9af843f9458ac5e014b5f603d03b782416c451ce093ddcd0cb41f97",
@@ -183,12 +183,12 @@
 "mapgab/ia.py": "fba1bd2856aa237375b529ae0f3556be5b3607ab6d1dfff5513e552b551d467b",
 "mapgab/identlog.py": "3d5ff1db13f768970f01a02bf511d7c1d821ff68ef990c17bc74755b9c42c4fa",
 "mapgab/journal.py": "a3cdf92707c0788bb869f6176d671c0e729b0e14d3dba185fa77d40508efb07b",
-"mapgab/lanceur.py": "9f1cab0d38c2b0367847d97ea3f0c1a339ad0bb676619ef0bd69b87e50586a36",
+"mapgab/lanceur.py": "6570639bc2c8bd4bba3226f617667b55aaa54513397dbc01c1ce13a0281391b9",
 "mapgab/langue.py": "9775f7946efab49d827b900226c266549d65459c9aea2045d038b00f896bc94b",
 "mapgab/lecture_log.py": "36cb7e4143ba69712d2e42dfb16413ede2c2ecd88e588bd3987cee5d9b1ae1f8",
 "mapgab/limites.py": "a785181aea2537731bd4efe262805cb86ffca83f19ecb3f3a1ea53420be9d02b",
 "mapgab/logiciels.py": "6679d5ecbe358e9e1798ffc0020f80fb5565c7468357c7320b7bfcbc6cb2a96f",
-"mapgab/maj.py": "b80ec25abc5b61f2ee7e3c44203144d5aa5581f0e3824112a3f7e8d0dad8b122",
+"mapgab/maj.py": "7987e311ad64bcee7f36e2895d03b753c7950cfccd904524b54d1885c01db333",
 "mapgab/mappack.py": "39fd165f10bdb75614e5629be6956134982f248a17228af15b0d7af6b1a57fd9",
 "mapgab/mappeur.py": "040bfc0d93f29bf7446500bddb290525a4ef2582e53ea0ae109432e764721f90",
 "mapgab/maps.py": "55dd2f2811968cd6e8227aa64082a2e801ec248b67c7580f6e2f004556f53e41",
@@ -211,7 +211,7 @@
 "mapgab/reconnaissance.py": "223167d90da6b21e63af7c6259689bc968b635568a0ce92252bca1ffc8794131",
 "mapgab/releves.py": "81510cb5e9192f227c4e411798143a48c652748dc9eb5eb47575119463596913",
 "mapgab/savoir.py": "a6f37f523d741757ba2757a3b8b900ee222ce0fbf5b08bc63067bb0b11af9847",
-"mapgab/serveur.py": "d76905200e2d67bc2e98a31cf771c5fe9163abda909a52f12a2fa96ab4f70c6e",
+"mapgab/serveur.py": "df25766bb4337614fba9ee68c1ee9834f08e759fd9eb94c02e79e4f1e44acf66",
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/stages.py": "68d0237e8d14a48168494ebdfb08520058dc388b423a9ac2a9d8132b52fc76b6",
@@ -270,10 +270,11 @@
 "savoir/tests/test_logs.py": "83a3c535244bf1019576a088b32df5518a05870c868fc021ceea39cfe7799726",
 "savoir/tests/test_mappeur.py": "4a05a1ed12b40c4aafff6a2d1dd9d011ef7def12379cefbd63986f390f97dcf0",
 "savoir/tests/test_nommage.py": "bc929b9a0fbe6f522141e33d8519c157204e2ee660c19a3568c7e74ce1c04213",
+"savoir/tests/test_partage.py": "07efebaaf1ce76940fc8e29564eb0db7af30ad2ee02af5694d860dee6ce6af0e",
 "savoir/tests/test_reglages.py": "e0da76acbaba1cf20f7f2f273f02fc9a386982296d6d56c94dd3bb8c2704b956",
 "savoir/tests/test_surete.py": "fb2a88652eea593d176ef879ba9d649a71124f6dfe69e857cf2e716e2087aff5",
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "36047296f96a4e31eeffbeee72bcd5b1b8788234abe48755e744bf4af167e242d98e01e89ec1ac97280c0e019579e5c055f53a408c5fd4919b7389384bee6b0d"
+"signature": "4d98891fe5a690eaa4f82ff61119267e3e7d40d21e23dfe191383ef69ab1d9a02ee633e97bb2b0c90fce89dd2b3913d6f00a0b8f6f607aba1d3b1f4206a7290f"
 }

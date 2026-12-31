@@ -20,6 +20,7 @@ import io
 import json
 import re
 import shutil
+import threading
 import time
 import urllib.request
 import zipfile
@@ -212,7 +213,7 @@ def examen():
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
         py = py.with_name("python.exe")
-    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py", "test_ethanol.py", "test_logs.py"):
+    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py", "test_ethanol.py", "test_logs.py", "test_partage.py"):
         f = RACINE / "savoir" / "tests" / nom
         if not f.exists():
             continue
@@ -236,7 +237,16 @@ def en_pause():
         return True                                      # illisible : dans le doute, rien ne part
 
 
+_PUBLIE = threading.Lock()
+
+
 def publier(journal=_rien, essai=False):
+    """Une publication à la fois (démarrage, fermeture et partage gardé peuvent tomber ensemble)."""
+    with _PUBLIE:
+        return _publier(journal, essai)
+
+
+def _publier(journal=_rien, essai=False):
     if en_pause():
         journal("Publication GitHub en pause (publication_en_pause.txt) : rien n'est envoyé.", "attention")
         return None

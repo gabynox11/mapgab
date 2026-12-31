@@ -1931,9 +1931,8 @@ def synchro_formes():
             from . import communaute as CO
             att = CO.attente()
             if att:
-                S.log(f"Partage communauté : {len(att['fichiers'])} fichier(s) préparé(s) à la dernière fermeture "
-                      "(formes, logs) — onglet Reconnaissance › « Partager mes formes » pour les envoyer sur GitHub",
-                      "attention")
+                S.log(f"Partage communauté : {len(att['fichiers'])} fichier(s) gardé(s) (formes, logs), ils partent tout seuls "
+                      "à l'ouverture ou à la fermeture, dès qu'il y a Internet", "attention")
         except Exception:  # noqa
             pass
         return n

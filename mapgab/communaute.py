@@ -13,6 +13,7 @@ Exporter : poste source uniquement (écrit dans communaute/…, publié par la m
 Utiliser : partout (lu au démarrage avec les autres fichiers de la communauté)."""
 import json
 import re
+import threading
 import time
 import zlib
 from collections import defaultdict
@@ -307,12 +308,92 @@ def logs_a_partager():
     return f"logs_{_poste()}.json", texte, n
 
 
-def partager_fermeture(log=print):
+# ---- un partage n'est jamais perdu : son état reste sur le disque tant qu'il n'est pas confirmé -------------------
+ETAT_PARTAGE = RACINE / "bibliotheque" / "partage_etat.json"
+_VERROU = threading.Lock()                    # fermeture et envoi en arrière-plan ne se marchent pas dessus
+
+
+def etat_partage():
+    """{etat, date, raison} — « a_faire » : gardé, à envoyer ; « ouvert » : MapGab en marche (ou coupé net) ; « fait »."""
+    try:
+        return json.loads(ETAT_PARTAGE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def noter_partage(etat, raison=""):
+    ETAT_PARTAGE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = ETAT_PARTAGE.with_name(ETAT_PARTAGE.name + ".tmp")
+    tmp.write_text(json.dumps({"etat": etat, "date": time.strftime("%d/%m/%Y %H:%M"), "raison": raison},
+                              ensure_ascii=False), encoding="utf-8")
+    tmp.replace(ETAT_PARTAGE)                 # jamais un fichier à moitié écrit
+
+
+def en_ligne():
+    """Le site qui reçoit le partage (GitHub, ou le relais) répond-il ? Sert à distinguer « pas d'Internet »."""
+    import socket
+    from urllib.parse import urlparse
+    from . import maj
+    hote = "api.github.com"
+    if not (maj.SOURCE.exists() and maj.JETON.exists()):
+        try:
+            hote = urlparse(json.loads(RELAIS.read_text(encoding="utf-8")).get("url", "")).hostname or hote
+        except (OSError, ValueError):
+            pass
+    try:
+        socket.create_connection((hote, 443), 5).close()
+        return True
+    except OSError:
+        return False
+
+
+def partager_sur(log=print, essais=3, pauses=(5, 20), fin="fait"):
+    """Partage confirmé, ou gardé pour plus tard. Vrai seulement si tout est vraiment parti.
+    Noté « à faire » AVANT de commencer : une coupure en plein envoi le fait reprendre à la prochaine ouverture."""
+    with _VERROU:
+        noter_partage("a_faire", "envoi commencé")
+        raison = ""
+        for k in range(essais):
+            ligne = en_ligne()
+            try:
+                r = partager_fermeture(log=log, envoyer=ligne)
+                complet, raison = r["complet"], r["raison"]
+            except Exception as e:  # noqa — connexion coupée en route, GitHub indisponible…
+                complet, raison = False, "reseau"
+                log(f"Partage interrompu ({type(e).__name__})")
+            if complet:
+                noter_partage(fin)
+                log("Partage avec la communauté : terminé, tout est envoyé")
+                return True
+            if not ligne or raison != "reseau" or k == essais - 1:
+                break
+            time.sleep(pauses[min(k, len(pauses) - 1)])
+        noter_partage("a_faire", raison)
+        log("Pas d'Internet : partage gardé sur ce PC, il partira à la prochaine ouverture ou fermeture avec Internet" if raison == "reseau" else
+            "Partage pas encore accepté : gardé sur ce PC, il sera renvoyé à la prochaine ouverture ou fermeture")
+        return False
+
+
+def reprendre_partage(journal, attente=45):
+    """À l'ouverture, une seule fois : ce qui n'est pas parti (hors ligne, PC éteint, envoi coupé) est envoyé si Internet
+    répond. Sinon il reste gardé et part à la fermeture, ou à l'ouverture suivante. Aucune tâche de fond."""
+    dernier = etat_partage()
+    if dernier.get("etat") not in ("a_faire", "ouvert"):
+        noter_partage("ouvert")
+        if dernier.get("etat") == "fait":
+            journal(f"Dernier partage avec la communauté : envoyé le {dernier.get('date', '')}", "ok")
+        return
+    time.sleep(attente)                       # laisse MapGab finir de s'ouvrir
+    partager_sur(lambda t, *_: journal(t), essais=1, fin="ouvert")
+
+
+def partager_fermeture(log=print, envoyer=True):
     """À chaque fermeture : tout ce que ce poste a appris et qui se partage (formes, logs, savoir de la
     bibliothèque) part vers la communauté, sans clic. Chaque fichier passe le contrôle de confidentialité.
     - Poste qui publie (jeton) : déposé dans communaute/ puis envoyé sur GitHub tout de suite.
     - Autres postes : GitHub refuse un envoi sans compte ; les fichiers sont préparés dans « a_partager » et
-      MapGab propose de les envoyer d'un clic à la prochaine ouverture (bouton ou lien direct)."""
+      partent par le relais.
+    envoyer=False (hors ligne) : tout est préparé sur le disque, rien ne part. « complet » : tout est parti."""
     from . import biblio, maj
     regles = maj.regles_privees()
     lots = [("formes", formes_a_partager()), ("logs", logs_a_partager()), ("signatures", signatures_a_partager())]
@@ -350,26 +431,30 @@ def partager_fermeture(log=print):
                 nouveaux += 1
         except Exception as e:  # noqa
             log(f"Partage : savoir de la bibliothèque non exporté ({e})")
-        if nouveaux:
-            maj.publier(lambda t, *_: log(t))
-            log(f"Partage à la fermeture : envoyé sur GitHub ({', '.join(p['type'] for p in prets) or 'savoir'})")
-        return {"envoye": bool(nouveaux), "fichiers": prets}
-    restants = _par_relais(prets, log)        # relais en ligne réglé : envoi automatique, sans compte GitHub
+        if not envoyer:
+            return {"envoye": False, "complet": False, "raison": "reseau", "fichiers": prets}
+        # toujours comparé à GitHub : un envoi raté la fois d'avant repart, même sans rien de nouveau
+        parti = maj.publier(lambda t, *_: log(t))     # None = bloqué (pause, contrôle), liste = ce qui est parti
+        return {"envoye": bool(parti), "complet": parti is not None, "raison": "" if parti is not None else "bloque", "fichiers": prets}
+    raisons = []
+    restants = _par_relais(prets, log, raisons) if envoyer else prets       # relais en ligne : sans compte GitHub
     if restants:
         ATTENTE.write_text(json.dumps({"date": time.strftime("%Y-%m-%d %H:%M"), "fichiers": restants},
                                       ensure_ascii=False), encoding="utf-8")
     elif ATTENTE.exists():
         ATTENTE.unlink()
-    return {"envoye": len(restants) < len(prets), "fichiers": prets}
+    return {"envoye": len(restants) < len(prets), "complet": not restants, "fichiers": prets,
+            "raison": "" if not restants else "reseau" if not envoyer or "reseau" in raisons else "plus_tard" if "plus_tard" in raisons else "bloque"}
 
 
 RELAIS = COMMUN / "relais.json"               # adresse du relais, publiée avec MapGab (vide = pas de relais)
 ENVOYES = RACINE / "bibliotheque" / "partage_envoye.json"
 
 
-def _par_relais(prets, log=print):
+def _par_relais(prets, log=print, raisons=None):
     """Envoie au relais les fichiers prêts (contenu inchangé depuis le dernier envoi = rien renvoyé).
-    Renvoie ceux qui n'ont pas pu partir (ils seront proposés à la prochaine ouverture)."""
+    Renvoie ceux qui n'ont pas pu partir ; raisons reçoit « reseau », « plus_tard » ou « bloque »."""
+    raisons = raisons if raisons is not None else []
     import hashlib
     try:
         url = json.loads(RELAIS.read_text(encoding="utf-8")).get("url", "").strip()
@@ -397,11 +482,16 @@ def _par_relais(prets, log=print):
                 faits[f["type"]] = emp
                 log(f"Partage {f['type']} : envoyé à la communauté par le relais")
                 continue
-            if r.status_code == 429:          # déjà reçu il y a peu : pas une erreur
-                continue
-            log(f"Partage {f['type']} : refusé par le relais ({r.json().get('erreur', r.status_code)})")
+            if r.status_code == 429:          # le relais a déjà reçu ce poste il y a peu : la suite partira plus tard
+                raisons.append("plus_tard")
+            elif r.status_code >= 500:
+                raisons.append("reseau")
+            else:
+                raisons.append("bloque")
+                log(f"Partage {f['type']} : refusé par le relais ({r.json().get('erreur', r.status_code)})")
         except Exception as e:  # noqa
-            log(f"Partage {f['type']} : relais injoignable ({type(e).__name__}), ce sera à la prochaine fermeture")
+            raisons.append("reseau")
+            log(f"Partage {f['type']} : relais injoignable ({type(e).__name__})")
         restants.append(f)
     ENVOYES.parent.mkdir(parents=True, exist_ok=True)
     ENVOYES.write_text(json.dumps(faits), encoding="utf-8")
