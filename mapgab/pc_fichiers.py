@@ -17,21 +17,38 @@ MAXI = 200_000_000
 _verrou = threading.Lock()
 
 
+def appli():
+    """Vrai seulement dans l'appli Android installée (fichier posé par elle). La variable d'environnement ne suffit pas : les
+    examens passés sur le PC la posent aussi, et ils ne doivent jamais toucher aux bases du PC."""
+    return MOBILE and (DOSSIER.parent.parent / ".version_mobile").exists()
+
+
+BASES = ("base_calculateurs_vagedcsuite.json", "me7_motifs.json", "regles_maps_vagedcsuite.json",
+         "mapgab_savoir.db-wal", "mapgab_savoir.db-shm", "mapgab_savoir.db")               # la base en dernier
+
+
 def demenager():
-    """Téléphone : la base universelle reçue du PC va dans « bibliotheque ». À côté du code, chaque nouvelle version de l'appli
-    l'aurait effacée. Fait une fois, avant de l'ouvrir."""
-    if not MOBILE:
-        return
+    """La base universelle est à sa place avant d'être ouverte. Téléphone : dans « bibliotheque », car à côté du code chaque
+    nouvelle version de l'appli l'effacerait. PC : dans « savoir/donnees » ; déplacée par erreur, elle y revient."""
     racine = DOSSIER.parent.parent
-    vieux, neuf = racine / "savoir" / "donnees", racine / "bibliotheque" / "savoir"
+    code, abri = racine / "savoir" / "donnees", racine / "bibliotheque" / "savoir"
+    de, vers = (code, abri) if appli() else (abri, code)
+    if MOBILE and not appli():                                   # examen passé sur un PC
+        return
     with _verrou:
-        if (neuf / "mapgab_savoir.db").exists() or not (vieux / "mapgab_savoir.db").exists():
-            return
-        neuf.mkdir(parents=True, exist_ok=True)
-        for n in ("base_calculateurs_vagedcsuite.json", "me7_motifs.json", "regles_maps_vagedcsuite.json",
-                  "mapgab_savoir.db-wal", "mapgab_savoir.db-shm", "mapgab_savoir.db"):      # la base en dernier
-            if (vieux / n).exists():
-                (vieux / n).replace(neuf / n)
+        try:
+            ici, la = de / "mapgab_savoir.db", vers / "mapgab_savoir.db"
+            if not ici.exists() or la.exists() and la.stat().st_size >= ici.stat().st_size:
+                return
+            vers.mkdir(parents=True, exist_ok=True)
+            for n in BASES[3:5]:                                 # restes de la petite base remplacée
+                if not (de / n).exists():
+                    (vers / n).unlink(missing_ok=True)
+            for n in BASES:
+                if (de / n).exists():
+                    (de / n).replace(vers / n)
+        except OSError as e:                                     # base ouverte ailleurs : au prochain démarrage
+            print("base universelle :", e)
 
 
 def cle(chemin):

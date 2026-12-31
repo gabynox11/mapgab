@@ -161,7 +161,29 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     R.envoyer(t, lambda *a: None)
     dit("ensuite, seules les nouveautés partent", t.blocs == ["bib.fichiers"])
     dit("toujours identiques après ajout et suppression", tout(pc) == tout(tel))
+    u = sqlite3.connect(R.UNIVERSELLE)                   # accident sur le PC : sa base s'est presque vidée
+    db = biblio._db()
+    db.execute("INSERT INTO comparaisons VALUES(1,2,'x')")
+    db.commit()
+    db.close()
+    vieux_t = dict(R.TABLES)
+    R.TABLES["bib.fichiers"] = (50, ("chemin",))          # beaucoup de petits blocs, pour l'essai
+    R.PC.update(inv=None)
+    R.envoyer(t, lambda *a: None)
+    u.execute("DELETE FROM cartes")
+    u.commit()
+    u.close()
+    db = biblio._db()
+    db.execute("DELETE FROM fichiers WHERE id>50")
+    db.commit()
+    db.close()
+    R.PC.update(inv=None)
+    dits = []
+    R.envoyer(t, lambda x, *a: dits.append(x))
     tel()
+    dit("une base du PC qui fond d'un coup n'efface rien sur le téléphone", biblio._db().execute("SELECT COUNT(*) FROM fichiers").fetchone()[0] == 6001
+        and any("rien n'est effacé" in x for x in dits))
+    R.TABLES.update(vieux_t)
     ligne = zlib.compress(json.dumps({"cols": ["chemin"], "rows": [[999999, "x"]]}).encode())
     dit("ligne hors du bloc refusée", refuse(R.recevoir, "bib.fichiers", 0, "h", ligne))
     dit("table inconnue refusée", refuse(R.recevoir, "bib.meta", 0, "h", ligne))
@@ -175,8 +197,17 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     (v / "savoir" / "donnees" / "mapgab_savoir.db").write_bytes(b"base")
     PF.DOSSIER = v / "bibliotheque" / "pc"
     PF.demenager()
+    dit("un examen passé sur le PC ne déplace jamais sa base", (v / "savoir" / "donnees" / "mapgab_savoir.db").exists())
+    (v / ".version_mobile").write_text("1")
+    PF.demenager()
     dit("base universelle à l'abri des mises à jour de l'appli", (v / "bibliotheque" / "savoir" / "mapgab_savoir.db").read_bytes() == b"base"
         and not (v / "savoir" / "donnees" / "mapgab_savoir.db").exists())
+    (v / "savoir" / "donnees" / "mapgab_savoir.db").write_bytes(b"x")
+    PF.MOBILE = False
+    PF.demenager()
+    dit("PC : base déplacée par erreur remise à sa place", (v / "savoir" / "donnees" / "mapgab_savoir.db").read_bytes() == b"base"
+        and not (v / "bibliotheque" / "savoir" / "mapgab_savoir.db").exists())
+    PF.MOBILE = True
     p = d / "p.json"
     p.write_text(json.dumps({"nom": "x", "cartes": {"limiteur_fumee": ["0x10"], "consigne_turbo": "0x20"}}))
     r = json.loads(LM.reunir_profils(p, json.dumps({"nom": "y", "cartes": {"limiteur_fumee": ["0x10", "0x30"], "consigne_rail": "0x40"}}).encode()))

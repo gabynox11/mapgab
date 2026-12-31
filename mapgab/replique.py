@@ -17,11 +17,11 @@ import time
 import zlib
 from pathlib import Path
 
-from . import MOBILE, biblio, formats, pc_fichiers
+from . import biblio, formats, pc_fichiers
 
 RACINE = Path(__file__).resolve().parent.parent
 BIB = RACINE / "bibliotheque"
-DONNEES = BIB / "savoir" if MOBILE else RACINE / "savoir" / "donnees"       # même endroit que savoir/mapgab_base.py
+DONNEES = BIB / "savoir" if pc_fichiers.appli() else RACINE / "savoir" / "donnees"       # même endroit que savoir/mapgab_base.py
 UNIVERSELLE = DONNEES / "mapgab_savoir.db"
 FICHE = BIB / "memoire_pc.json"                    # téléphone : accord, et mémoire reçue
 RESERVE = 400_000_000                              # place toujours laissée libre sur le téléphone
@@ -219,6 +219,10 @@ def envoyer(tel, dire=print, occupe=lambda: False):
     cible.update({k: la[k] for k in (f"fic.{x}/0" for x in inv["absents"]) if k in la})
     manque = [k for k, h in cible.items() if la.get(k) != h]
     trop = [k for k in la if k not in cible]
+    if e.get("complet") and len(trop) > max(20, len(la) * 0.2):       # une base qui fond d'un coup est un accident, pas une nouveauté
+        dire("Le PC connaît soudain beaucoup moins de cartes que le téléphone : rien n'est effacé sur le téléphone. "
+             "Vérifie la bibliothèque du PC", "danger")
+        return True
     if not manque and not trop and e.get("complet"):
         PC.update(etat="", fait=0, total=0)
         return True

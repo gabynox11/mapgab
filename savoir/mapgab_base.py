@@ -32,7 +32,7 @@ import mapgab_import as imp
 
 DOSSIER = Path(__file__).resolve().parent / "donnees"
 # téléphone : dans « bibliotheque », que les nouvelles versions de l'appli ne remplacent jamais
-BASE = (DOSSIER.parent.parent / "bibliotheque" / "savoir" if os.environ.get("MAPGAB_MOBILE") else DOSSIER) / "mapgab_savoir.db"
+BASE = (DOSSIER.parent.parent / "bibliotheque" / "savoir" if os.environ.get("MAPGAB_MOBILE") and (DOSSIER.parent.parent / ".version_mobile").exists() else DOSSIER) / "mapgab_savoir.db"
 
 
 def _preparer_base() -> None:
