@@ -10,6 +10,8 @@ import itertools
 import threading
 import time
 
+from .francais import clair
+
 _taches = {}
 _verrou = threading.Lock()
 _ids = itertools.count(1)
@@ -44,7 +46,7 @@ class Tache:
             if self.total:
                 self.fait = min(self.fait, self.total)
             if etape is not None:
-                self.etape = str(etape)[:140]
+                self.etape = clair(etape)[:140]
         return self
 
     def journal(self, log=None, plus=1):

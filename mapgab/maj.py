@@ -213,7 +213,7 @@ def examen():
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
         py = py.with_name("python.exe")
-    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py", "test_ethanol.py", "test_logs.py", "test_partage.py"):
+    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py", "test_ethanol.py", "test_logs.py", "test_partage.py", "test_francais.py"):
         f = RACINE / "savoir" / "tests" / nom
         if not f.exists():
             continue
@@ -445,7 +445,7 @@ def demarrer(journal=_rien, attente=20):
                 mettre_a_jour(journal)
         except Exception as e:  # noqa — pas de réseau, GitHub indisponible… on réessaiera plus tard
             if premier:
-                journal(f"Mise à jour automatique impossible pour l'instant : {e}", "attention")
+                journal(f"Mise à jour automatique : {e}", "attention")
         premier = False
         if SOURCE.exists():
             return

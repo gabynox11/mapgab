@@ -9,10 +9,13 @@ import sys
 import threading
 import time
 from . import progression as PG
+from .francais import clair
 from pathlib import Path
 import numpy as np
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as ErreurWeb
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from . import detect, maps, modif, recette, banc, biblio, profils as P, ia, stages, formats, definitions as DF
@@ -100,6 +103,7 @@ class Session:
         self.niveau_stage = None                        # niveau détecté de la carto ouverte (origine, 1 à 4)
 
     def log(self, texte, type_="info"):
+        texte = clair(texte)                            # jamais d'anglais technique à l'écran
         with self.verrou:
             self.n += 1
             self.evts.append({"n": self.n, "h": dt.datetime.now().strftime("%H:%M:%S"), "type": type_, "texte": str(texte)})
@@ -171,7 +175,35 @@ class Session:
 
 S = Session()
 SECOURS = surete.Brouillon(S)
-app = FastAPI(docs_url=None, redoc_url=None)
+
+
+class ReponseClaire(JSONResponse):
+    """Réponses de MapGab : les messages qu'elles contiennent ne gardent pas d'anglais technique."""
+    def render(self, content):
+        if isinstance(content, dict):
+            content = {k: clair(v) if k in ("message", "erreur", "raison") and isinstance(v, str) else v for k, v in content.items()}
+        return super().render(content)
+
+
+app = FastAPI(docs_url=None, redoc_url=None, default_response_class=ReponseClaire)
+
+
+@app.exception_handler(ErreurWeb)
+def _erreur_web(requete, e):
+    d = e.detail
+    return JSONResponse({"detail": clair(d) if isinstance(d, str) else d}, e.status_code, headers=getattr(e, "headers", None))
+
+
+@app.exception_handler(RequestValidationError)
+def _erreur_saisie(requete, e):
+    return JSONResponse({"detail": [{"loc": [str(x) for x in p.get("loc", [])], "msg": clair(p.get("msg", ""))} for p in e.errors()]}, 422)
+
+
+@app.exception_handler(Exception)
+def _erreur_interne(requete, e):
+    """Le détail technique va dans mapgab.log (pour réparer) ; l'écran reçoit une phrase claire."""
+    q = f"information manquante ({e.args[0]})" if isinstance(e, KeyError) and e.args else clair(str(e) or type(e).__name__)
+    return JSONResponse({"detail": f"MapGab n'a pas pu terminer cette action : {q}"}, 500)
 
 
 def _f(x):

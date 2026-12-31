@@ -15,7 +15,9 @@ async function api(url, opts={}) {
 }
 async function api_(url, opts={}) {
   if (opts.json !== undefined) { opts.method = opts.method || "POST"; opts.headers = {"Content-Type":"application/json"}; opts.body = JSON.stringify(opts.json); }
-  const r = await fetch(url, opts);
+  let r;
+  try { r = await fetch(url, opts); }
+  catch (_) { if (_.name === "AbortError") throw _; throw new Error("MapGab ne répond pas : il redémarre peut-être, attends quelques secondes"); }   // sinon « Failed to fetch »
   const d = await r.json().catch(() => ({}));
   if (!r.ok) {
     // message lisible même quand le serveur renvoie une liste ou un objet (sinon on lit « [object Object] »)
