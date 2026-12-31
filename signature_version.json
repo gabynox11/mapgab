@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-31T20:13:59",
+"date": "2026-12-31T20:17:13",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "dc68a34edac5aba30a8a0a9809cb3394af2c31701b77a8160947523cb7dd88fb",
@@ -258,7 +258,7 @@
 "mapgab/web.py": "c1cbdf9a94055d94653610373553978f0fa6535874993361ed48ca177877c4f7",
 "mapgab/winols.py": "86163b1838f5d9fb28f7975bd7e9ff0ad991efb20e17df3e9efd7c6aecf1aaeb",
 "mobile/SIGNER_APK.bat": "387ef66a8407fee3cf23093a41ec74a61b66f42ad99d9a7075754f2da37f0449",
-"mobile/apk.json": "9231eb6b59424d2eabe86a9768f3be00757ff822e0da8d7adf26ac9d76057368",
+"mobile/apk.json": "881cd7456ea3d4a0e153774d0af2c9a389381b251cd7053c5c4ebfc789659a12",
 "mobile/app/build.gradle": "8eb9203197f2f056bf10fa9f4036ec9d69e546cde3558aa3033a69b366f0527c",
 "mobile/app/src/main/AndroidManifest.xml": "648585d54760b89d25bbf3bb614656b853761899a7dad4ecb99ccd0e04fe7820",
 "mobile/app/src/main/java/fr/mapgab/mobile/Adaptateurs.java": "29e37b93279fac24bc078b2128c380503e905d5d06defc601d84d5a10eda02fb",
@@ -319,5 +319,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "19fcb717b352750ed3ad9612793b4e1120002f82c3f433dee259c29b2b58d4893f769e6ebb09412c09dd059338eb15b5e84e5bf1a5666824e610f02a2ebde50c"
+"signature": "6e5327dc25624381ff9e44ed681d242ea9abf949b5ab6e288c38e8de39d6d21dde409fde8dfc848f52d250366156e52cb466ac3d4181e812261d6cbf78e79b08"
 }
