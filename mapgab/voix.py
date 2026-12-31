@@ -182,6 +182,11 @@ def _windows(texte):
     subprocess.run(["powershell", "-NoProfile", "-Command", cmd], timeout=120, creationflags=_SANS_FENETRE)
 
 
+def _telephone(texte, vitesse):
+    from java import jclass                                      # MapGab mobile : la voix du téléphone
+    jclass("fr.mapgab.mobile.Voix").dire(texte, float(vitesse))
+
+
 def _boucle():
     import winsound
     while True:
@@ -213,6 +218,9 @@ def dire(texte, cle=None, vitesse=None):
     global _fil
     if not texte:
         return
+    from . import MOBILE
+    if MOBILE:
+        return _telephone(str(texte), vitesse or reglages().get("vitesse", 1.0))
     if _fil is None or not _fil.is_alive():
         _fil = threading.Thread(target=_boucle, daemon=True)
         _fil.start()

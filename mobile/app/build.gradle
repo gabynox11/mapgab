@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+def V = new groovy.json.JsonSlurper().parse(file('../version.json'))
+
+android {
+    namespace 'fr.mapgab.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'fr.mapgab.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode V.code
+        versionName V.nom
+        // téléphones 64 bits ; -Psimulateur : pour l'Android simulé d'un ordinateur
+        ndk { if (project.hasProperty('simulateur')) abiFilters 'x86_64' else abiFilters 'arm64-v8a' }
+    }
+    buildTypes {
+        release { minifyEnabled false; debuggable false }        // sort NON signée : la signature se fait sur le poste source
+        debug { applicationIdSuffix '.essai' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
+    androidResources { noCompress 'zip' }
+}
+
+chaquopy {
+    defaultConfig {
+        version = '3.13'
+        buildPython '/usr/bin/python3.13'
+        pip {
+            install 'numpy==1.26.2'
+            install 'pydantic==1.10.24'
+            install 'fastapi==0.115.14'
+            install 'starlette==0.46.2'
+            install 'uvicorn==0.55.0'
+            install 'python-multipart==0.0.36'
+            install 'requests'
+            install 'plotly==7.3.0'
+            install 'pillow==11.0.0'
+            install 'cryptography==42.0.8'
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'                            // le lecteur de QR code en a besoin sans le déclarer
+    implementation 'androidx.fragment:fragment:1.8.5'
+    implementation('com.journeyapps:zxing-android-embedded:4.3.0')       // lecture du QR code (licence Apache 2.0)
+    implementation 'com.github.mik3y:usb-serial-for-android:3.9.0'
+}

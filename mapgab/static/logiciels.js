@@ -1,6 +1,7 @@
 "use strict";
 // Onglet Bibliothèque : WinOLS et ECM Titanium trouvés sur le PC ou en machine virtuelle, rôle de chaque VM.
 (function () {
+  if (window.MAPGAB_MOBILE) return;                         // ces logiciels n'existent que sur un PC
   const liste = document.getElementById("logicielsListe"), btn = document.getElementById("btnLogiciels");
   if (!liste) return;
   const ligne = (icone, texte, detail) => {

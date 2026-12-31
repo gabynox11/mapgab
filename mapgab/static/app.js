@@ -168,6 +168,7 @@ window.addEventListener("keydown", async e => {
 }, true);
 
 async function importer(f) {
+  if (/^(image|video)\//.test(f.type) && !/\.mod$/i.test(f.name)) { toast(`« ${f.name} » est une photo ou une vidéo, pas une carto`, true); $("#inpImport").value = ""; return; }
   const fd = new FormData(); fd.append("f", f);
   const r = await api("/api/importer", {method:"POST", body:fd});
   await rafraichir();
@@ -844,6 +845,7 @@ function afficherEtatDiag(r) {
   if (r.connecte && !D.minuteur) D.minuteur = setInterval(rafraichirDirect, 400);
   if (!r.connecte && D.minuteur) { clearInterval(D.minuteur); D.minuteur = null; }
 }
+window.rafraichirDiag = async () => afficherEtatDiag(await api("/api/diag/etat"));      // voiture reliée au téléphone (mobile.js)
 $("#dAppCanaux").onclick = async () => {
   const ids = $$("#dCanaux input:checked").map(i => i.value);
   const r = await api("/api/diag/canaux", {json:{ids}}); D.etat.actifs = r.actifs; construireJauges(); toast(`${r.actifs.length} paramètres lus`);
@@ -1216,14 +1218,14 @@ $("#wLire").onclick = async e => { occupe(e.target, true); try { afficherWinols(
 $("#wPiloter").onclick = async () => { await api("/api/winols/piloter", {json:{}}); };
 const wSauver = () => api("/api/winols/reglages", {json:{auto:$("#wAuto").checked, exe:$("#wExe").value.trim()}});
 $("#wAuto").onchange = wSauver; $("#wExe").onchange = wSauver;
-api("/api/winols/reglages").then(r => { $("#wAuto").checked = r.auto; $("#wExe").value = r.exe || ""; }).catch(() => {});
+if (!window.MAPGAB_MOBILE) api("/api/winols/reglages").then(r => { $("#wAuto").checked = r.auto; $("#wExe").value = r.exe || ""; }).catch(() => {});
 $("#wComp").onclick = async () => afficherWinols(await api("/api/winols/comparer"));
 $("#eFiltre").onchange = () => etat.ecm && afficherWinols(etat.ecm, "#eRes", "#eFiltre");
 $("#eComp").onclick = async () => afficherWinols(await api("/api/ecm/comparer"), "#eRes", "#eFiltre");
 $("#eLancer").onclick = async () => { await api("/api/ecm/piloter", {json:{}}); toast("ECM Titanium : analyse lancée (voir « Ce qui se passe »)"); };
 const eSauver = () => api("/api/ecm/reglages", {json:{auto:$("#eAuto").checked, vmx:$("#eVmx").value.trim()}});
 $("#eAuto").onchange = eSauver; $("#eVmx").onchange = eSauver;
-api("/api/ecm/reglages").then(r => { $("#eAuto").checked = r.auto; $("#eVmx").value = r.vmx || ""; }).catch(() => {});
+if (!window.MAPGAB_MOBILE) api("/api/ecm/reglages").then(r => { $("#eAuto").checked = r.auto; $("#eVmx").value = r.vmx || ""; }).catch(() => {});
 
 // ---------- chemins de VMware / VirtualBox (onglet Bibliothèque) ----------
 const CHEMINS = [["vmrun", "#chVmrun"], ["vmplayer", "#chVmplayer"], ["vboxmanage", "#chVbox"]];
@@ -1243,7 +1245,7 @@ const chSauver = async () => afficherChemins(await api("/api/chemins", {json:{
   vmrun:$("#chVmrun").value.trim(), vmplayer:$("#chVmplayer").value.trim(),
   vboxmanage:$("#chVbox").value.trim(), lecteur_vm:$("#chLecteur").value.trim()}}));
 for (const s of ["#chVmrun", "#chVmplayer", "#chVbox", "#chLecteur"]) $(s).onchange = chSauver;
-api("/api/chemins").then(afficherChemins).catch(() => {});
+if (!window.MAPGAB_MOBILE) api("/api/chemins").then(afficherChemins).catch(() => {});
 $("#wColler").onclick = async () => {
   const ta = $("#wTexte");
   if (ta.hidden) { ta.hidden = false; toast("Colle la liste puis reclique sur « Coller une liste »"); return; }
@@ -1356,7 +1358,7 @@ $("#dCstModele").onchange = async e => {
 
 // ---------- mot de passe VNC de la VM WinOLS : demandé quand il le faut ----------
 let mdpOuvert = false;
-setInterval(async () => {
+if (!window.MAPGAB_MOBILE) setInterval(async () => {
   let d; try { d = await api("/api/vmwinols/demande"); } catch (e) { return; }
   const f = $("#mdpVnc");
   if (d.attente && !mdpOuvert) {
@@ -1525,7 +1527,7 @@ async function demanderVehicule(corriger, requis) {
     ? "Avant d'envoyer la carto à WinOLS et ECM Titanium : indique la marque, le modèle et la motorisation (ex. Volkswagen · Golf 6 · 1.6 TDI). Ils servent à leurs recherches par marque et modèle, et à bien ranger la carto pour tout le monde."
     : corriger
     ? "Corrige ou complète : ta saisie passe avant tous les indices et reste gardée pour ce logiciel."
-    : "MapGab n'a trouvé ni la marque ni le modèle (fichier, VIN, bibliothèque, Internet). Indique-les : ils seront gardés pour ce logiciel et ECM Titanium relancera sa recherche avec.";
+    : "MapGab n'a trouvé ni la marque ni le modèle (fichier, VIN, bibliothèque, Internet). Indique-les : ils seront gardés pour ce logiciel" + (window.MAPGAB_MOBILE ? " et partagés avec ton PC." : " et ECM Titanium relancera sa recherche avec.");
   $("#mhMarque").value = v.marque || ""; $("#mhModele").value = v.modele || "";
   $("#mhMoteur").value = v.moteur || ""; $("#mhPuiss").value = v.puissance || "";
   $("#modVeh").hidden = false;
@@ -1559,7 +1561,7 @@ setInterval(async () => {
 
 // ---- Miniature en direct de la VM pilotée en arrière-plan (ECM / WinOLS)
 const apercu = {t: 0, masque: false};
-setInterval(async () => {
+if (!window.MAPGAB_MOBILE) setInterval(async () => {
   let e;
   try { e = await api("/api/apercu/etat"); } catch (x) { return; }
   const box = $("#apercu");
@@ -1852,6 +1854,6 @@ function menuVM(id, ev) {
 }
 document.addEventListener("click", e => { const m = $("#menuVM"); if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#menuVM").hidden = true; });
-majLedsVM(); setInterval(majLedsVM, 10000);
+if (!window.MAPGAB_MOBILE) { majLedsVM(); setInterval(majLedsVM, 10000); }
 
 fetch("/api/ia/modele").then(r => r.json()).then(m => { const e = $("#modeleIA"); if (e) e.textContent = (m.actif || "?") + (m.telephone ? "" : " (sur le PC)"); }).catch(() => {});

@@ -44,13 +44,17 @@ API = "https://api.github.com"
 
 # ---- ce que le poste source publie -------------------------------------------------------------------------
 INCLURE = ["mapgab/**/*.py", "mapgab/static/*.js", "mapgab/static/*.html", "mapgab/static/*.css",
-           "mapgab/outils/*.ps1", "mapgab/diag/donnees/*.json", "mapgab/static/i18n/*.json",
+           "mapgab/outils/*.ps1", "mapgab/mobile_mini.json", "mapgab/diag/donnees/*.json", "mapgab/static/i18n/*.json",
            "savoir/*.py", "savoir/*.md", "savoir/tests/*.py",
            "savoir/donnees/glossaire_symboles.json", "savoir/donnees/signatures_ecu_openremap.json",
            "connaissances/*.md", "connaissances/qr/*.json", "mapgab/recettes_vm/*.json", "communaute/**/*.json", "communaute/**/*.md", "communaute/packs/**/*.xdf",
+           "mapgab/static/mobile_qr.svg", "mobile/apk.json", "mobile/version.json", "mobile/*.gradle", "mobile/gradle.properties",
+           "mobile/*.sh", "mobile/*.ps1", "mobile/*.bat", "mobile/*.md", "mobile/app/build.gradle", "mobile/app/src/main/**/*.java",
+           "mobile/app/src/main/**/*.py", "mobile/app/src/main/**/*.xml", "mobile/app/src/main/res/drawable/*.png",
            "donnees/vehicules/*", "poste_externe/*", "*.bat", "*.ps1", "requirements.txt", "MapGab.ico"]
 EXCLURE = {"test_ocr.bat"}
-TEXTE = {".py", ".js", ".html", ".css", ".md", ".txt", ".json", ".bat", ".ps1", ".csv", ".xdf", ""}
+TEXTE = {".py", ".js", ".html", ".css", ".md", ".txt", ".json", ".bat", ".ps1", ".csv", ".xdf", ".java", ".gradle", ".xml", ".sh",
+         ".properties", ".svg", ""}
 
 PROFILS_PUBLICS = (
     "# Profils fournis avec MapGab. La version publique n'en contient aucun : les adresses tirées d'un DAMOS ou d'un\n"
@@ -68,7 +72,7 @@ VIN_EXEMPLES = {"ZAR93700005123456"}
 
 # ---- ce que la mise à jour ne touche jamais ------------------------------------------------------------------
 PROTEGES = ("fichiers/", "bibliotheque/", "profils/", "logs", "sauvegardes/", "echange_vm/", "voix/", ".venv/",
-            "debug/", ".github/", "docs/", "signature_cle", "publication_jeton", "poste_source")
+            "debug/", ".github/", "docs/", "signature_cle", "signature_apk", "mobile_apk/", "publication_jeton", "poste_source")
 EN_COURS = {"lancer.bat", "lancer_admin.bat"}     # lus par Windows pendant que MapGab tourne : pas de remplacement
 
 
@@ -213,7 +217,7 @@ def examen():
     py = Path(sys.executable)
     if py.name.lower() == "pythonw.exe" and py.with_name("python.exe").exists():
         py = py.with_name("python.exe")
-    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py", "test_ethanol.py", "test_logs.py", "test_partage.py", "test_francais.py"):
+    for nom in ("test_assistant.py", "test_reglages.py", "test_ecran.py", "test_essai.py", "test_defauts.py", "test_liaison.py", "test_surete.py", "test_historique.py", "test_mappeur.py", "test_ailettes.py", "test_nommage.py", "test_ethanol.py", "test_logs.py", "test_partage.py", "test_francais.py", "test_mobile.py"):
         f = RACINE / "savoir" / "tests" / nom
         if not f.exists():
             continue
@@ -320,6 +324,11 @@ def _publier(journal=_rien, essai=False):
     if rate:
         journal(f"Publication GitHub bloquée : l'examen automatique a échoué ({rate}). Rien n'est envoyé.", "danger")
         return None
+
+    if "mobile/apk.json" in changes:             # l'APK d'abord, son annonce ensuite : personne ne tombe sur un lien vide
+        from . import apk
+        if not apk.publier(_api, jeton, journal):
+            return None
 
     entrees = []
     for rel in changes:

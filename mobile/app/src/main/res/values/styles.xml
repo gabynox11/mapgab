@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fond">#0D1320</color>
+    <color name="panneau">#131B2B</color>
+    <style name="MapGab" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
+        <item name="android:colorAccent">#5DB8FF</item>
+        <item name="android:statusBarColor">@color/panneau</item>
+        <item name="android:navigationBarColor">@color/panneau</item>
+    </style>
+</resources>

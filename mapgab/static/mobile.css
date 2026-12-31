@@ -1,0 +1,95 @@
+/* MapGab mobile : ajouté seulement sur le téléphone (classe « mobile » posée par mobile.js) */
+body.mobile{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+body.mobile .btn,body.mobile select,body.mobile input:not([type=checkbox]):not([type=range]){min-height:42px;font-size:15px}
+body.mobile label.btn{display:inline-flex;align-items:center}
+body.mobile input[type=checkbox]{width:20px;height:20px}
+body.mobile #mobRevenir,body.mobile .mob-seul{display:initial}
+body.mobile #ledsVM,body.mobile #btnOptVoix,body.mobile #puceIA,body.mobile .pc-seul,body.mobile .mob-port{display:none!important}
+.mob-feuille{position:fixed;top:0;left:0;right:0;bottom:0;z-index:400;background:rgba(5,9,18,.72);display:flex;align-items:flex-end;justify-content:center}
+.mob-feuille>div{background:var(--panneau);border:1px solid var(--bord);border-radius:18px 18px 0 0;padding:18px 16px 22px;width:min(560px,100%);max-height:86vh;overflow:auto}
+.mob-feuille h3{font-size:17px;margin:0 0 6px}
+.mob-code{font:700 30px/1.3 ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;color:var(--accent);margin:14px 0;white-space:nowrap}
+.mob-etapes{margin-top:14px}.mob-etapes [hidden],#mobSans[hidden]{display:none}.mob-onglets{margin:10px 0 0}
+.mob-etapes h4{margin:0 0 8px;font-size:15px}
+.mob-qr{background:#fff;border-radius:12px;width:290px;max-width:100%;min-height:290px;overflow:hidden}
+.mob-qr img,.mob-qr svg{display:block;width:100%;height:auto}
+.mob-liste button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;padding:14px 12px;border:1px solid var(--bord);border-radius:12px;margin-top:8px;background:var(--panneau2)}
+.mob-liste button span{color:var(--doux);font-size:12px;text-align:right}
+.mob-pastille{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--avant);margin-right:7px}
+.mob-pastille.oui{background:var(--ok)}
+@media (min-width:600px){.mob-feuille{align-items:center}.mob-feuille>div{border-radius:18px}}
+@media (max-width:599px),(max-width:760px) and (orientation:portrait){
+  body.mobile{display:grid;grid-template:"h" auto "m" minmax(0,1fr) "n" auto / minmax(0,1fr)}
+  body.mobile aside{display:none}
+  body.mobile header{flex-wrap:wrap;gap:6px;padding:8px 10px;min-height:0}
+  body.mobile .logo{font-size:18px}
+  body.mobile header .btn{padding:0 9px;font-size:14px}
+  body.mobile header .droite{gap:6px;flex-wrap:nowrap}
+  body.mobile #btnSignaler{display:none}
+  body.mobile.mob-journal main{display:none}
+  body.mobile.mob-journal aside{display:block;grid-area:m;border:0}
+  body.mobile #selLangue{display:none}
+  body.mobile .fichier{order:3;flex-basis:100%;min-width:0}
+  body.mobile .fichier{flex-wrap:wrap}
+  body.mobile #selFichier{flex:1 1 100%;min-width:0;max-width:100%}
+  body.mobile .fichier .btn{flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}
+  body.mobile header,body.mobile main{max-width:100vw}
+  body.mobile .modale-mdp .carte-panneau{width:min(94vw,560px);max-width:94vw}
+  body.mobile .modale-mdp input{flex:1;width:auto!important}
+  body.mobile main{padding:14px 12px 20px;overflow-x:hidden}
+  body.mobile nav{flex-direction:row;justify-content:space-around;overflow:visible;border:0;border-top:1px solid var(--bord);padding:4px 4px 6px;gap:0}
+  body.mobile nav button{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:6px 0;font-size:11px;justify-content:center;text-align:center;border-radius:12px;position:relative}
+  body.mobile nav button i{font-size:19px;width:auto}
+  body.mobile nav button.mob-cache{display:none}
+  body.mobile nav.plus{display:grid;grid-template-columns:repeat(4,1fr);row-gap:6px}
+  body.mobile nav.plus button.mob-cache{display:flex}
+  body.mobile .onglets{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  body.mobile .onglets button{white-space:nowrap;flex:none}
+  body.mobile .ligne-form{flex-wrap:wrap}
+  body.mobile .ligne-form>label{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+  body.mobile .ligne-form select,body.mobile .ligne-form input:not([type=checkbox]):not([type=number]){min-width:0!important;max-width:100%}
+  body.mobile .ligne-form>input:not([type=checkbox]),body.mobile .ligne-form>select{width:100%!important}
+  body.mobile .titre-carte{flex-wrap:wrap;gap:8px}
+  body.mobile .carte-panneau{padding:14px 12px;overflow-x:auto}
+  body.mobile .jauges{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.mobile .graph{height:clamp(230px,44vh,420px)}
+  body.mobile input,body.mobile textarea{max-width:100%}
+}
+body.mobile .mob-plus{display:none}
+@media (max-width:599px),(max-width:760px) and (orientation:portrait){body.mobile .mob-plus{display:flex}}
+/* téléphone couché : menu à gauche qui se fait glisser vers le haut et le bas, barre du haut qui glisse sur le côté */
+@media (min-width:600px) and (max-height:600px) and (orientation:landscape){
+  body.mobile{display:grid;grid-template:"n h" 50px "n m" minmax(0,1fr) / 92px minmax(0,1fr)}
+  body.mobile aside{display:none}
+  body.mobile.mob-journal main{display:none}
+  body.mobile.mob-journal aside{display:block;grid-area:m;border:0}
+  body.mobile nav{grid-area:n;flex-direction:column;flex-wrap:nowrap;overflow-y:auto;overflow-x:hidden;padding:6px 4px;gap:2px;border-right:1px solid var(--bord);border-bottom:0;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  body.mobile nav button,body.mobile nav button.mob-cache{display:flex;flex:none;flex-direction:column;gap:1px;padding:7px 2px;font-size:11px;justify-content:center;text-align:center}
+  body.mobile nav button.mob-plus,body.mobile #travauxBloc{display:none}
+  body.mobile nav button i{font-size:18px;width:auto}
+  body.mobile header{min-height:0;height:50px;padding:0 10px;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  body.mobile header>*{flex:none}
+  body.mobile header .btn,body.mobile header select{min-height:38px;padding:0 10px;font-size:14px}
+  body.mobile .logo{display:none}
+  body.mobile .fichier{order:0;flex:none;flex-wrap:nowrap;gap:6px}
+  body.mobile .fichier{flex:1 1 auto;min-width:0}
+  body.mobile #selFichier{flex:1 1 110px;width:auto;min-width:110px;max-width:260px}
+  body.mobile .droite{margin-left:auto;gap:6px;flex-wrap:nowrap}
+  body.mobile #btnSignaler,body.mobile #selLangue,body.mobile header .puce{display:none}
+  body.mobile main{padding:12px 14px 18px;overflow-x:hidden;overflow-y:auto}
+  body.mobile .onglets{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  body.mobile .onglets button{white-space:nowrap;flex:none}
+  body.mobile .ligne-form{flex-wrap:wrap}
+  body.mobile .ligne-form select,body.mobile .ligne-form input:not([type=checkbox]){max-width:100%}
+  body.mobile .carte-panneau{overflow-x:auto}
+  body.mobile .jauges{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.mobile .graph{height:62vh}
+  body.mobile .modale-mdp .carte-panneau,.mob-feuille>div{max-height:92vh;overflow:auto}
+}
+/* avis de mise à jour : posé au-dessus du menu, il ne bloque pas le travail */
+#mobAvis{position:fixed;left:10px;right:10px;bottom:76px;z-index:300;background:var(--panneau2);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+#mobAvis span{color:var(--doux);font-size:13px}
+.mob-avis-btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mob-avis-btn .principal{flex:1 1 auto}
+@media (min-width:600px){#mobAvis{left:auto;bottom:14px;right:14px;width:380px}}

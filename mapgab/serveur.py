@@ -1,5 +1,6 @@
 """Serveur local de MapGab (127.0.0.1 uniquement) : relie l'interface au moteur d'analyse, au banc, à la bibliothèque et à l'IA."""
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -9,12 +10,12 @@ import sys
 import threading
 import time
 from . import progression as PG
-from .francais import clair
+from .francais import clair, pour_telephone
 from pathlib import Path
 import numpy as np
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException as ErreurWeb
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -22,6 +23,7 @@ from . import detect, maps, modif, recette, banc, biblio, profils as P, ia, stag
 from . import universel as U
 from . import origine as OG
 from . import surete
+from . import photos as PH
 
 RACINE = Path(__file__).resolve().parent.parent
 FICHIERS = RACINE / "fichiers"
@@ -104,6 +106,8 @@ class Session:
 
     def log(self, texte, type_="info"):
         texte = clair(texte)                            # jamais d'anglais technique à l'écran
+        if MOBILE:                                      # WinOLS, ECM et les VM n'existent pas sur un téléphone
+            texte = pour_telephone(str(texte))
         with self.verrou:
             self.n += 1
             self.evts.append({"n": self.n, "h": dt.datetime.now().strftime("%H:%M:%S"), "type": type_, "texte": str(texte)})
@@ -213,6 +217,7 @@ def _f(x):
 @app.on_event("startup")
 def _demarrage():
     S.log("MapGab démarré — tout fonctionne en local", "ok")
+    PH.ecarter(FICHIERS, lambda t: S.log(t, "info"))
     biblio.Surveillant(lambda t: S.log(t, "biblio")).start()
     # MapGab démarre VIERGE : aucune carto n'est rouverte, c'est toi qui glisses ou choisis le fichier.
     # (Seule exception : une relance d'essai demandée explicitement dans bibliotheque/a_relancer.json, une fois.)
@@ -236,7 +241,14 @@ def _demarrage():
         surete.veilleur(lambda t: S.log(t, "biblio"),
                         occupe=lambda: bool([t for t in PG.liste() if not t["fini"]]) or getattr(DIAG, "fichier", None))
     threading.Thread(target=_preparer_universel, daemon=True).start()
-    plus_tard(_preparer_ia, 30)
+    if not MOBILE:                          # téléphone : aucun modèle d'IA n'y est téléchargé ni supprimé
+        plus_tard(_preparer_ia, 30)
+    if MOBILE:                              # téléphone : ni VM, ni voix à installer ; les logs reçus sont analysés comme sur le PC
+        _surveiller_logs()
+        from . import maj_mobile
+        maj_mobile.veiller(lambda t, type_="info": S.log(t, type_))
+        return
+    LM.demarrer_pc(lambda t, type_="diag": S.log(t, type_))
     if PORTABLE:                            # clé USB : rien n'est installé ni modifié sur l'ordinateur hôte
         S.log("MapGab portable : VM WinOLS / ECM, installation de voix et de Tesseract désactivées", "ok")
         return
@@ -616,7 +628,8 @@ def _preparer_ia():
 @app.get("/api/etat")
 def etat():
     liste = lambda d: sorted((p.name for p in d.iterdir() if p.is_file() and not p.name.startswith(".")
-                              and not p.name.endswith(".json") and p.suffix.lower() not in DF.EXT_DEF), key=str.lower)
+                              and not p.name.endswith(".json") and p.suffix.lower() not in DF.EXT_DEF
+                              and p.suffix.lower() not in PH.EXT), key=str.lower)
     ori, mod = liste(ORIGINE), liste(MODIFIEES)
     return {"fichiers": ori + mod, "origine": ori, "modifiees": mod,
             "dossier_ouvert": _chemin(S.nom).parent.name if S.nom else None,
@@ -628,6 +641,10 @@ def etat():
 @app.post("/api/importer")
 async def importer(f: UploadFile = File(...)):
     nom = Path(f.filename).name
+    debut = f.file.read(16)
+    f.file.seek(0)
+    if PH.est_photo(nom, debut):
+        raise HTTPException(400, PH.REFUS.format(nom))
     dst = _chemin(nom) if _chemin(nom).exists() else _dossier_pour(nom) / nom
     with open(dst, "wb") as o:
         shutil.copyfileobj(f.file, o)
@@ -1412,6 +1429,8 @@ def _recherches_auto(p):
 
 def _ia_lancer(quoi, forcer=False):
     """L'assistant IA lance réellement les logiciels (en arrière-plan) puis croise les résultats."""
+    if MOBILE:
+        return {"lance": False, "message": "WinOLS et ECM Titanium sont sur le PC : ouvre la carto sur MapGab PC, ses relevés arriveront ici tout seuls"}
     from . import ecm, winols
     S.exige()
     if _verrou_ecran.locked():
@@ -2542,6 +2561,7 @@ def enregistrer(e: Enregistrer | None = None):
                         + src.suffix)
     out = modif.sauvegarder(S.travail, str(src), f"{tag.replace('MODIF_MANUELLE', 'MANU')}_MAPGAB_SCS", S.journal)
     S.n_enregistre = len(S.journal)
+    S.sha_enregistre = hashlib.sha256(bytes(S.travail)).hexdigest()
     S.log(f"Enregistré dans « modifiees » : {Path(out).name} — corrige le checksum (WinOLS / ECM Titanium) avant écriture", "ok")
     return {"fichier": Path(out).name, "chemin": out, "stage": tag}
 
@@ -3722,6 +3742,7 @@ def evenements(depuis: int = 0):
 # ---------- diagnostic (AlfaLog intégré) ----------
 from .diag import gestion as DG
 from .diag.elm import lister_ports, ErreurElm
+from . import lien_mobile as LM, MOBILE
 from .diag.garde import Refus
 
 DIAG = DG.Diagnostic(lambda t: S.log(t, "diag"))
@@ -4192,7 +4213,7 @@ def _auto_connecter():
         der = json.loads(DERNIERE_CNX.read_text(encoding="utf-8"))
     except Exception:  # noqa
         der = {}
-    ports = [p["port"] for p in _ports_tries()]
+    ports = [p["port"] for p in _ports_tries() if not p.get("douteux")]
     essais = ([(der["port"], der.get("mode", "obd"))] if der.get("port") in ports else []) + \
              [(p, der.get("mode", "obd")) for p in ports if p != der.get("port")]
     if not essais:
@@ -4334,7 +4355,7 @@ def _ports_tries():
 
     def rang(p):
         interne = re.search(r"active management|\bSOL\b|\(LPT|printer|imprimante", p["description"], re.I)
-        return 0 if p["port"] == der else 3 if interne else 1 if p["bluetooth"] else 2
+        return 0 if p["port"] == der else 4 if p.get("douteux") else 3 if interne else 1 if p["bluetooth"] else 2
     return [{**p, "derniere": p["port"] == der} for p in sorted(lister_ports(), key=rang)]
 
 
@@ -4386,11 +4407,15 @@ def diag_deconnecter():
 
 @app.get("/api/diag/etat")
 def diag_etat():
+    if DIAG.session is None and LM.voiture_du_telephone():      # voiture reliée au téléphone : ses mesures s'affichent ici
+        return {**LM.distant("/direct/etat"), "telephone": True}
     return DIAG.etat()
 
 
 @app.get("/api/diag/direct")
 def diag_direct(depuis: float = 0):
+    if DIAG.session is None and LM.voiture_du_telephone():
+        return LM.distant(f"/direct?depuis={depuis}")
     return DIAG.lecture(depuis)
 
 
@@ -4409,11 +4434,15 @@ class NomLog(BaseModel):
 
 @app.post("/api/diag/log/demarrer")
 def diag_log_on(n: NomLog):
+    if DIAG.session is None and LM.voiture_du_telephone():      # enregistré dans le téléphone, puis reçu ici tout seul
+        return LM.distant("/log/demarrer", {"nom": n.nom})
     return {"fichier": _diag(DIAG.demarrer_log, n.nom)}
 
 
 @app.post("/api/diag/log/arreter")
 def diag_log_off():
+    if DIAG.session is None and LM.voiture_du_telephone():
+        return LM.distant("/log/arreter", {})
     DIAG.arreter_log()
     return {"ok": True}
 
@@ -4638,7 +4667,7 @@ def diag_rapide(d: Rapide):
             der = json.loads(DERNIERE_CNX.read_text(encoding="utf-8"))
         except Exception:  # noqa
             der = {}
-        ports = [p["port"] for p in lister_ports()]
+        ports = [p["port"] for p in lister_ports() if not p.get("douteux")]
         if not port or port not in ports:
             port = der["port"] if der.get("port") in ports else (ports[0] if len(ports) == 1 else "")
         if not d.mode and der.get("mode") in ("obd", "fiat"):
@@ -4885,9 +4914,19 @@ def plotly_js():
 
 @app.get("/")
 def index():
+    if MOBILE:                                  # le téléphone sait dès la première ligne qu'il est un téléphone
+        t = (STATIC / "index.html").read_text(encoding="utf-8")
+        return HTMLResponse(t.replace("<head>", "<head><script>window.MAPGAB_MOBILE = true;</script>", 1).replace("<body>", '<body class="mobile">', 1))
     return FileResponse(STATIC / "index.html")
 
 
+if MOBILE:
+    @app.middleware("http")
+    async def _pas_sur_telephone(req, suite):
+        if re.match(r"/api/(winols|ecm|vms|vmwinols|guide_vm|logiciels|chemins|apercu)\b", req.url.path):
+            return JSONResponse({"detail": "Cette fonction est sur MapGab PC"}, 404)
+        return await suite(req)
+app.include_router(LM.ecran)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
@@ -4983,7 +5022,7 @@ def _installateur_en_ligne():
 @app.get("/api/installateur")
 def installateur_etat():
     """Proposé seulement si MapGab a été installé à la main (zip + .venv), pas sur le poste source ni après le .exe."""
-    if (RACINE / "poste_source.txt").exists() or (RACINE / "python" / "python.exe").exists() or VU_INSTALLATEUR.exists():
+    if MOBILE or (RACINE / "poste_source.txt").exists() or (RACINE / "python" / "python.exe").exists() or VU_INSTALLATEUR.exists():
         return {"proposer": False}
     url = _installateur_en_ligne()
     return {"proposer": bool(url), "url": url, "dossier": str(RACINE)}

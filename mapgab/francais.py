@@ -153,3 +153,19 @@ def clair(texte):
     t = t.replace("non reçu pas de réponse à temps", "non reçu à temps")
     t += ")" * (t.count("(") - t.count(")"))          # parenthèse emportée avec le texte anglais
     return re.sub(r" +([).,])", r"\1", re.sub(r"[ \t]{2,}", " ", t)).strip()
+
+
+def pour_telephone(t):
+    """Sur le téléphone, les phrases qui renvoient à WinOLS, ECM Titanium ou aux VM renvoient au PC. Sur le PC : inchangé."""
+    from . import MOBILE
+    if not MOBILE:
+        return t
+    for motif, r in ((r"dans WinOLS \(module checksum\) ou ECM Titanium", "sur le PC, dans ton outil de checksum"),
+                     (r"\(WinOLS ?/ ?ECM Titanium\)", "sur le PC"),
+                     (r"(avec|dans|par) (la VM )?WinOLS( démo)?( ?(/|ou|et) ?(la VM )?ECM( Titanium)?)?", "sur le PC"),
+                     (r"(avec|dans|par) ECM Titanium", "sur le PC"),
+                     (r" ou passe par (ECM|WinOLS)[/ A-Za-z]*(?=[).,]|$)", " sur le PC"),
+                     (r"( ou| et) (la VM )?(WinOLS|ECM Titanium)(?=[).,]|$)", r"\1 le PC"),
+                     (r"un map pack WinOLS|le map pack WinOLS", "un map pack")):
+        t = re.sub(motif, r, t)
+    return t

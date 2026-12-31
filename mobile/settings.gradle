@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral(); gradlePluginPortal() }
+}
+def miroir = 'https://maven-central.storage-download.googleapis.com/maven2/'      // miroir officiel de Maven Central (Google)
+dependencyResolutionManagement {
+    repositories {
+        exclusiveContent {
+            forRepository { maven { url 'https://jitpack.io' } }                    // câbles USB (licence MIT)
+            filter { includeGroup 'com.github.mik3y' }
+        }
+        google()
+        maven { url miroir }
+        mavenCentral()
+    }
+}
+rootProject.name = 'MapGabMobile'
+include ':app'

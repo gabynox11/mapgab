@@ -4,6 +4,9 @@ import re
 import threading
 import time
 
+from .. import MOBILE
+from . import transports
+
 try:
     import serial
     import serial.tools.list_ports
@@ -12,6 +15,8 @@ except ImportError:   # pyserial absent : seul le mode démo fonctionne
 
 
 def lister_ports():
+    if MOBILE:
+        return transports.lister()
     if serial is None:
         return []
     out = []
@@ -43,6 +48,15 @@ class Elm:
 
     # ------------------------------------------------------------------
     def ouvrir(self):
+        if MOBILE:
+            try:
+                self.ser = transports.ouvrir(self.port)
+            except Exception as e:  # noqa — erreurs Java comprises
+                raise ErreurElm(f"Connexion impossible : {str(e).split('Exception: ')[-1]}. Vérifie que l'adaptateur est branché, "
+                                "contact mis, et qu'aucune autre appli ne l'utilise.")
+            self.preparer()
+            self.log(f"Adaptateur : {self.version}")
+            return self.version
         if serial is None:
             raise ErreurElm("Module pyserial absent (relance installer.bat)")
         try:

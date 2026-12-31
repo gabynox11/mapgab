@@ -4,6 +4,7 @@ import datetime as dt
 from pathlib import Path
 import numpy as np
 from .maps import Carte
+from .francais import pour_telephone
 
 PLAFOND_DEFAUT = 35.0  # % max par cellule sauf déblocage explicite
 
@@ -41,5 +42,6 @@ def sauvegarder(data: bytearray, source: str, suffixe: str, journal: list) -> st
     return str(out)
 
 
-AVERTISSEMENT_CHECKSUM = ("⚠ Checksum NON corrigé : passe le fichier dans WinOLS (module checksum) ou ECM Titanium "
-                          "avant écriture, sinon le calculateur peut refuser le fichier ou ne plus démarrer.")
+AVERTISSEMENT_CHECKSUM = pour_telephone(
+    "⚠ Checksum NON corrigé : passe le fichier dans WinOLS (module checksum) ou ECM Titanium "
+    "avant écriture, sinon le calculateur peut refuser le fichier ou ne plus démarrer.")
