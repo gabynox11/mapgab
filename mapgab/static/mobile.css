@@ -4,7 +4,7 @@ body.mobile .btn,body.mobile select,body.mobile input:not([type=checkbox]):not([
 body.mobile label.btn{display:inline-flex;align-items:center}
 body.mobile input[type=checkbox]{width:20px;height:20px}
 body.mobile #mobRevenir,body.mobile .mob-seul{display:initial}
-body.mobile #ledsVM,body.mobile #btnOptVoix,body.mobile #puceIA,body.mobile .pc-seul,body.mobile .mob-port{display:none!important}
+body.mobile #ledsVM,body.mobile #v-ia,body.mobile [data-vue="ia"],body.mobile #btnOptVoix,body.mobile #puceIA,body.mobile .pc-seul,body.mobile .mob-port{display:none!important}
 .mob-feuille{position:fixed;top:0;left:0;right:0;bottom:0;z-index:400;background:rgba(5,9,18,.72);display:flex;align-items:flex-end;justify-content:center}
 .mob-feuille>div{background:var(--panneau);border:1px solid var(--bord);border-radius:18px 18px 0 0;padding:18px 16px 22px;width:min(560px,100%);max-height:86vh;overflow:auto}
 .mob-feuille h3{font-size:17px;margin:0 0 6px}
@@ -93,3 +93,4 @@ body.mobile .mob-plus{display:none}
 .mob-avis-btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mob-avis-btn .principal{flex:1 1 auto}
 @media (min-width:600px){#mobAvis{left:auto;bottom:14px;right:14px;width:380px}}
+body:has(nav.plus) #mobAvis{display:none}                 /* menu « Plus » ouvert : l'avis revient à sa fermeture */

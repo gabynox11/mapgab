@@ -4923,7 +4923,7 @@ def index():
 if MOBILE:
     @app.middleware("http")
     async def _pas_sur_telephone(req, suite):
-        if re.match(r"/api/(winols|ecm|vms|vmwinols|guide_vm|logiciels|chemins|apercu)\b", req.url.path):
+        if re.match(r"/api/(winols|ecm|vms|vmwinols|guide_vm|logiciels|chemins|apercu|chat|dictee)\b", req.url.path):
             return JSONResponse({"detail": "Cette fonction est sur MapGab PC"}, 404)
         return await suite(req)
 app.include_router(LM.ecran)

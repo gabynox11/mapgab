@@ -232,6 +232,7 @@
   document.body.classList.add("mobile");
   const nav = q("nav"), principaux = ["accueil", "diag", "stage", "ethanol"];
   nav.querySelectorAll("button[data-vue]").forEach(x => { if (!principaux.includes(x.dataset.vue)) x.classList.add("mob-cache"); });
+  nav.querySelector('[data-vue="ia"]').remove();              // la discussion avec l'assistant est sur le PC ; l'IA qui règle les cartos reste ici
   const plus = document.createElement("button");
   plus.innerHTML = "<i>⋯</i>Plus"; plus.className = "mob-plus";
   plus.onclick = ev => { ev.stopPropagation(); nav.classList.toggle("plus"); };
