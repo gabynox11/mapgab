@@ -583,8 +583,9 @@ EXT_DEF = {".a2l": lire_a2l, ".dam": lire_dam, ".xdf": lire_xdf, ".kp": lire_kp,
 
 
 def lire_definition(chemin):
+    from .pc_fichiers import trouver
     f = EXT_DEF.get(Path(chemin).suffix.lower())
-    return f(chemin) if f else None
+    return f(trouver(chemin)) if f else None
 
 
 def instancier(D, data, base_image=0, cartes_trouvees=None):

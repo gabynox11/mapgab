@@ -40,6 +40,8 @@ _cache: dict[str, dict] = {}
 def _charger(nom: str) -> dict:
     if nom not in _cache:
         f = DOSSIER_DONNEES / nom
+        if not f.exists():                               # téléphone : reçu du PC, gardé hors des fichiers de l'appli
+            f = DOSSIER_DONNEES.parent.parent / "bibliotheque" / "savoir" / nom
         # données tierces sans licence claire : non livrées dans la version publique, à ajouter soi-même
         _cache[nom] = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"familles": {}, "cartes": [], "numeros_bosch": {}, "codes_moteur": {}}
     return _cache[nom]

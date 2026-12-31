@@ -77,7 +77,8 @@ def type_fichier(tete: bytes) -> str:
 
 def lire(chemin) -> tuple:
     """-> (image binaire, adresse de base, format)"""
-    p = Path(chemin)
+    from .pc_fichiers import trouver
+    p = trouver(chemin)
     brut = p.read_bytes()
     t = type_fichier(brut[:4096])
     if t == "brut":

@@ -22,6 +22,7 @@ import ast
 import json
 import math
 import re
+import os
 import sqlite3
 import struct
 import sys
@@ -30,7 +31,8 @@ from pathlib import Path
 import mapgab_import as imp
 
 DOSSIER = Path(__file__).resolve().parent / "donnees"
-BASE = DOSSIER / "mapgab_savoir.db"
+# téléphone : dans « bibliotheque », que les nouvelles versions de l'appli ne remplacent jamais
+BASE = (DOSSIER.parent.parent / "bibliotheque" / "savoir" if os.environ.get("MAPGAB_MOBILE") else DOSSIER) / "mapgab_savoir.db"
 
 
 def _preparer_base() -> None:
@@ -163,6 +165,7 @@ CREATE TABLE IF NOT EXISTS apprentissage(
 
 
 def connexion(chemin: Path = BASE) -> sqlite3.Connection:
+    Path(chemin).parent.mkdir(parents=True, exist_ok=True)
     cx = sqlite3.connect(chemin)
     cx.executescript(_SCHEMA)
     return cx

@@ -196,6 +196,8 @@
  "Erreur {} sur {}": "Error {} on {}",
  "Choisis un fichier": "Choose a file",
  "→ Modifiées": "→ Modified",
+ "✕ Vider": "✕ Clear",
+ "Retirer cette carto de l'écran. Le fichier n'est pas supprimé.": "Remove this tune from the screen. The file is not deleted.",
  "→ Origine": "→ Original",
  "Ranger ce fichier dans les cartos modifiées": "Put this file with the modified tunes",
  "Ranger ce fichier dans les cartos d'origine": "Put this file with the original tunes",

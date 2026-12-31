@@ -31,7 +31,7 @@ body.mobile #ledsVM,body.mobile #v-ia,body.mobile [data-vue="ia"],body.mobile #b
   body.mobile #selLangue{display:none}
   body.mobile .fichier{order:3;flex-basis:100%;min-width:0}
   body.mobile .fichier{flex-wrap:wrap}
-  body.mobile #selFichier{flex:1 1 100%;min-width:0;max-width:100%}
+  body.mobile #selFichier{flex:1 1 calc(100% - 100px);min-width:0;max-width:100%}
   body.mobile .fichier .btn{flex:1 1 auto;justify-content:center;text-align:center;white-space:nowrap}
   body.mobile header,body.mobile main{max-width:100vw}
   body.mobile .modale-mdp .carte-panneau{width:min(94vw,560px);max-width:94vw}
@@ -88,9 +88,9 @@ body.mobile .mob-plus{display:none}
   body.mobile .modale-mdp .carte-panneau,.mob-feuille>div{max-height:92vh;overflow:auto}
 }
 /* avis de mise à jour : posé au-dessus du menu, il ne bloque pas le travail */
-#mobAvis{position:fixed;left:10px;right:10px;bottom:76px;z-index:300;background:var(--panneau2);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
-#mobAvis span{color:var(--doux);font-size:13px}
+#mobAvis,.mob-carte{position:fixed;left:10px;right:10px;bottom:76px;z-index:300;background:var(--panneau2);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+#mobAvis span,.mob-carte span{color:var(--doux);font-size:13px}
 .mob-avis-btn{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mob-avis-btn .principal{flex:1 1 auto}
-@media (min-width:600px){#mobAvis{left:auto;bottom:14px;right:14px;width:380px}}
-body:has(nav.plus) #mobAvis{display:none}                 /* menu « Plus » ouvert : l'avis revient à sa fermeture */
+@media (min-width:600px){#mobAvis,.mob-carte{left:auto;bottom:14px;right:14px;width:380px}}
+body:has(nav.plus) #mobAvis,body:has(nav.plus) .mob-carte{display:none}                 /* menu « Plus » ouvert : l'avis revient à sa fermeture */

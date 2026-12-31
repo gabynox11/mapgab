@@ -23,10 +23,12 @@ import re
 import secrets
 import shutil
 import socket
+import sqlite3
 import ssl
 import subprocess
 import threading
 import time
+import zlib
 from pathlib import Path
 from urllib.parse import quote
 
@@ -251,7 +253,32 @@ def recevoir(rel, octets, empreinte):
     t = p.with_name(p.name + ".recu.tmp")
     t.write_bytes(octets)
     os.replace(t, p)
+    if rel.startswith(("profils/", "bibliotheque/profils_logs/")):       # cartes identifiées sur l'autre appareil
+        try:
+            from .serveur import profil_recu
+            profil_recu(p.stem)
+        except Exception as e:  # noqa — l'échange continue
+            print("profil reçu :", type(e).__name__, e)
     return p
+
+
+def reunir_profils(p, autre):
+    """Le même profil complété sur les deux appareils : chaque carte identifiée est gardée. À désaccord, la version d'ici reste.
+    Rend le contenu réuni, ou None si l'un des deux n'est pas un profil."""
+    from . import profils as P
+    try:
+        a, b = json.loads(p.read_text(encoding="utf-8")), json.loads(autre)
+        r = {**b, **a, "moteur": {**b.get("moteur", {}), **a.get("moteur", {})}, "cartes": {**b.get("cartes", {}), **a.get("cartes", {})}}
+        for role, x in a.get("cartes", {}).items():
+            y = b.get("cartes", {}).get(role)
+            if not x and y:
+                r["cartes"][role] = y
+            elif role in P.ROLES and P.ROLES[role][1] and isinstance(x, list) and isinstance(y, list):
+                vus = {str(v).lower() for v in x}
+                r["cartes"][role] = x + [v for v in y if str(v).lower() not in vus]
+        return json.dumps(r, ensure_ascii=False, indent=1).encode()
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
 
 
 def deplacer(de, vers, empreinte):
@@ -352,9 +379,9 @@ def _resume_direct():
 @lien.get("/etat")
 def _etat_tel(req: Request, carto: str = ""):
     _pc(req)
-    from . import maj_mobile
+    from . import maj_mobile, replique
     TEL["carto"] = carto[:200] or None                              # la carto ouverte sur le PC, proposée ici
-    return {"format": FORMAT, "nom": _infos().get("telephone", "Téléphone"), "version": _infos().get("version", ""), "code": int(_infos().get("code") or 0), "code_seul": 1, "attend": bool(maj_mobile.avis()),
+    return {"format": FORMAT, "nom": _infos().get("telephone", "Téléphone"), "version": _infos().get("version", ""), "code": int(_infos().get("code") or 0), "code_seul": 1, "memoire_pc": replique.DEMARRE, "memoire_accord": replique.fiche().get("accord"), "attend": bool(maj_mobile.avis()),
             "code_date": _lire(RACINE / "code_mobile.json", {}).get("date", ""), **_resume_direct()}
 
 
@@ -436,6 +463,70 @@ async def _code_prendre(req: Request):
         return {"n": code_mobile.recevoir(m, b)}
     except (ValueError, KeyError, TypeError, SyntaxError, zipfile.BadZipFile, OSError) as e:
         raise HTTPException(400, str(e))
+
+
+def _memoire_faire(f, *a):
+    try:
+        return f(*a)
+    except (OSError, ValueError, KeyError, TypeError, zlib.error, sqlite3.Error) as e:
+        raise HTTPException(400, str(e))
+
+
+@lien.get("/memoire_pc")
+def _memoire_pc(req: Request):
+    from . import replique
+    _pc(req)
+    return _memoire_faire(replique.etat_tel)
+
+
+class Proposition(BaseModel):
+    octets: int
+
+
+@lien.post("/memoire_pc/proposer")
+def _memoire_pc_proposer(p: Proposition, req: Request):
+    from . import replique
+    _pc(req)
+    _memoire_faire(replique.proposer, p.octets)
+    return {"ok": True}
+
+
+class DebutMemoire(BaseModel):
+    total: int
+    reste: int
+    octets: int = 0
+
+
+@lien.post("/memoire_pc/debut")
+def _memoire_pc_debut(p: DebutMemoire, req: Request):
+    from . import replique
+    _pc(req)
+    _memoire_faire(replique.debut, p.total, p.reste, p.octets)
+    return {"ok": True}
+
+
+@lien.put("/memoire_pc/bloc")
+async def _memoire_pc_bloc(t: str, n: int, h: str, req: Request):
+    from starlette.concurrency import run_in_threadpool
+
+    from . import replique
+    _pc(req)
+    if int(req.headers.get("content-length") or replique.TAILLE_BLOC + 1) > replique.TAILLE_BLOC:
+        raise HTTPException(413, "bloc trop gros")
+    b = await req.body()
+    await run_in_threadpool(_memoire_faire, replique.recevoir, t, n, h, b)
+    return {"ok": True}
+
+
+class FinMemoire(BaseModel):
+    cles: list
+
+
+@lien.post("/memoire_pc/fin")
+def _memoire_pc_fin(p: FinMemoire, req: Request):
+    from . import replique
+    _pc(req)
+    return _memoire_faire(replique.fin, p.cles)
 
 
 class Deplacement(BaseModel):
@@ -770,6 +861,13 @@ def synchroniser(tel, ident):
             else:                                                       # modifié des deux côtés : les deux versions sont gardées
                 if c == f"{a}|{b}":
                     continue
+                m = reunir_profils(chemin_sur(rel), tel.demander("GET", "/fichier?p=" + quote(rel), brut=True)) if rel.startswith("profils/") else None
+                if m:                                                   # cartes identifiées de chaque côté : le profil a les deux
+                    ici[rel] = hashlib.sha256(m).hexdigest()
+                    recevoir(rel, m, ici[rel])
+                    pousser(rel)
+                    commun[rel], change = ici[rel], True
+                    continue
                 tirer(rel, _marquer(rel))
                 nouveau = f"{a}|{b}"
             commun[rel] = nouveau
@@ -933,9 +1031,43 @@ def _boucle_pc():
             PC.update(lie=None, etat={}, travail="")
 
 
+def _boucle_memoire():
+    """La bibliothèque du PC part sur sa propre liaison : les logs et les fichiers n'attendent jamais derrière elle.
+    Une seule vérification par démarrage (du PC ou du téléphone) : une fois à jour, plus rien ne circule pour elle."""
+    from . import replique
+    from .serveur import DIAG, _verrou_ecran
+    dit, propose, fait = "", None, None
+    while True:
+        time.sleep(4)
+        e = PC["etat"]
+        seance = (PC["lie"], e.get("memoire_pc"))                       # change quand MapGab mobile redémarre
+        if not PC["lie"] or not PC.get("acces") or not seance[1] or seance == fait:
+            continue
+        if e.get("memoire_accord") is False or e.get("memoire_accord") is None and seance == propose:
+            continue                                                    # refusé, ou en attente de la réponse sur le téléphone
+        tel = Telephone(*PC["acces"], delai=180)
+        try:
+            fini = replique.envoyer(tel, _dire, occupe=lambda: bool(DIAG.fichier) or bool(PC["etat"].get("enregistrement")) or _verrou_ecran.locked())
+            dit, propose = "", seance
+            if fini:
+                fait = seance
+        except LienErreur as e:
+            if "injoignable" not in str(e) and dit != str(e):
+                dit = str(e)
+                _dire(f"Bibliothèque du téléphone : {e}", "attention")
+            time.sleep(5 if "injoignable" in str(e) else 30)
+        except Exception as e:  # noqa — jamais bloquant
+            print("mémoire du téléphone :", type(e).__name__, e)
+            time.sleep(60)
+        finally:
+            replique.PC["etat"] = ""
+            tel.fermer()
+
+
 def demarrer_pc(journal=None):
     if journal:
         _journal[0] = journal
+    threading.Thread(target=_boucle_memoire, daemon=True).start()
     threading.Thread(target=_boucle_pc, daemon=True).start()
 
 
@@ -978,11 +1110,11 @@ def etat():
     if MOBILE:
         ouvert = bool(TEL["code"]) and time.time() < TEL["fin"]
         present = any(time.time() - t < 12 for t in TEL["pc"].values())
-        from . import maj_mobile
-        return {"role": "telephone", "maj": maj_mobile.ETAT, "avis": maj_mobile.avis(), "droits": maj_mobile.droits(), "code_date": _lire(RACINE / "code_mobile.json", {}).get("date", ""), **_infos(), "carto_autre": TEL["carto"] if present else None, "scanne": ouvert and bool(TEL["indice"]), "code": TEL["code"] if ouvert else None, "reste": max(0, int(TEL["fin"] - time.time())) if ouvert else 0,
+        from . import maj_mobile, replique
+        return {"role": "telephone", "maj": maj_mobile.ETAT, "avis": maj_mobile.avis(), "memoire": replique.ecran(), "droits": maj_mobile.droits(), "code_date": _lire(RACINE / "code_mobile.json", {}).get("date", ""), **_infos(), "carto_autre": TEL["carto"] if present else None, "scanne": ouvert and bool(TEL["indice"]), "code": TEL["code"] if ouvert else None, "reste": max(0, int(TEL["fin"] - time.time())) if ouvert else 0,
                 "associes": [{"id": i, "nom": p["nom"], "date": p["date"], "present": time.time() - TEL["pc"].get(i, 0) < 12} for i, p in _lire(LIEN_F, {}).items()]}
-    from . import apk
-    return {"role": "pc", "a_preparer": apk.a_signer(), "carto_autre": PC["etat"].get("carto"), "associes": [{"id": i, "nom": t["nom"], "date": t["date"], "present": i == PC["lie"]} for i, t in _lire(TELS_F, {}).items()],
+    from . import apk, replique
+    return {"role": "pc", "memoire": {k: replique.PC[k] for k in ("etat", "fait", "total")}, "a_preparer": apk.a_signer(), "carto_autre": PC["etat"].get("carto"), "associes": [{"id": i, "nom": t["nom"], "date": t["date"], "present": i == PC["lie"]} for i, t in _lire(TELS_F, {}).items()],
             "erreur": PC["erreur"], "derniere": PC["derniere"], "travail": PC["travail"], "voiture": voiture_du_telephone(),
             "enregistrement": PC["etat"].get("enregistrement")}
 
@@ -1056,6 +1188,24 @@ def adaptateurs():
     if not pb:
         transports.chercher(8)
     return {"probleme": pb, "ports": _ports_tries()}
+
+
+@ecran.post("/api/mobile/memoire/{geste}")
+def memoire_geste(geste: str):
+    """Téléphone : recevoir la bibliothèque du PC, plus tard, ou l'effacer pour rendre la place."""
+    from . import replique
+    if not MOBILE or geste not in ("recevoir", "plus_tard", "effacer"):
+        raise HTTPException(400, "Réservé au téléphone")
+    try:
+        if geste == "plus_tard":
+            replique.TEL["plus_tard"] = True
+        elif geste == "recevoir":
+            replique.decider(True)
+        else:
+            replique.effacer()
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    return {"ok": True}
 
 
 @ecran.post("/api/mobile/maj/{geste}")

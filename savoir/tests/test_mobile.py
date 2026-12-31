@@ -307,6 +307,29 @@ dit("retouchée ensuite avec autant de modifications : signalée", MM._modifs())
 SV.S.sha_enregistre = ""
 for k, v in garde_s.items():
     setattr(SV.S, k, v)
+# ---- emplacement de la carto : vidé sans rien perdre
+import tempfile as _tf  # noqa: E402
+from mapgab import surete as SU  # noqa: E402
+with _tf.TemporaryDirectory() as d_:
+    vieux_secours, vieux_session = SV.SECOURS, SV.SESSION_F
+    SV.SECOURS, SV.SESSION_F = SU.Brouillon(SV.S, Path(d_) / "b"), Path(d_) / "session.json"
+    SV.SECOURS.demarrer()
+    dit("vider sans carto : sans effet", SV.fermer()["ok"])
+    SV.S.nom, SV.S.base, SV.S.travail, SV.S.journal, SV.S.n_enregistre = "essai", b"abcd", bytearray(b"abXd"), [{"x": 1}], 0
+    r_ = SV.fermer()
+    dit("vider : plus aucune carto", r_["gardees"] and SV.S.nom is None and SV.S.base is None and SV.S.journal == [])
+    dit("vider : les modifications non enregistrées restent à reprendre", (SV.SECOURS.attente() or {}).get("nom") == "essai")
+    SV.S.nom, SV.S.base, SV.S.travail, SV.S.journal = "autre", b"abcd", bytearray(b"abYd"), [{"x": 2}]
+    try:
+        SV.fermer()
+        refus = False
+    except SV.HTTPException:
+        refus = True
+    dit("vider n'écrase jamais une reprise en attente", refus and SV.S.nom == "autre" and SV.SECOURS.attente()["nom"] == "essai")
+    dit("ouverture du téléphone : même prudence, sans erreur", SV.fermer(ouverture=True)["ok"] is False and SV.S.nom == "autre")
+    SV.S.journal = []
+    dit("carto non modifiée : vidée à l'ouverture", SV.fermer(ouverture=True)["ok"] and SV.S.nom is None)
+    SV.SECOURS, SV.SESSION_F = vieux_secours, vieux_session
 # ---- code du téléphone : signé, complet, réversible
 from mapgab import code_mobile as CM  # noqa: E402
 import importlib.util  # noqa: E402

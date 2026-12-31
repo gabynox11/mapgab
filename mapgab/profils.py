@@ -76,7 +76,33 @@ def charger(data: bytes):
     return sw, {"nom": f"Profil à compléter ({sw or 'logiciel inconnu'})", "cartes": {}, "moteur": dict(MOTEUR_DEFAUT)}
 
 
+def confirmer(profil, role=None, adresse=None):
+    """Une supposition de MapGab devient sûre (validée par un log ou par l'utilisateur). Sans rôle : toutes."""
+    auto = profil.get("auto") or {}
+    if role is None:
+        profil["auto"] = {}
+    elif role in auto:
+        auto[role] = [a for a in auto[role] if adresse is not None and int(a, 16) != adresse]
+        if not auto[role]:
+            del auto[role]
+
+
+def sans_suppositions(profil):
+    """Le profil à garder : les cartes que MapGab a seulement devinées (« auto ») n'y sont pas. Elles sont retrouvées à chaque
+    ouverture ; enregistrées, elles passeraient ensuite pour certaines, et le log qui les vérifie ne serait plus proposé."""
+    auto = {r: {int(a, 16) for a in l} for r, l in (profil.get("auto") or {}).items()}
+    cartes = {}
+    for r, v in (profil.get("cartes") or {}).items():
+        if r in auto:
+            v = [a for a in v if int(a, 16) not in auto[r]] if isinstance(v, list) else ("" if v and int(v, 16) in auto[r] else v)
+            if not v:
+                continue
+        cartes[r] = v
+    return {**{k: v for k, v in profil.items() if k != "auto"}, "cartes": cartes}
+
+
 def sauver(sw: str, profil: dict):
+    profil = sans_suppositions(profil)
     DOSSIER.mkdir(exist_ok=True)
     (DOSSIER / f"{sw or 'inconnu'}.json").write_text(json.dumps(profil, ensure_ascii=False, indent=1), encoding="utf-8")
 

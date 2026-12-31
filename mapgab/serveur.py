@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from . import detect, maps, modif, recette, banc, biblio, profils as P, ia, stages, formats, definitions as DF
 from . import universel as U
+from . import pc_fichiers
 from . import origine as OG
 from . import surete
 from . import photos as PH
@@ -243,6 +244,10 @@ def _demarrage():
     threading.Thread(target=_preparer_universel, daemon=True).start()
     if not MOBILE:                          # téléphone : aucun modèle d'IA n'y est téléchargé ni supprimé
         plus_tard(_preparer_ia, 30)
+    if MOBILE:
+        from . import replique
+        if replique.installee():
+            replique.au_demarrage()
     if MOBILE:                              # téléphone : ni VM, ni voix à installer ; les logs reçus sont analysés comme sur le PC
         _surveiller_logs()
         from . import maj_mobile
@@ -274,6 +279,8 @@ def _demarrage():
 def _preparer_universel():
     """Base universelle (toutes marques) : prête en arrière-plan, puis apprend les définitions déjà rangées."""
     U.preparer(lambda t: S.log(t, "biblio"))
+    if biblio._memoire_du_pc():                 # téléphone avec la mémoire du PC : les définitions y sont déjà
+        return
     n = U.apprendre_dossier(DEFINITIONS, lambda t: S.log(t, "biblio"))
     if n:
         S.log(f"Base universelle : {n} logiciel(s) appris depuis « fichiers/definitions »", "biblio")
@@ -705,6 +712,41 @@ def ouvrir(o: Ouvrir):
 SESSION_F = Path(__file__).resolve().parent.parent / "bibliotheque" / "session.json"
 
 
+@app.post("/api/fermer")
+def fermer(ouverture: bool = False):
+    """Retire la carto de l'écran : l'emplacement redevient vide. Les fichiers ne sont pas touchés, et des modifications non
+    enregistrées restent à reprendre dans l'onglet Fichier. `ouverture` : MapGab mobile vient d'être ouvert, il démarre vierge."""
+    from .maj_mobile import travail_en_cours
+    if S.base is None:
+        return {"ok": True, "gardees": False}
+    pris = ("Arrête d'abord le log en cours" if DIAG.fichier else "WinOLS ou ECM travaille sur cette carto : attends la fin"
+            if _verrou_ecran.locked() else f"Attends la fin de « {travail_en_cours()} »" if travail_en_cours() else "")
+    if pris:
+        if ouverture:
+            return {"ok": False, "gardees": False}
+        raise HTTPException(409, pris)
+    try:
+        gardees = SECOURS.garder()
+    except ValueError as e:
+        if ouverture:
+            return {"ok": False, "gardees": False}
+        raise HTTPException(409, str(e))
+    nom = S.nom
+    with S.verrou:                                  # même état qu'au démarrage ; seul le journal affiché est gardé
+        neuf = {k: v for k, v in Session().__dict__.items() if k not in ("verrou", "evts", "n")}
+        for k in [k for k in S.__dict__ if k not in neuf and k not in ("verrou", "evts", "n")]:
+            delattr(S, k)
+        S.__dict__.update(neuf)
+    AUTO["resultat"] = None
+    AUTO["version"] += 1
+    try:
+        SESSION_F.write_text(json.dumps({"dernier": None}), encoding="utf-8")
+    except OSError:
+        pass
+    S.log(f"{nom} retiré de l'écran" + (" : ses modifications non enregistrées sont à reprendre dans l'onglet Fichier" if gardees else ""), "ok")
+    return {"ok": True, "gardees": gardees}
+
+
 @app.get("/api/brouillon")
 def brouillon():
     """Modifications non enregistrées laissées par la dernière séance (plantage, coupure, fenêtre fermée)."""
@@ -1028,7 +1070,7 @@ def _transfert_auto_(t):
         for d in cands[:2]:
             if S.defs:
                 return
-            if Path(d["cible"]).exists() and Path(d["chemin"]).exists():
+            if pc_fichiers.present(d["cible"]) and pc_fichiers.present(d["chemin"]):
                 S.log(f"Pas de définition pour ce logiciel : essai de transfert depuis {d['nom']}…", "biblio")
                 t.avance(etape=f"Transfert depuis {d['nom']}")
                 _transferer(d, auto=True)
@@ -2804,10 +2846,13 @@ def vmax_debrider(v: Vmax):
 
 
 def _detecter_niveau_auto():
+    nom = S.nom
     try:
         from . import niveau_stage as NS
         org = _origine_ouverte()
         d = NS.detecter(S.base, S.profil, S.calculs, ori=org["origine"], nom=org["nom"])
+        if S.nom != nom:                                # carto retirée ou remplacée pendant le calcul
+            return
         if org["niveau"]:
             d["niveau"] = org["niveau"].replace("stage ", "")
         S.niveau_stage = d
@@ -2817,7 +2862,8 @@ def _detecter_niveau_auto():
             S.log("⚠ " + org["texte"], "attention")
             annoncer("Attention, cette carto n'est pas d'origine. Un stage dessus risque de ne pas être fiable.")
     except Exception as e:  # noqa
-        S.log(f"Niveau de stage non déterminé ({e})", "attention")
+        if S.nom == nom:
+            S.log(f"Niveau de stage non déterminé ({e})", "attention")
 
 
 def _verifier_citee(adresse, colonnes=0, lignes=0):
@@ -3194,7 +3240,9 @@ def profil_get():
 @app.post("/api/profil")
 def profil_set(p: dict):
     S.exige()
-    S.profil = {**S.profil, **p}
+    S.profil = {**S.profil, **{k: v for k, v in p.items() if k != "auto"}}
+    if "cartes" in p:                         # tu as enregistré la liste des cartes : elles sont confirmées
+        P.confirmer(S.profil)
     S.profil["moteur"] = {**P.MOTEUR_DEFAUT, **S.profil.get("moteur", {})}
     P.sauver(S.sw, S.profil)
     n = biblio.apprendre_profil(S.base, S.profil, "toi (onglet Profil)")
@@ -3763,6 +3811,54 @@ def _roles_a_confirmer():
     return [r for r in ROLES_A_CONFIRMER if r not in sures]
 
 
+def profil_recu(sw):
+    """L'autre appareil a identifié des cartes de ce logiciel (par log, le plus souvent). Si sa carto est ouverte ici, elle en
+    profite tout de suite : profil, noms des cartes et logs qui restent à faire."""
+    from . import reconnaissance as RC
+    if S.base is None or not sw or sw != (P.cle_fichier(S.base) or ""):
+        return
+    neuf = P.charger(S.base)[1]
+    with S.verrou:
+        avant = {r: P.adresses(S.profil or {}, r) for r in P.ROLES}
+        S.profil = neuf
+    prouves = {r for f in _faits().values() if isinstance(f, dict) for r in f.get("confirmes", [])}
+    cs = {}
+    for c in S.cartes:
+        cs.setdefault(c.offset, c)
+    ajoutes, a_garder = [], []
+    for r in P.ROLES:
+        for a in P.adresses(neuf, r):
+            c = cs.get(a)
+            if a in avant[r] or c is None:
+                continue
+            source = "log" if r in prouves else "profil"
+            a_garder.append((c, P.ROLES[r][0], "log (identification)" if r in prouves else "profil", r))
+            S.reco[a] = {"nom": P.ROLES[r][0], "role": r, "confiance": 1.0, "source": source, "exemple": ""}
+            ajoutes.append(P.ROLES[r][0].split(" (")[0])
+    RC.profil_auto(S.reco, neuf)                          # et ce que MapGab suppose encore, comme à l'ouverture
+    _preparer_plan_log(annoncer=False)
+    if ajoutes:
+        S.log(f"Cartes identifiées sur {'le PC' if MOBILE else 'le téléphone'}, ajoutées à la carto ouverte : "
+              + ", ".join(dict.fromkeys(ajoutes)), "ok")
+        base, ecu = S.base, (S.ident or {}).get("verdict", "")
+
+        def garder():                                     # la bibliothèque est peut-être en train d'apprendre : on attend son tour
+            for _ in range(10):
+                try:
+                    db = biblio._db()
+                    try:
+                        for c, nom, source, r in a_garder:
+                            RC.ajouter(db, sw, ecu, c, base, nom, source, role=r)
+                        db.commit()
+                        return
+                    finally:
+                        db.close()
+                except Exception as e:  # noqa — jamais bloquant
+                    print("carte identifiée, bibliothèque occupée :", e)
+                    time.sleep(30)
+        threading.Thread(target=garder, daemon=True).start()
+
+
 def _preparer_plan_log(annoncer=True):
     from . import identlog
     if S.base is None:
@@ -3866,8 +3962,8 @@ def _contexte_log():
     try:
         row = biblio._db().execute("SELECT chemin FROM fichiers WHERE logiciel=? AND est_ori=1 ORDER BY id LIMIT 1",
                                    (S.sw,)).fetchone() if S.sw else None
-        if row and Path(row[0]).exists():
-            ori = Path(row[0]).read_bytes()
+        if row and pc_fichiers.present(row[0]):
+            ori = pc_fichiers.trouver(row[0]).read_bytes()
             if len(ori) == len(S.base):
                 ctx["carto"] = "origine" if ori == bytes(S.base) else "modifiée"
     except Exception:  # noqa
@@ -4796,6 +4892,7 @@ def identlog_valider(v: Validation):
                 l.insert(0, hex(c.offset))
         else:
             cartes[v.role] = hex(c.offset)
+        P.confirmer(S.profil, v.role, c.offset if P.ROLES[v.role][1] else None)
         P.sauver(S.sw, S.profil)
     db = biblio._db()
     RC.ajouter(db, S.sw or "", (S.ident or {}).get("verdict", ""), c, S.base, v.nom, "log (identification)",
@@ -4912,11 +5009,16 @@ def plotly_js():
     return FileResponse(Path(plotly.__file__).parent / "package_data" / "plotly.min.js", media_type="text/javascript")
 
 
+# nouvelle ouverture de l'appli (pas un simple retour à l'écran) : MapGab, resté actif derrière, repart sans carto
+OUVERTURE_MOBILE = """window.MAPGAB_MOBILE = true;
+try { if (!sessionStorage.mapgab) { sessionStorage.mapgab = 1; const x = new XMLHttpRequest(); x.open("POST", "/api/fermer?ouverture=1", false); x.send(); } } catch (e) {}"""
+
+
 @app.get("/")
 def index():
     if MOBILE:                                  # le téléphone sait dès la première ligne qu'il est un téléphone
         t = (STATIC / "index.html").read_text(encoding="utf-8")
-        return HTMLResponse(t.replace("<head>", "<head><script>window.MAPGAB_MOBILE = true;</script>", 1).replace("<body>", '<body class="mobile">', 1))
+        return HTMLResponse(t.replace("<head>", "<head><script>" + OUVERTURE_MOBILE + "</script>", 1).replace("<body>", '<body class="mobile">', 1))
     return FileResponse(STATIC / "index.html")
 
 

@@ -271,7 +271,7 @@ def reconnaitre(db, data: bytes, cartes, logiciel: str, ecu: str, exclure=()):
 
 def profil_auto(reco: dict, profil: dict):
     """Complète les rôles manquants d'un profil avec la reconnaissance. Renvoie le nb de rôles ajoutés."""
-    cartes = profil.setdefault("cartes", {})
+    cartes, auto = profil.setdefault("cartes", {}), profil.setdefault("auto", {})      # auto : supposées, pas encore confirmées
     n = 0
     multiples = {"demande_conducteur", "limiteur_fumee"}
     for off, r in sorted(reco.items(), key=lambda kv: -kv[1]["confiance"]):
@@ -284,6 +284,8 @@ def profil_auto(reco: dict, profil: dict):
             l = cartes.setdefault(role, [])
             if hex(off) not in [x.lower() for x in l] and len(l) < (4 if str(r.get("source", "")).startswith("structure") else 3):
                 l.append(hex(off)); n += 1
+                auto.setdefault(role, []).append(hex(off))
         else:
             cartes[role] = hex(off); n += 1
+            auto[role] = [hex(off)]
     return n

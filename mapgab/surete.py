@@ -121,6 +121,22 @@ class Brouillon:
             self._poser("encours", i, b)
             self.ecrit = sig
 
+    def garder(self):
+        """La carto va être retirée de l'écran : ses modifications non enregistrées attendent dans l'onglet Fichier. Vrai s'il y en a."""
+        S = self.S
+        with S.verrou:
+            if S.base is None or not S.journal or len(S.journal) <= S.n_enregistre:
+                return False
+            if self.attente():
+                raise ValueError("Des modifications d'une autre carto attendent déjà dans l'onglet Fichier : reprends-les ou oublie-les, "
+                                 "ou bien enregistre celles-ci d'abord")
+            self._poser("attente", {"nom": S.nom, "base": zlib.crc32(S.base), "journal": list(S.journal), "n_enregistre": S.n_enregistre,
+                                    "stage": S.stage_applique, "n_stage": S.n_stage,
+                                    "date": dt.datetime.now().strftime("%d/%m/%Y %H:%M")}, bytes(S.travail))
+            self._oter("encours")
+            self.vu = self.ecrit = None
+        return True
+
     def boucle(self):
         while True:
             time.sleep(1)

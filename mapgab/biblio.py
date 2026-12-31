@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from .maps import trouver_cartes
 from .profils import numero_logiciel
-from . import reconnaissance as RC, formats, definitions as DF
+from . import reconnaissance as RC, formats, definitions as DF, pc_fichiers
 
 RACINE = Path(__file__).resolve().parent.parent
 BASE = RACINE / "bibliotheque" / "index.db"
@@ -468,7 +468,7 @@ def definition_pour(data: bytes, dossier_local=None):
     from . import packs as PK
     cands += PK.reserves(data)                                       # map packs partagés, faits pour ce logiciel précis
     for chemin in dict.fromkeys(cands):
-        if not Path(chemin).exists():
+        if not pc_fichiers.present(chemin):
             continue
         try:
             D = DF.lire_definition(chemin)
@@ -827,6 +827,15 @@ def _corr(u, v):
     return float(np.corrcoef(u, v)[0, 1])
 
 
+def _memoire_du_pc():
+    """Téléphone qui a reçu (ou reçoit) la mémoire du PC : c'est le PC qui apprend, pour les deux."""
+    from . import MOBILE
+    if not MOBILE:
+        return False
+    from . import replique
+    return bool(replique.fiche().get("accord"))
+
+
 class Surveillant(threading.Thread):
     """Relance l'indexation périodiquement : la bibliothèque s'enrichit seule dès qu'on ajoute des fichiers."""
     def __init__(self, log):
@@ -837,7 +846,7 @@ class Surveillant(threading.Thread):
         time.sleep(180)                         # laisse MapGab démarrer et ouvrir le fichier sans ralentissement
         while not self.stop.is_set():
             cfg = config()
-            if cfg.get("auto", True):
+            if cfg.get("auto", True) and not _memoire_du_pc():
                 try:
                     indexer(cfg["dossiers"], self.log, self.stop)
                 except Exception as e:  # noqa

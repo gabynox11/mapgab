@@ -5,7 +5,7 @@
 <title>MapGab</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/static/style.css?v=20261230b">
-<link rel="stylesheet" href="/static/mobile.css?v=20261231i">
+<link rel="stylesheet" href="/static/mobile.css?v=20261231k">
 <script>/* navigateur Android ancien : une règle de style inconnue ne doit pas empêcher les graphiques */
 if (!window.CSS || !CSS.supports("selector(:focus-visible)")) (() => { const f = CSSStyleSheet.prototype.insertRule;
   CSSStyleSheet.prototype.insertRule = function (r, i) { try { return f.call(this, r, i); } catch (x) { return 0; } }; })();</script>
@@ -16,6 +16,7 @@ if (!window.CSS || !CSS.supports("selector(:focus-visible)")) (() => { const f =
   <div class="logo">Map<span>Gab</span></div>
   <div class="fichier">
     <select id="selFichier"><option value="">— choisir un fichier —</option></select>
+    <button class="btn discret" id="btnVider" style="display:none" title="Retirer cette carto de l'écran. Le fichier n'est pas supprimé.">✕ Vider</button>
     <label class="btn discret" title="Importer un fichier calculateur (.bin, .hex, .s19…) ou une définition (.a2l, .dam, .xdf, .kp, .csv)">Importer…<input type="file" id="inpImport" hidden></label>
     <label class="btn discret" title="Importer un log de n'importe quel logiciel : VCDS, Delphi, MultiECUScan, Car Scanner, Torque… (.csv, .txt, .xlsx, .msl, .mlg, .zip)">Importer un log<input type="file" id="inpLog" accept=".csv,.txt,.tsv,.log,.msl,.mlg,.xlsx,.zip,.gz" multiple hidden></label>
   </div>
@@ -600,7 +601,7 @@ if (!window.CSS || !CSS.supports("selector(:focus-visible)")) (() => { const f =
   <img id="apImg" alt="Écran de la VM en direct">
 </div>
 <script src="/static/i18n.js?v=20261204b"></script>
-<script src="/static/app.js?v=20261231d"></script>
+<script src="/static/app.js?v=20261231e"></script>
 <script src="/static/nommage.js?v=20261227a"></script>
 <script src="/static/signaler.js?v=20261205a"></script>
 <script src="/static/installateur.js?v=20261205a"></script>
@@ -614,7 +615,7 @@ if (!window.CSS || !CSS.supports("selector(:focus-visible)")) (() => { const f =
 <script src="/static/avantapres.js?v=20261206b"></script>
 <script src="/static/modifications.js?v=20261206a"></script>
 <script src="/static/qrcode.js?v=2.0.4"></script>
-<script src="/static/mobile.js?v=20261231k"></script>
+<script src="/static/mobile.js?v=20261231m"></script>
 <div id="menuVM" class="menu-vm" hidden></div>
 </body>
 </html>

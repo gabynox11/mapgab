@@ -49,14 +49,31 @@ function vue(v) {
 }
 
 // ---------- état global ----------
+function listeOuverte(sel) {
+  try { return sel.matches(":open"); } catch (e) {}                 // navigateur plus ancien : touchée il y a moins d'une minute
+  return document.activeElement === sel && Date.now() - (sel._touche || 0) < 60000;
+}
+$("#selFichier").addEventListener("pointerdown", e => { e.currentTarget._touche = Date.now(); });
+$("#selFichier").addEventListener("change", e => { e.currentTarget._touche = 0; e.currentTarget.blur(); });
+async function viderCarto() {
+  try { await api("/api/fermer", {json: {}}); } catch (e) { return rafraichir(); }      // refus : la raison est affichée
+  location.reload();                                                 // écran remis à neuf ; des modifications non enregistrées y sont proposées
+}
+$("#btnVider").onclick = viderCarto;
 async function rafraichir() {
   const e = await api("/api/etat");
   const sel = $("#selFichier"), cur = sel.value;
   const opt = l => l.map(f => `<option>${f.replace(/</g, "&lt;")}</option>`).join("");
-  sel.innerHTML = '<option value="">— choisir un fichier —</option>'
+  const liste = '<option value="">— choisir un fichier —</option>'
     + `<optgroup label="📁 Cartos d'origine (${e.origine.length})">${opt(e.origine)}</optgroup>`
     + `<optgroup label="📁 Cartos modifiées (${e.modifiees.length})">${opt(e.modifiees)}</optgroup>`;
-  sel.value = e.ouvert || cur || "";
+  // refaire la liste referme le menu déroulant : seulement si elle a changé, et jamais pendant qu'il est ouvert
+  if (!listeOuverte(sel)) {
+    if (sel._liste !== liste) { sel.innerHTML = sel._liste = liste; sel.value = cur; }
+    const v = e.ouvert || cur || "";
+    if (sel.value !== v) sel.value = v;
+  }
+  $("#btnVider").style.display = e.ouvert ? "" : "none";
   if (e.ouvert !== etat._identPour) {            // nouveau fichier : badge « cartes de stage à identifier »
     etat._identPour = e.ouvert;
     if (e.ouvert) api("/api/ident/plan").then(p => { $("#badgeIdent").hidden = !p.manque.length; $("#badgeIdent").textContent = p.manque.length; }).catch(() => {});
@@ -64,7 +81,7 @@ async function rafraichir() {
   }
   let rg = $("#btnRanger");
   if (!rg) {
-    rg = document.createElement("button"); rg.id = "btnRanger"; rg.className = "btn discret"; sel.after(rg);
+    rg = document.createElement("button"); rg.id = "btnRanger"; rg.className = "btn discret"; $("#btnVider").after(rg);
     rg.onclick = async () => {
       const nom = sel.value; if (!nom) return toast("Choisis un fichier", true);
       const vers = etat.dossierSel === "origine" ? "modifiees" : "origine";
@@ -101,7 +118,7 @@ setInterval(evenements, 1200);
 setInterval(rafraichir, 8000);
 
 // ---------- fichier ----------
-$("#selFichier").onchange = e => e.target.value && ouvrir(e.target.value);
+$("#selFichier").onchange = e => e.target.value ? ouvrir(e.target.value) : etat._identPour && viderCarto();
 $("#inpImport").onchange = e => e.target.files[0] && importer(e.target.files[0]);
 // glisser-déposer accepté partout dans la fenêtre
 const dep = $("#zoneDepot");

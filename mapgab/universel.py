@@ -29,6 +29,8 @@ def _mods():
             try:
                 if str(SAVOIR) not in sys.path:
                     sys.path.insert(0, str(SAVOIR))
+                from .pc_fichiers import demenager
+                demenager()
                 import mapgab_savoir as MS
                 import mapgab_base as MB
                 import mapgab_import as MI

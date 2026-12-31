@@ -55,6 +55,7 @@
         : e.scanne ? "" : `<button class="btn discret" id="mobCode">Sans caméra : utiliser un code</button>`}
         ${e.avis ? `<div class="alerte attention" style="margin-top:12px"><b></b><span>Une mise à jour attend ton accord. Rien ne se lance sans toi. <button class="btn principal" id="mobVoirMaj">Voir</button></span></div>` : ""}
         ${e.maj && e.maj.erreur ? `<p class="petit" style="color:var(--attention)">${ech(e.maj.erreur)}</p>` : ""}
+        <div id="mobMemEtat" style="margin-top:14px"></div>
         <div id="mobDroits" style="margin-top:14px">${e.droits && e.droits.notifications === false ? `<div class="alerte attention"><b></b><span>Les notifications de MapGab sont coupées :
           tu ne sauras pas quand une mise à jour est finie. <button class="btn principal" data-aller="notifications">Les autoriser</button></span></div>` : ""}
         ${e.droits && e.droits.rouvrir === false ? `<div class="alerte"><b></b><span>MapGab peut se rouvrir tout seul après une mise à jour, si tu l'autorises à « s'afficher par-dessus
@@ -63,6 +64,17 @@
       const c = d.querySelector("#mobCode"), z = d.querySelector("#mobScan");
       if (c) c.onclick = async () => { e = await lire("/api/mobile/code", {}); ouvrir(); };
       if (z) z.onclick = () => { location.href = "mapgab:scanner"; };
+      const mm = d.querySelector("#mobMemEtat");
+      const dire = () => {
+        const h = memoireLigne(); if (mm._h === h) return;
+        mm.innerHTML = mm._h = h;
+        const o = mm.querySelector("#mobMemOui"), n = mm.querySelector("#mobMemNon");
+        if (o) o.onclick = async () => { o.disabled = true; const r = await memoireGeste("recevoir"); if (r) mm.querySelector("p").textContent = r; else dire(); };
+        if (n) n.onclick = async () => { if (!confirm("Effacer du téléphone ce que ton PC a appris ? Tes cartos, logs et profils restent.")) return;
+          n.disabled = true; n.textContent = "Effacement…"; await memoireGeste("effacer"); dire(); };
+      };
+      dire();
+      const suiviMem = setInterval(() => mm.isConnected ? dire() : clearInterval(suiviMem), 1000);
       const v = d.querySelector("#mobVoirMaj");
       if (v) v.onclick = () => { fermer(); e.avis.plus_tard = false; avis(true); forcer = e.avis.id; };
       d.querySelectorAll("[data-aller]").forEach(x => x.onclick = () => { location.href = "mapgab:" + x.dataset.aller; });
@@ -158,6 +170,35 @@
   };
 
   // ---------- mise à jour prête : prévenir, puis attendre l'accord ----------
+  // ---------- bibliothèque du PC : proposer, puis attendre l'accord ----------
+  const go = n => (n / 1e9).toFixed(1).replace(".", ",") + " Go";
+  const memoireVaut = () => e.memoire && e.memoire.octets;
+  async function memoireGeste(g) {
+    try { await lire("/api/mobile/memoire/" + g, {}); e = await lire("/api/mobile"); return ""; } catch (x) { return x.message; }
+  }
+  function memoire() {
+    const m = e.memoire, z = q("#mobMem");
+    if (!memoireVaut() || m.accord !== null || m.plus_tard || (e.avis && !e.avis.plus_tard) || f) { if (z) z.remove(); return; }
+    if (z) return;
+    const d = document.createElement("div"); d.id = "mobMem"; d.className = "mob-carte";
+    d.innerHTML = `<div><b>Recevoir la bibliothèque de ton PC ?</b><br><span>MapGab mobile connaîtra tout ce que ton PC a appris, même sans lui.
+      Place prise sur le téléphone : environ ${go(m.octets)} (${go(m.libre)} libres). L'envoi passe par ton réseau et dure quelques minutes.</span></div>
+      <div class="mob-avis-btn"><button class="btn principal" data-oui>Recevoir</button><button class="btn discret" data-non>Plus tard</button></div>`;
+    d.querySelector("[data-oui]").onclick = async x => { x.target.disabled = true; const r = await memoireGeste("recevoir");
+      if (r) { d.querySelector("span").textContent = r; x.target.disabled = false; } else d.remove(); };
+    d.querySelector("[data-non]").onclick = async () => { e.memoire.plus_tard = true; d.remove(); await memoireGeste("plus_tard"); };
+    document.body.appendChild(d);
+  }
+  function memoireLigne() {
+    const m = e.memoire; if (!memoireVaut()) return "";
+    const pc = m.total ? Math.floor(m.fait / m.total * 100) : 0;
+    const t = m.erreur ? ech(m.erreur) : m.en_cours ? `Réception : ${pc} %. Tu peux continuer à utiliser MapGab.`
+      : m.complet ? `${m.fichiers.toLocaleString("fr-FR")} fichiers appris par ton PC, à jour au ${ech(m.date)}.`
+      : m.accord ? "En attente du PC : la réception reprendra où elle s'était arrêtée." : `Pas sur ce téléphone (environ ${go(m.octets)}, ${go(m.libre)} libres).`;
+    return `<b>Bibliothèque du PC</b><p class="petit" style="margin:4px 0 8px">${t}</p>` + (m.en_cours ? `<div class="bp grande"><i style="width:${pc}%"></i></div>` : "")
+      + (m.accord ? (m.en_cours ? "" : `<button class="btn discret" id="mobMemNon">Effacer pour rendre la place</button>`) : `<button class="btn principal" id="mobMemOui">Recevoir</button>`);
+  }
+
   const garde = () => e.maj.garde ? `<p class="petit">✔ Ton travail est enregistré : ${ech(e.maj.garde)}</p>` : "";
   let forcer = "";                                         // « Voir » touché après un « Plus tard »
   function avis(force) {
@@ -209,7 +250,7 @@
     const avant = JSON.stringify([e.associes.map(a => [a.id, a.present]), e.code, e.scanne, e.droits]), n = e.associes.length, voiture = e.voiture;
     try { e = await lire("/api/mobile"); } catch (x) { return; }
     bouton();
-    if (tel) avis();
+    if (tel) { avis(); memoire(); }
     if (tel && e.maj && e.maj.etape === "installation" && !q("#mobMajEcran")) {
       feuille(`<div id="mobMajEcran" style="text-align:center;padding:14px 0"><h3>Mise à jour ${ech(e.maj.version)}</h3>
         <p>Android va s'ouvrir : touche « <b>Mettre à jour</b> », puis « <b>Ouvrir</b> » quand c'est fini.</p>${garde()}</div>`);
@@ -226,7 +267,8 @@
   }, 1500);
   if (!tel) return;
 
-  if (!e.associes.length) ouvrir();                          // premier démarrage : proposer tout de suite de relier le PC
+  let vu = false; try { vu = !!sessionStorage.mapgab_lien; sessionStorage.mapgab_lien = 1; } catch (x) {}
+  if (!e.associes.length && !vu) ouvrir();                   // à l'ouverture, une fois : proposer tout de suite de relier le PC
 
   // ---------- écran du téléphone ----------
   document.body.classList.add("mobile");
