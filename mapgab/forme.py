@@ -147,7 +147,7 @@ def charger_prototypes(famille="", confirmes=False):
             sur = local or CS.sure(f)
             org = "local" if local else CS.origine(f, d)
             for p in d.get("prototypes", []) if isinstance(d, dict) else []:
-                if isinstance(p, dict):
+                if isinstance(p, dict) and not str(p.get("famille", "")).startswith("repere-"):      # celles-là : reperes.py
                     tous.append({**p, "_sure": sur, "_origine": org})
         _CACHE_PROTOS.update(cle=cle, protos=CS.statuer_formes(tous, _proche, NOMS))
     out = []

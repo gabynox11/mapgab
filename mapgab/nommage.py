@@ -182,6 +182,21 @@ def par_structure(data, cartes):
     return out
 
 
+def structure(data, cartes, reco=None):
+    """Noms par la structure, complétés par le map pack partagé de ce logiciel. Logiciel sans pack dont les cartes ont déjà été
+    apprises une à une : rien à supposer d'après la structure."""
+    from . import packs as PK
+    st = par_structure(data, cartes)
+    try:
+        pack = PK.structure(data, cartes)
+    except Exception:  # noqa — pack abîmé : on fait sans
+        pack = {}
+    if pack:
+        types = {x["type"] for x in st.values()}
+        return {**{o: x for o, x in pack.items() if x["type"] not in types}, **st}
+    return {} if sum("logiciel connu" in str(r.get("source")) for r in (reco or {}).values()) >= 8 else st
+
+
 def role_du_nom(nom):
     """Rôle MapGab d'un nom donné par libelle(), ou None."""
     n = re.sub(r" \d+$", "", nom).replace("->", "→")
@@ -235,7 +250,7 @@ def nommer(data, cartes, profil, reco, defs=(), def_etat="", def_nom="", profil_
         out.setdefault(off, {"nom": nom, "type": t, "role": role or (T[4] if T else "") or "", "niveau": niveau, "raison": raison,
                              "dossier": T[1] if T else "Identifiées", "unite": T[2] if T else "", "facteur": T[3] if T else 1})
 
-    st = par_structure(data, cartes)
+    st = structure(data, cartes, reco)
     surs = {c.data_offset for c in cartes if st.get(c.offset, {}).get("niveau") == SUR}
     for d in defs:
         conf = getattr(d, "confiance", 1) or 1
@@ -263,6 +278,9 @@ def nommer(data, cartes, profil, reco, defs=(), def_etat="", def_nom="", profil_
                      "profil du véhicule", t=role if role in TYPES else "", role=role)
     for off, r in (reco or {}).items():
         src, nom, conf = str(r.get("source", "")), r.get("nom") or "", r.get("confiance", 0)
+        if r.get("non_confirme") and src.startswith("forme (apprise") and off in par and off not in out and not st:
+            pose(off, nom, PISTE, "apprise par un seul autre utilisateur : à vérifier avant d'y toucher")
+            continue
         if off not in par or off in out or not nom or r.get("non_confirme") or VAGUE.search(nom) or st and src.startswith(("forme", "structure")):
             continue
         if not PI.SOURCES.match(src):

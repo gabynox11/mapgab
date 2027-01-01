@@ -95,11 +95,44 @@ def chemin(logiciel):
 
 
 def reserves(data):
-    """Packs faits pour UN logiciel précis (« reserve » : son identifiant interne) présent dans ce fichier : appliqués seuls à
-    l'ouverture. Les autres packs restent à télécharger, comme avant."""
+    """Packs faits pour UN logiciel précis (« reserve » : son identifiant interne) présent dans ce fichier : appliqués à l'ouverture
+    comme une définition. Les autres passent par structure(), eux aussi sans rien cliquer."""
     d = bytes(data)
     return [str(p) for k, x in index().items() if len(str(x.get("reserve", ""))) > 8 and str(x["reserve"]).encode("latin-1", "ignore") in d
             and (p := chemin(k))]
+
+
+TABLE = re.compile(r"<XDFTABLE .*?<title>(.*?)</title>.*?<XDFAXIS id=\"z\"><EMBEDDEDDATA [^>]*?mmedaddress=\"0x([0-9A-Fa-f]+)\""
+                   r"[^>]*?mmedrowcount=\"(\d+)\" mmedcolcount=\"(\d+)\"", re.S)
+
+
+def structure(data, cartes):
+    """Map pack partagé de ce numéro de logiciel, lu comme les règles de structure : {offset: {type, niveau, raison, rang, sur}}.
+    Vide s'il n'y en a pas, ou si moins de 80 % de ses cartes tombent juste sur celles trouvées dans ce fichier."""
+    from html import unescape
+    from .profils import numero_logiciel
+    sw = numero_logiciel(bytes(data)) or ""
+    p = chemin(sw) if sw and not index().get(sw, {}).get("reserve") else None
+    if not p:
+        return {}
+    types, par, out, total = {v[0]: k for k, v in N.TYPES.items()}, {c.data_offset: c for c in cartes}, {}, 0
+    for titre, adr, lig, col in TABLE.findall(p.read_text(encoding="utf-8")):
+        m = N.MARQUE.search(unescape(titre))
+        nom = unescape(titre)[:m.start()] if m else ""
+        r = re.search(r" (\d+)$", nom)
+        t = types.get(nom) or types.get(nom[:r.start()] if r else "")
+        if not t:
+            continue
+        total += 1
+        c = par.get(int(adr, 16))
+        if c is not None and sorted((int(lig), int(col))) == sorted((c.nx, max(c.ny, 1))):
+            out[c.offset] = {"type": t, "niveau": N.PROBABLE if m[1] == "probable" else N.SUR, "raison": f"map pack partagé du logiciel {sw}",
+                             "rang": int(r[1]) if r and nom not in types else 1, "sur": 1}
+    if total < 8 or len(out) < .8 * total:
+        return {}
+    for x in out.values():
+        x["sur"] = sum(y["type"] == x["type"] for y in out.values())
+    return out
 
 
 def collecter(log=print):

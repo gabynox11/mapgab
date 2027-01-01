@@ -263,11 +263,15 @@ def formes_a_partager():
         protos = json.loads(FO.LOCAL.read_text(encoding="utf-8")).get("prototypes", [])
     except (OSError, ValueError):
         protos = []
+    from . import reperes as RP
+    protos = RP.a_partager() + protos                         # limites du relais : 5000 formes, 600 Ko
     if not protos:
         return None
     cles = ("nx", "ny", "ax", "ay", "x0", "x1", "y0", "y1", "vmin", "vmax", "role", "famille")
-    propres = [{k: p[k] for k in cles if k in p} for p in protos]
-    texte = json.dumps({"format": "mapgab-formes/1", "prototypes": propres}, ensure_ascii=False, indent=0)
+    propres = [{k: p[k] for k in cles if k in p} for p in protos][:4500]
+    ecrit = lambda l: json.dumps({"format": "mapgab-formes/1", "prototypes": l}, ensure_ascii=False, separators=(",", ":"))
+    while len(texte := ecrit(propres)) > 580_000:
+        propres = propres[:-200]
     return f"formes_{_poste()}.json", texte, len(propres)
 
 

@@ -242,6 +242,8 @@ def _demarrage():
         surete.veilleur(lambda t: S.log(t, "biblio"),
                         occupe=lambda: bool([t for t in PG.liste() if not t["fini"]]) or getattr(DIAG, "fichier", None))
     threading.Thread(target=_preparer_universel, daemon=True).start()
+    if not MOBILE:
+        threading.Thread(target=_extraction, daemon=True).start()
     if not MOBILE:                          # téléphone : aucun modèle d'IA n'y est téléchargé ni supprimé
         plus_tard(_preparer_ia, 30)
     if MOBILE:
@@ -274,6 +276,14 @@ def _demarrage():
                 occupe=lambda: bool([t for t in PG.liste() if not t["fini"]]) or getattr(DIAG, "fichier", None))
     from . import catalogue as CA
     CA.au_demarrage(lambda t: S.log(t, "biblio"), _tache_catalogue)
+
+
+def _extraction():
+    try:
+        from . import extraction_apprentissage
+        extraction_apprentissage.lancer(lambda t: S.log(t, "biblio"))
+    except Exception as e:  # noqa
+        S.log(f"Apprentissage des définitions : {e}", "attention")
 
 
 def _preparer_universel():
@@ -923,7 +933,7 @@ def _nommer_structure():
     suppositions « par la forme », qui se trompent plus souvent."""
     from . import nommage as N
     try:
-        st = N.par_structure(S.base, S.seules)
+        st = N.structure(S.base, S.seules, S.reco)
         if not st:
             return
         par = {c.offset: c for c in S.cartes if not isinstance(c, DF.CarteDef)}
@@ -1323,6 +1333,35 @@ def _logs_communaute_ouverture():
         S.log(f"Contributions de la communauté non lues : {e}", "attention")
 
 
+def _reperes_ouverture():
+    """Cartes reconnues par les formes apprises par le poste source et livrées avec MapGab. Renvoie les rôles trouvés."""
+    from . import reperes as RP
+    try:
+        brutes = [c for c in S.cartes if not isinstance(c, DF.CarteDef)]
+        ou = " ".join(filter(None, [_famille_ouverte(), (S.ident or {}).get("verdict", "")]))
+        r, n = RP.reconnaitre(S.base, brutes, ou), 0
+        for c in brutes:
+            x, ex = r.get(c.offset), S.reco.get(c.offset)
+            if not x or ex and (not x["identique"] or ex.get("source") in ("log", "profil") or ex.get("role") == x["role"] != ""
+                                or S.defs and ex.get("source") == S.def_nom):
+                continue
+            if not c.nom or c.nom.startswith("CARTE_") or ex and c.nom == ex.get("nom"):
+                c.nom = x["nom"]
+            S.reco[c.offset] = {"nom": x["nom"], "role": x["role"], "confiance": x["confiance"] if x["principale"] else min(x["confiance"], .9),
+                                "source": "forme (apprise par MapGab" + (", logiciel connu)" if x["identique"] and not x.get("a_confirmer") else ")"), "exemple": "",
+                                **({"non_confirme": True} if x.get("a_confirmer") else {})}
+            n += 1
+        if n:
+            ident = sum(x["identique"] for x in r.values())
+            S.log(f"Formes apprises : {n} carte(s) nommée(s)" + (", ce logiciel est déjà connu de MapGab" if ident >= max(8, .6 * len(r)) else ""), "biblio")
+        types = [x["type"].replace("_?", "") for x in r.values()]
+        ess = sum(t in RP.TYPES_ESSENCE for t in types)
+        return {RP.NOMS[t][1] for t in types} - {""} | ({"essence"} if ess >= 2 and ess > len(types) / 2 else set())
+    except Exception as e:  # noqa — jamais bloquant
+        S.log(f"Formes apprises : {e}", "attention")
+        return set()
+
+
 def _formes_ouverture():
     """1. Une définition (DAMOS, A2L, XDF, KP) est appliquée : MapGab en tire des formes ANONYMES (dimensions, plages
     d'axes et de valeurs, rôle) qui lui servent ensuite sur toutes les cartos de la même famille.
@@ -1339,15 +1378,28 @@ def _formes_ouverture():
             n = FO.apprendre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)], connus, fam, "définition")
             if n:
                 S.log(f"Formes apprises de la définition : {n} (anonymes, partageables avec la communauté)", "biblio")
+        if S.defs and S.def_etat != "proche":
+            from . import reperes as RP
+            n = RP.apprendre(S.base, [c for c in S.cartes if not isinstance(c, DF.CarteDef)] if S.seules is None else S.seules, S.defs)
+            if n:
+                S.log(f"Définition apprise : {n} formes anonymes de plus, envoyées aux autres utilisateurs à la fermeture", "biblio")
     except Exception as e:  # noqa
         S.log(f"Apprentissage des formes : {e}", "attention")
+    vus = _reperes_ouverture()
     try:
         brutes = [c for c in S.cartes if not isinstance(c, DF.CarteDef)]
         rf = FO.reconnaitre(S.base, brutes, fam)
+        from . import reperes as RP
+        connu = sum("logiciel connu" in str(r.get("source")) for r in S.reco.values()) >= 8
+        if connu or RP.essence(f"{fam} {(S.ident or {}).get('verdict', '')}") or "essence" in vus:
+            rf = {}          # logiciel déjà appris : rien à supposer ; essence : ces règles et ces formes sont écrites pour le diesel
+            for x in S.reco.values():                     # rôles seulement déduits d'une ressemblance avec une autre voiture
+                if str(x.get("source", "")).lower().startswith("base universelle") and not S.defs:
+                    x["role"] = ""
         n_f = 0
         for c in brutes:
             x = rf.get(c.offset)
-            if c.offset in S.reco or not x or x["confiance"] < 0.6:
+            if c.offset in S.reco or not x or x["confiance"] < 0.6 or x["role"] in vus:      # déjà trouvé, avec mieux qu'une supposition
                 continue
             if not c.nom or c.nom.startswith("CARTE_"):
                 c.nom = x["nom"]
