@@ -254,6 +254,8 @@ def _demarrage():
         _surveiller_logs()
         from . import maj_mobile
         maj_mobile.veiller(lambda t, type_="info": S.log(t, type_))
+        from . import communaute as CM
+        threading.Thread(target=CM.partage_mobile, args=(S.log,), daemon=True).start()
         return
     LM.demarrer_pc(lambda t, type_="diag": S.log(t, type_))
     if PORTABLE:                            # clé USB : rien n'est installé ni modifié sur l'ordinateur hôte

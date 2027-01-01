@@ -381,6 +381,18 @@ if f_dem.exists():
     dit("le nouveau code ne démarre pas : l'ancien revient", (R / "mapgab/a.py").read_bytes() == b"x = 1\n" and not (R / "mapgab/c.py").exists())
     dit("et cette version n'est pas reprise", CM.controler(m) == [])
     dit("une plus récente, oui", CM.controler(paquet(F, "2026-12-31T13:00:00")[0]) == ["mapgab/a.py", "mapgab/c.py"])
+# base partagée : comme sur PC, signée, posée sans redémarrer
+D2 = {"communaute/formes/formes_reperes.json": b'{"formes": []}', "communaute/packs/EDC16/1.xdf": b"<XDF/>", "mapgab/z.py": b"1", "communaute/x.py": b"1"}
+m2 = paquet(D2, "2026-12-31T14:00:00")[0]
+dit("base partagée reçue, et rien d'autre", CM.savoir_commun(m2, D2.__getitem__, lambda *a: None) == 2 and (R / "communaute/packs/EDC16/1.xdf").exists()
+    and not (R / "mapgab/z.py").exists() and not (R / "communaute/x.py").exists())
+dit("déjà à jour : rien de repris", CM.savoir_commun(m2, D2.__getitem__, lambda *a: None) == 0)
+m3 = paquet({"communaute/formes/formes_reperes.json": b"nouveau"}, "2026-12-31T15:00:00")[0]
+dit("base abîmée en route : refusée, l'ancienne reste", CM.savoir_commun(m3, lambda r: b"autre", lambda *a: None) == 0
+    and (R / "communaute/formes/formes_reperes.json").read_bytes() == b'{"formes": []}')
+dit("base signée par un autre : refusée", refuse(CM.savoir_commun, paquet(D2, cle=SG.nouvelle_cle())[0], D2.__getitem__))
+for x in ("communaute/../signature_cle.txt", "communaute/a.py", "communaute\\a.json", "bibliotheque/x.json"):
+    dit("base partagée, jamais ailleurs : " + x, not CM._de_la_communaute(x))
 os.environ.pop("MAPGAB_MOBILE")
 from mapgab import photos as PH  # noqa: E402
 dit("photos reconnues", all(PH.est_photo(x) for x in ("a.jpg", "Screenshot.PNG", "v.mp4")) and PH.est_photo("sans_nom", b"\x89PNG\r\n\x1a\n1234")

@@ -253,6 +253,19 @@ def _poste():
     type dans la communauté, remplacé à chaque partage au lieu d'en ajouter un nouveau."""
     import hashlib
     import uuid
+    from . import MOBILE
+    if MOBILE:                                # Android ne donne pas d'adresse stable : un numéro tiré au sort une fois, gardé ici
+        f = RACINE / "bibliotheque" / "poste.json"
+        try:
+            i = str(json.loads(f.read_text(encoding="utf-8"))["id"])
+            if re.fullmatch(r"[0-9a-f]{10}", i):
+                return i
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        i = uuid.uuid4().hex[:10]
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"id": i}), encoding="utf-8")
+        return i
     return hashlib.sha1(f"mapgab-{uuid.getnode()}".encode()).hexdigest()[:10]
 
 
@@ -389,6 +402,25 @@ def reprendre_partage(journal, attente=45):
         return
     time.sleep(attente)                       # laisse MapGab finir de s'ouvrir
     partager_sur(lambda t, *_: journal(t), essais=1, fin="ouvert")
+
+
+def partage_mobile(journal, attente=90, toutes=3600):
+    """Téléphone : ce qu'il a appris part vers la communauté, à l'ouverture puis toutes les heures s'il y a du nouveau. Associé à un PC,
+    il lui donne tout et c'est le PC qui partage : le même travail ne compte pas pour deux utilisateurs."""
+    from .lien_mobile import LIEN_F
+    while True:
+        time.sleep(attente)
+        attente = toutes
+        try:
+            if json.loads(LIEN_F.read_text(encoding="utf-8")):
+                continue
+        except (OSError, ValueError):
+            pass
+        try:
+            if formes_a_partager() or logs_a_partager():
+                partager_sur(lambda t, *_: print(t), essais=1)
+        except Exception as e:  # noqa — au prochain tour
+            print("partage du téléphone :", type(e).__name__, e)
 
 
 def partager_fermeture(log=print, envoyer=True):

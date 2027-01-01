@@ -60,7 +60,7 @@ DOSSIERS = {
 # relevés WinOLS / ECM faits par le PC, essais et cartes prouvées par log : utiles des deux côtés, la version la plus récente gagne
 SAVOIR = ("winols", "ecm", "essais", "profils_logs")
 # mémoires fusionnées. True : ce qui est retiré d'un côté l'est aussi de l'autre (« Oublier » une voiture)
-FUSION = {"historique_defauts.json": True, "vehicules.json": False, "formes_apprises.json": False, "codes_web.json": False}
+FUSION = {"historique_defauts.json": True, "vehicules.json": False, "formes_apprises.json": False, "reperes_appris.json": False, "codes_web.json": False}
 MARQUE_QR = "MAPGAB-LIEN:"
 _verrou = threading.RLock()
 _journal = [lambda t, type_="info": print(t)]
@@ -911,6 +911,8 @@ def synchroniser_savoir(tel, ident):
     for nom, effacer in FUSION.items():
         a = memoire(nom)
         ha, hb = _canon(a), la_bas["memoires"].get(nom)
+        if hb is None:                                   # téléphone pas encore à jour : il ne connaît pas cette mémoire
+            continue
         if ha == hb:
             if commun.get(nom) != a:
                 commun[nom], change = a, True

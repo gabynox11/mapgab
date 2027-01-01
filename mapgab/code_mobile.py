@@ -106,10 +106,54 @@ def approuver():
     return PRET.exists()
 
 
+def _de_la_communaute(rel):
+    rel = str(rel)
+    return (rel.startswith("communaute/") and rel.endswith((".json", ".xdf")) and "\\" not in rel and ":" not in rel
+            and all(x and x not in (".", "..") for x in rel.split("/")))
+
+
+def savoir_commun(m, lire, log=print):
+    """Base partagée (formes, map packs, cartes prouvées par des logs, catalogue…) : les mêmes fichiers que sur les PC, pris dans la
+    version signée. Ce sont des données, pas du code : posées tout de suite, sans redémarrer. Rend le nombre de fichiers reçus."""
+    from . import maj, signature as SG
+    if not isinstance(m, dict) or not SG.controler_manifeste(m, maj.CLE_PUBLIQUE):
+        raise ValueError("version non signée par MapGab : refusée")
+    ici = RACINE / maj.MANIFESTE
+    if str(m["date"]) < str(_lire(ici).get("date", "")):
+        return 0
+    n, rates = 0, 0
+    for rel, h in m["fichiers"].items():
+        p = RACINE / rel
+        if not _de_la_communaute(rel) or p.is_file() and SG.empreinte(p.read_bytes()) == h:
+            continue
+        try:
+            o = lire(rel)
+            if SG.empreinte(o) != h:
+                raise ValueError("modifié après signature")
+            p.parent.mkdir(parents=True, exist_ok=True)
+            t = p.with_name(p.name + ".tmp")
+            t.write_bytes(o)
+            t.replace(p)
+            n += 1
+        except Exception as e:  # noqa — celui-là à la prochaine ouverture, les autres passent
+            rates += 1
+            print("base partagée :", rel, type(e).__name__, e)
+    t = ici.with_name(ici.name + ".tmp")                 # consensus.py y lit quels fichiers viennent bien de la version signée
+    t.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+    t.replace(ici)
+    if n:
+        log(f"Base partagée à jour : {n} fichier(s) de formes, map packs et cartes prouvées" + (f", {rates} à reprendre" if rates else ""), "ok")
+    return n
+
+
 def depuis_internet(log):
     """À l'ouverture : la version publiée sur GitHub, si elle est signée et plus récente."""
     from . import apk, maj
     m = json.loads(apk._lire(apk.BRUT + maj.MANIFESTE, 5_000_000, 15))
+    try:
+        savoir_commun(m, lambda rel: apk._lire(apk.BRUT + rel, 20_000_000, 30), log)
+    except Exception as e:  # noqa — le code se met à jour quand même
+        print("base partagée :", type(e).__name__, e)
     manque = controler(m)
     if not manque or en_attente():
         return 0
