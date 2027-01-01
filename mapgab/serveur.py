@@ -884,6 +884,7 @@ def _ouvrir(o, t, auto=True):
     _nommer_structure()
     _verifier_pistes()
     _logs_communaute_ouverture()
+    _ecarter_suppositions()
     S.freq = biblio.frequence_modif(S.cartes)
     if S.reco:
         S.log(f"Reconnaissance : {len(S.reco)} cartes identifiées grâce à la bibliothèque", "biblio")
@@ -1366,6 +1367,29 @@ def _reperes_ouverture():
     except Exception as e:  # noqa — jamais bloquant
         S.log(f"Formes apprises : {e}", "attention")
         return set()
+
+
+def _ecarter_suppositions():
+    """Avant de remplir le profil : là où une carte est reconnue par les formes apprises, les autres cartes seulement supposées du même
+    rôle le perdent (elles gardent leur nom). Sur un Bosch diesel, une demande conducteur sans axe de pédale n'en est
+    jamais une."""
+    try:
+        appris, prouve = {}, lambda r: bool(S.defs and r.get("source") == S.def_nom) or str(r.get("source", "")).startswith(
+            ("log", "profil", "structure", "transfert", "communauté (certifié", "communauté (log"))
+        for o, r in S.reco.items():
+            if r.get("role") and str(r.get("source", "")).startswith("forme (apprise par MapGab"):
+                appris.setdefault(r["role"], set()).add(o)
+        diesel = "EDC1" in f"{_famille_ouverte()} {(S.ident or {}).get('verdict', '')}"          # axe de pédale connu : Bosch diesel
+        par = {c.offset: c for c in S.cartes}
+        for o, r in S.reco.items():
+            role, c = r.get("role"), par.get(o)
+            if not role or prouve(r):
+                continue
+            if role in appris and o not in appris[role] or diesel and role == "demande_conducteur" and c is not None and (
+                    c.ny <= 1 or float(c.axe_y[-1]) < 5500):
+                r["role"] = ""
+    except Exception as e:  # noqa — jamais bloquant
+        S.log(f"Tri des suppositions : {e}", "attention")
 
 
 def _formes_ouverture():

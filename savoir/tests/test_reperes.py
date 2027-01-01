@@ -78,6 +78,12 @@ def test_place_du_turbo():
     assert o[0x2A00]["role"] == "" and o[0x2C40]["role"] == ""
 
 
+def test_place_du_rail():
+    x = lambda **k: {"type": "consigne_rail", "nom": "", "role": "consigne_rail", "principale": False, "identique": True, "confiance": .9, **k}
+    o = RP._numeroter({0x1000: x(), 0x1400: x(), 0x1624: x(demarrage=True, role=""), 0x1868: x()})
+    assert [k for k, v in o.items() if v["role"]] == [0x1868] and "démarrage" in o[0x1624]["nom"]
+
+
 def test_packs_appliques_seuls():
     from mapgab import packs as PK
     for sw, x in PK.index().items():

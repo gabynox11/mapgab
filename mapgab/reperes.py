@@ -141,6 +141,8 @@ def _reconnaitre(data, cartes, famille, tables, numeroter=True):
         d1 = libre((types != t) & (types != jumeau))
         if not t or d0 >= (SEUIL if bosch else IDENTIQUE) or d1 <= limite:
             continue
+        if t == "demande_conducteur" and not (c.ny > 1 and f["y1"] >= 5500):      # un axe de la carte est toujours la pédale (0 à 100 %)
+            continue
         if jumeau != t and libre(types == jumeau) <= limite:       # lequel des deux turbos ? on le dit, on ne devine pas
             x = min(t, jumeau, key=len)
             out[c.offset] = {"type": x + "_?", "nom": NOMS[x][0] + " (étage à confirmer)", "role": "", "confiance": .9,
@@ -148,6 +150,8 @@ def _reconnaitre(data, cartes, famille, tables, numeroter=True):
             continue
         out[c.offset] = {"type": t, "nom": NOMS[t][0], "role": NOMS[t][1], "confiance": round(.97 - .07 * min(d0, 1.), 3),
                          "identique": d0 < IDENTIQUE, "principale": bool(princ[d < max(d0 + 1e-9, IDENTIQUE)].any())}
+        if t == "consigne_rail" and c.ny > 1 and f["x1"] <= 1600:          # bas régimes seulement : démarrage
+            out[c.offset].update(demarrage=True, role="")
         pour = set(org[(types == t) & (d < max(d0, .3))].tolist())         # qui le dit ? « » : ce poste ou le dépôt vérifié
         if "" not in pour and len(pour) < SOURCES_MINI and not _plausible(t, np.array(traits(f)), np.log([c.nx, max(c.ny, 1)]), tables[c.ny > 1]):
             out[c.offset].update(role="", confiance=.9, a_confirmer=len(pour))
@@ -183,8 +187,28 @@ def _etages_turbo(out):
     return out
 
 
+def _rail_normal(out):
+    """Rail : la petite carte (bas régimes seulement) sert au démarrage du moteur, et la grande qui la suit est celle de la conduite
+    normale ; celles d'avant servent à la régénération. Vérifié sur les BMW EDC16 appris."""
+    rail = sorted(o for o, x in out.items() if x["type"] == "consigne_rail")
+    strt = [o for o in rail if out[o].get("demarrage")]
+    for o in strt:
+        out[o] = {**out[o], "nom": "Pression de rail au démarrage du moteur", "role": "", "principale": False, "place": True}
+    o1 = next((o for o in rail if strt and 0 < o - strt[0] <= 0x400 and o not in strt), None)
+    if o1 is None:
+        return out
+    for o in rail:
+        if o not in strt:
+            n = o == o1
+            out[o] = {**out[o], "nom": "Pression de rail demandée" + ("" if n else ", variante (régénération…)"), "role": "consigne_rail" if n else "",
+                      "principale": n, "place": True}
+            out[o].pop("a_confirmer", None)
+    return out
+
+
 def _numeroter(out):
     _etages_turbo(out)
+    _rail_normal(out)
     for t in {x["type"] for x in out.values()}:              # numérotées dans l'ordre du fichier
         offs = sorted(o for o, x in out.items() if x["type"] == t)
         principale = any(out[o]["principale"] for o in offs)
