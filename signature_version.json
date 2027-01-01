@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2027-01-01T18:47:45",
+"date": "2027-01-01T19:16:01",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "38077fde51fa74bd82266cbcbae548ffffb1bbf11992a6bd5a3ae3d4d88d6ee1",
@@ -224,10 +224,10 @@
 "mapgab/recettes_vm/import_winols.json": "5fec908d9b05c8e3be320122589f49d801af099da084a017b55084a1c34a3372",
 "mapgab/reconnaissance.py": "d7ebdc14e3006b174783d809f4cf9353b409fd662d6b33a2de3c42153bcd8e0e",
 "mapgab/releves.py": "81510cb5e9192f227c4e411798143a48c652748dc9eb5eb47575119463596913",
-"mapgab/reperes.py": "25583f0067dcba6b6f3c620aed15424e8a8d79bef9e9ff4c812f9a74bc760846",
+"mapgab/reperes.py": "233e4d816138f948e1bc08ff6aaa57eebb8bdf341cb82d0cde2fb9f67482a839",
 "mapgab/replique.py": "70cdeccc6f27a77b3e4cc060cba7668d1657d5f90b6f4fa741d972ad915b1ca1",
 "mapgab/savoir.py": "a6f37f523d741757ba2757a3b8b900ee222ce0fbf5b08bc63067bb0b11af9847",
-"mapgab/serveur.py": "335efdb3d3bde4d2c9acb74b8c303e1fde22131df57847bc9a77e3ae4103ac57",
+"mapgab/serveur.py": "2d5278f5defd26a59636172c21a54e4d2a581d1cdb59a5c2df1ee13268963245",
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/sources_libres.py": "d36287b9e720703fa14d2583daece71ab5f51c3311557cdbf719c96c10d5d07d",
@@ -321,11 +321,11 @@
 "savoir/tests/test_nommage.py": "bc929b9a0fbe6f522141e33d8519c157204e2ee660c19a3568c7e74ce1c04213",
 "savoir/tests/test_partage.py": "07efebaaf1ce76940fc8e29564eb0db7af30ad2ee02af5694d860dee6ce6af0e",
 "savoir/tests/test_reglages.py": "e0da76acbaba1cf20f7f2f273f02fc9a386982296d6d56c94dd3bb8c2704b956",
-"savoir/tests/test_reperes.py": "e5dbd8354653e93fbdd2aa2c62f2acfb9a0fdad5ab454faad49e134b7f21a75f",
+"savoir/tests/test_reperes.py": "88e4fdbdde6be4447234c4703f1c73f4b833405b8ada8cac2836226e8b4ba9ac",
 "savoir/tests/test_replique.py": "521f3b3245fc108fd7081ef64b3dd9a0cd7ccdab889bc202c2a553fce9dd4f3d",
 "savoir/tests/test_surete.py": "fb2a88652eea593d176ef879ba9d649a71124f6dfe69e857cf2e716e2087aff5",
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "43fccad30b9bd55204ec77bc97f0bfa33ce0597cb51aad8f74f82ee57a2f9b051e5f9fda47f1e451666b59326242b2585858f3d76af3119933ce8f305d8cf506"
+"signature": "042ede04f30e1b3b4336f37efa9be511784a78535d44b17ddc3ce28eaaba839e0ccf3c1eee4fb35db2c6766ed9eafff8a7c0897aa71e6fbada89a2109467b40e"
 }

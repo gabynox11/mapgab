@@ -1344,7 +1344,10 @@ def _reperes_ouverture():
         r, n = RP.reconnaitre(S.base, brutes, ou), 0
         for c in brutes:
             x, ex = r.get(c.offset), S.reco.get(c.offset)
-            if not x or ex and (not x["identique"] or ex.get("source") in ("log", "profil") or ex.get("role") == x["role"] != ""
+            sur = x and (x["identique"] or x.get("place"))
+            if x and ex and not sur and x["role"] and not ex.get("role") and not ex.get("non_confirme") and ex.get("nom") == x["nom"]:
+                ex["role"] = x["role"]
+            if not x or ex and (not sur or ex.get("source") in ("log", "profil") or ex.get("role") == x["role"] != ""
                                 or S.defs and ex.get("source") == S.def_nom):
                 continue
             if not c.nom or c.nom.startswith("CARTE_") or ex and c.nom == ex.get("nom"):
@@ -1358,7 +1361,8 @@ def _reperes_ouverture():
             S.log(f"Formes apprises : {n} carte(s) nommée(s)" + (", ce logiciel est déjà connu de MapGab" if ident >= max(8, .6 * len(r)) else ""), "biblio")
         types = [x["type"].replace("_?", "") for x in r.values()]
         ess = sum(t in RP.TYPES_ESSENCE for t in types)
-        return {RP.NOMS[t][1] for t in types} - {""} | ({"essence"} if ess >= 2 and ess > len(types) / 2 else set())
+        poses = {y.get("role") for o in r if (y := S.reco.get(o))}                # un rôle resté sans carte : les autres règles cherchent encore
+        return (poses & {RP.NOMS[t][1] for t in types}) - {"", None} | ({"essence"} if ess >= 2 and ess > len(types) / 2 else set())
     except Exception as e:  # noqa — jamais bloquant
         S.log(f"Formes apprises : {e}", "attention")
         return set()

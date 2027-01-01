@@ -154,14 +154,44 @@ def _reconnaitre(data, cartes, famille, tables, numeroter=True):
     return _numeroter(out) if numeroter else out
 
 
+def _etages_turbo(out):
+    """La pression turbo demandée en conduite normale est toujours la dernière de son groupe, juste avant la carte de pression maxi
+    (vérifié sur 8 logiciels BMW EDC16 sur 8) ; celles d'avant servent à la régénération. Un deuxième groupe, plus loin, est celui du
+    2e turbo. Cette place tranche quand l'allure ne suffit pas."""
+    base = lambda x: x["type"].replace("_?", "")
+    dem = sorted(o for o, x in out.items() if base(x) in ("consigne_turbo", "consigne_turbo_2"))
+    maxi = sorted(o for o, x in out.items() if base(x) in ("turbo_max", "turbo_max_2"))
+    groupes = [(max(a), m) for m in maxi if (a := [o for o in dem if 0 < m - o <= 0x300])]
+    if not groupes:
+        return out
+    def pose(o, t, nom="", place=False):
+        out[o] = {**out[o], "type": t, "nom": nom or NOMS[t][0], "role": NOMS[t][1] if place else "", "principale": place, "place": place}
+        out[o].pop("a_confirmer", None)
+    o1, m1 = groupes[0]
+    if dem[0] < o1 - 0x900:                                  # le premier groupe n'a pas sa carte maxi : celui-ci est le 2e turbo
+        pose(o1, "consigne_turbo_2", place=True)
+        pose(m1, "turbo_max_2", place=True)
+        return out
+    for o in dem:
+        if o1 - 0x900 <= o < o1:
+            pose(o, "consigne_turbo", "Pression turbo demandée, variante (régénération…)")
+    pose(o1, "consigne_turbo", place=True)
+    pose(m1, "turbo_max", place=True)
+    for o2, m2 in groupes[1:2]:
+        pose(o2, "consigne_turbo_2", place=True)
+        pose(m2, "turbo_max_2", place=True)
+    return out
+
+
 def _numeroter(out):
+    _etages_turbo(out)
     for t in {x["type"] for x in out.values()}:              # numérotées dans l'ordre du fichier
         offs = sorted(o for o, x in out.items() if x["type"] == t)
         principale = any(out[o]["principale"] for o in offs)
         # logiciel connu, mais seulement des cartes annexes de ce type (régénération, secours…) : nommées, sans rôle
         annexes = not principale and all(out[o]["identique"] for o in offs)
         for k, o in enumerate(offs, 1):
-            if len(offs) > 1:
+            if len(offs) > 1 and not out[o].get("place"):
                 out[o]["nom"] += f" {k}"
             if out[o].get("a_confirmer"):
                 out[o]["nom"] += " (vue par un autre utilisateur, à confirmer)"

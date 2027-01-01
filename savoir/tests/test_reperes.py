@@ -67,6 +67,17 @@ def test_partage_entre_utilisateurs():
     assert RP._ligne({**p, "x0": "abc"}) is None and RP._ligne({**p, "role": "<b>"}) is None
 
 
+def test_place_du_turbo():
+    """Conduite normale : la dernière demande du groupe, juste avant la pression maxi. Celles d'avant : régénération, sans rôle."""
+    x = lambda t: {"type": t, "nom": "", "role": RP.NOMS[t.replace("_?", "")][1], "principale": False, "identique": False, "confiance": .9}
+    o = RP._numeroter({0x1000: x("consigne_turbo"), 0x1244: x("consigne_turbo"), 0x1488: x("consigne_turbo_?"), 0x16CC: x("turbo_max"),
+                       0x2A00: x("consigne_turbo"), 0x2C40: x("turbo_max")})
+    assert [k for k, v in o.items() if v["role"] == "consigne_turbo"] == [0x1488] and [k for k, v in o.items() if v["role"] == "turbo_max"] == [0x16CC]
+    assert o[0x2A00]["type"] == "consigne_turbo_2"
+    o = RP._numeroter({0x1000: x("consigne_turbo_?"), 0x2A00: x("consigne_turbo"), 0x2C40: x("turbo_max")})       # maxi du 1er groupe inconnue
+    assert o[0x2A00]["role"] == "" and o[0x2C40]["role"] == ""
+
+
 def test_packs_appliques_seuls():
     from mapgab import packs as PK
     for sw, x in PK.index().items():
