@@ -150,6 +150,7 @@ def _reconnaitre(data, cartes, famille, tables, numeroter=True):
             continue
         out[c.offset] = {"type": t, "nom": NOMS[t][0], "role": NOMS[t][1], "confiance": round(.97 - .07 * min(d0, 1.), 3),
                          "identique": d0 < IDENTIQUE, "principale": bool(princ[d < max(d0 + 1e-9, IDENTIQUE)].any())}
+        out[c.offset].update(courbe=c.ny <= 1, **({"bornes": (f["x1"], f["y1"])} if t == "limiteur_fumee" and c.ny > 1 else {}))
         if t == "consigne_rail" and c.ny > 1 and f["x1"] <= 1600:          # bas régimes seulement : démarrage
             out[c.offset].update(demarrage=True, role="")
         pour = set(org[(types == t) & (d < max(d0, .3))].tolist())         # qui le dit ? « » : ce poste ou le dépôt vérifié
@@ -206,9 +207,52 @@ def _rail_normal(out):
     return out
 
 
+def _couple_et_fumee(out):
+    """Limiteur de couple : dans un groupe de courbes qui se touchent, la dernière est la principale (les autres : secours et diagnostic).
+    Fumée : la principale est la dernière avant la conversion couple -> gazole ; ses soeurs (rapports courts, 2e réglage) ont le même
+    axe d'air, les cartes de régénération et par défaut en ont un autre. Vérifié sur les BMW EDC16 appris."""
+    def pose(o, nom, role, principale=False):
+        out[o] = {**out[o], "nom": nom, "role": role, "principale": principale, "place": True}
+        out[o].pop("a_confirmer", None)
+    lim = sorted(o for o, x in out.items() if x["type"] == "limiteur_couple" and x.get("courbe"))
+    groupe = lim[:1]
+    for o in lim[1:]:
+        if o - groupe[-1] <= 0x70:
+            groupe.append(o)
+        elif len(groupe) >= 2:
+            break
+        else:
+            groupe = [o]
+    if len(groupe) >= 2:
+        for o in lim:
+            n = o == groupe[-1]
+            pose(o, "Limiteur de couple" + ("" if n else ", variante (secours…)"), "limiteur_couple" if n else "", n)
+    q = sorted(o for o, x in out.items() if x["type"] == "couple_vers_quantite")
+    fum = sorted(o for o, x in out.items() if x["type"] == "limiteur_fumee" and x.get("bornes"))
+    avant = [o for o in fum if q and 0 < q[0] - o <= 0x1000]
+    if len(fum) >= 3 and avant:
+        ref = out[avant[-1]]["bornes"]
+        for o in fum:
+            b = out[o]["bornes"]
+            n = q[0] - 0x3000 <= o < q[0] and abs(b[0] - ref[0]) <= .02 * ref[0] and abs(b[1] - ref[1]) <= .02 * ref[1]
+            pose(o, "Limiteur de fumée (lambda)" + ("" if n else ", variante (régénération, défaut…)"), "limiteur_fumee" if n else "", o == avant[-1])
+    # conversion couple -> gazole : dans le premier groupe, la dernière est celle de la conduite normale ; plus loin, la régénération
+    tete = q[:1]
+    for o in q[1:]:
+        if o - tete[-1] > 0x270:
+            break
+        tete.append(o)
+    if len(tete) >= 2 and fum and avant:
+        for o in q:
+            n = o == tete[-1]
+            pose(o, "Conversion couple → gazole" + ("" if n else ", variante (secours, régénération…)"), "couple_vers_quantite" if n else "", n)
+    return out
+
+
 def _numeroter(out):
     _etages_turbo(out)
     _rail_normal(out)
+    _couple_et_fumee(out)
     for t in {x["type"] for x in out.values()}:              # numérotées dans l'ordre du fichier
         offs = sorted(o for o, x in out.items() if x["type"] == t)
         principale = any(out[o]["principale"] for o in offs)

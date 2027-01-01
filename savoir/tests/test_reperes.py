@@ -84,6 +84,15 @@ def test_place_du_rail():
     assert [k for k, v in o.items() if v["role"]] == [0x1868] and "démarrage" in o[0x1624]["nom"]
 
 
+def test_place_couple_et_fumee():
+    x = lambda t, **k: {"type": t, "nom": "", "role": t, "principale": False, "identique": True, "confiance": .9, **k}
+    o = RP._numeroter({0x1000: x("limiteur_couple", courbe=True), 0x1056: x("limiteur_couple", courbe=True), 0x10AC: x("limiteur_couple", courbe=True),
+                       0x2000: x("limiteur_fumee", bornes=(4600., 11000.)), 0x2244: x("limiteur_fumee", bornes=(6000., 25000.)),
+                       0x2488: x("limiteur_fumee", bornes=(4600., 11000.)), 0x2C00: x("couple_vers_quantite"), 0x2E44: x("couple_vers_quantite"),
+                       0x3328: x("couple_vers_quantite")})
+    assert [k for k, v in o.items() if v["role"]] == [0x10AC, 0x2000, 0x2488, 0x2E44]
+
+
 def test_packs_appliques_seuls():
     from mapgab import packs as PK
     for sw, x in PK.index().items():
