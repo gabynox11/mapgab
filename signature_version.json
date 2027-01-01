@@ -1,11 +1,11 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2027-01-01T16:50:54",
+"date": "2027-01-01T16:52:22",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
-"communaute/catalogue/EDC16/1037395299.json": "dc68a34edac5aba30a8a0a9809cb3394af2c31701b77a8160947523cb7dd88fb",
-"communaute/catalogue/EDC16/1037400513.json": "4f05a72f1bc991ea605e0e95867a15dd9abc32a5a67099763ca4c2f13907af12",
-"communaute/catalogue/index.json": "a352c782045a66ef290ace037ca71f6430d920e1a64aa7d5499877860338501d",
+"communaute/catalogue/EDC16/1037395299.json": "38077fde51fa74bd82266cbcbae548ffffb1bbf11992a6bd5a3ae3d4d88d6ee1",
+"communaute/catalogue/EDC16/1037400513.json": "999fcfb668388c3c9c48acf38914b442be502dba51d7ca1403b8248112d978ee",
+"communaute/catalogue/index.json": "d6415ccb7130e6e3147b28dcac61b74454beff8eb0f0485c154dbabb51b35072",
 "communaute/familles/DCM.json": "fa40000979313cbcaa3c7c9b7889406fb2593c34b94c559e7770584ca535d068",
 "communaute/familles/Denso.json": "7cfe8b7c742b7bf0c590076bb7607a9c246dda62f76dec25c89d8fcc03685a5c",
 "communaute/familles/EDC15.json": "32504b44dba80ba5063a38070638db76901f433962783d56f316cfa1d69aab67",
@@ -36,10 +36,10 @@
 "communaute/formes/formes_bdb4809a7c.json": "c3fa907d944fb958b0bcab52e84202b83b4d731fdcc058a25bb2ab2092994352",
 "communaute/formes/formes_f416ccbdfd.json": "df2505d88c8e589f4ce86001c488fd82db7f1fd4cdcdb91377b3e216bee2c521",
 "communaute/logs/LISEZMOI.md": "3fb98e5bc55a81e08d33ee47cb525441a1536d90e31a7465ce8bfcd99e80fb10",
-"communaute/logs/logs_15438ba190.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
+"communaute/logs/logs_15438ba190.json": "b0eb141b91910340524b5cc97c46218bcaaa085008bb02b8f8f425e9cf9d15ac",
 "communaute/logs/logs_214e647c24.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/logs/logs_6287630068.json": "5cddcd9eb020cbfb5c6117c08199c2ad234fb075bfa1014c5e5a0f65c7b8d1e6",
-"communaute/logs/logs_base.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
+"communaute/logs/logs_base.json": "b0eb141b91910340524b5cc97c46218bcaaa085008bb02b8f8f425e9cf9d15ac",
 "communaute/packs/EDC16/1037372048.xdf": "72bfb210c379c4e6b30730005f936474098df52a0e2e485800c9076da8f035ab",
 "communaute/packs/EDC16/1037377779.xdf": "9cfdb39d1802f0c581e1df75b180d7a8b24fa9f2ae527ad1022bb0cd759b4b3f",
 "communaute/packs/EDC16/1037377871.xdf": "ace0f0435ef3f01cf9cb593a10c668edfbaada6c7ba963f5b78396b459e3e4e1",
@@ -322,5 +322,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "e93238be8d6a84247a3a9b9560bd76ed43e336bfcf97ab5e371f3f2fa0c2cb1d69e8afb029e685a5d069f655ef3cd87766409364146509e474b7bf5de6695500"
+"signature": "93e7e2b6648f8a6fb8699fd4e8c33edb9bf5476358d418eadefe128d4397c3dbe5ada0c1fd6449c6f1e531f4b26f7e5212f979f70c96957fa419f9f5eb4eb80b"
 }
