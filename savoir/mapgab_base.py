@@ -310,7 +310,9 @@ def score_structurel(data: bytes, cx: sqlite3.Connection, calib: int, max_cartes
 
 def _jetons_id(fichier: str, rom_id: str) -> list[str]:
     nom = Path(fichier or "").stem + " " + (rom_id or "")
-    toks = set(re.findall(r"(?<![0-9A-Za-z])(\d{7,10})(?![0-9])", nom))
+    # un n° décimal entier, jamais le début d'un identifiant plus long (« 000021571D8202 » donnait « 000021571 », présent
+    # par hasard dans une Golf PCR2.1, prise pour une BMW) ; « SW1037397456 » est accepté
+    toks = {t for t in re.findall(r"(?:(?<![0-9A-Za-z])|(?<=SW)|(?<=sw))(\d{7,10})(?![0-9A-Za-z])", nom) if not t.startswith("000")}
     toks |= {t for t in re.findall(r"(?<![0-9A-Fa-f])([0-9A-F]{12,16})(?![0-9A-Fa-f])", nom)}
     return sorted(toks, key=len, reverse=True)
 

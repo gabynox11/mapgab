@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2026-12-31T20:28:11",
+"date": "2027-01-01T16:50:54",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "dc68a34edac5aba30a8a0a9809cb3394af2c31701b77a8160947523cb7dd88fb",
@@ -29,6 +29,7 @@
 "communaute/formes/formes_20261205_1757.json": "c4e47c9530598cd141ddf3711d405aa0d2d5753fefde000f4c7ec56239eafd39",
 "communaute/formes/formes_20261205_1831.json": "1a000a74324aa4474f270144501a7a2bb32844f34fdf9b5730ba916f7f00d429",
 "communaute/formes/formes_214e647c24.json": "c4e47c9530598cd141ddf3711d405aa0d2d5753fefde000f4c7ec56239eafd39",
+"communaute/formes/formes_5b839df975.json": "98da3deeab0c3d30c30fba94f2f4bf693ead1ea372cfc467795a107009516ca7",
 "communaute/formes/formes_74c12c1981.json": "de088bb5d53c4fbdf7653a756929f47b1f211f3373132e72e17a010a6c340065",
 "communaute/formes/formes_a6ae65f281.json": "d443dbc3baf42684987fcd45360e08e2053030e7aab2ecb8b000147b909dd04d",
 "communaute/formes/formes_base.json": "9e48893e79866868703be7195c4d429b1a5efd8b93ee8399a8c38e0b8d4b33f7",
@@ -37,6 +38,7 @@
 "communaute/logs/LISEZMOI.md": "3fb98e5bc55a81e08d33ee47cb525441a1536d90e31a7465ce8bfcd99e80fb10",
 "communaute/logs/logs_15438ba190.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/logs/logs_214e647c24.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
+"communaute/logs/logs_6287630068.json": "5cddcd9eb020cbfb5c6117c08199c2ad234fb075bfa1014c5e5a0f65c7b8d1e6",
 "communaute/logs/logs_base.json": "db48e0d7756f78d2ebe1d90a1c061ed12d5003672f6469ddd06e96d4de041484",
 "communaute/packs/EDC16/1037372048.xdf": "72bfb210c379c4e6b30730005f936474098df52a0e2e485800c9076da8f035ab",
 "communaute/packs/EDC16/1037377779.xdf": "9cfdb39d1802f0c581e1df75b180d7a8b24fa9f2ae527ad1022bb0cd759b4b3f",
@@ -61,10 +63,10 @@
 "communaute/packs/EDC16/1037395299.xdf": "e59f763dbe37a136bb47f5293c382650a5129a1d2e0d537f57e8e8105e1eafc9",
 "communaute/packs/EDC16/1037398252.xdf": "a8586dd7e0e12d195f4e2007d5d6c47c26f2d698bda08b476417dbe7caf41ef0",
 "communaute/packs/EDC16/1037398255.xdf": "2893738f5c74066e4143342da8bb1a66a93eb9d9b9ae8f8413d7594af5e39b04",
-"communaute/packs/EDC16/1037400513.xdf": "2226796345e7a7beb47d8ce3f9b346bd0814d3496a06b94a54271e857532b36a",
+"communaute/packs/EDC16/1037400513.xdf": "5f0db83570e4f843c5bf80680c2ed098048ac2ff9ca7ca6b46cef9552802a885",
 "communaute/packs/EDC16/1037501103.xdf": "efc5592724a69adb11bb41bd7be5567b963c84438fa2f9bff043472845f44d75",
 "communaute/packs/SIMOS/111S3DD043000000.xdf": "cf5083f0aa4a14c2f068246165bf093e91d286e602428298c397614aee9ac24a",
-"communaute/packs/index.json": "9d09c7b81adf80a190b71f6bdffbd053f7df4cc0705f6f47af45e2dac167bd88",
+"communaute/packs/index.json": "ed468cc63db3076f6430415e6437bf9a4d7075c06633c4564ef592cc27015e6b",
 "communaute/relais.json": "c79a99c3804ba19687b9409fbede433aed314ae489435b795a8140b69c866cee",
 "communaute/signatures.json": "f051023c782c0cff7415f649a238c00133d64b45101b6d5de187061fe953d368",
 "communaute/stages/tendances_base.json": "96a6ba7f44898c5ab6e797553a4ce22cf182b59efa6e005c364e84e7b1ea92c8",
@@ -148,6 +150,7 @@
 "mapgab/contributions.py": "a50c85bfbfd4c8c4cb773299d121234b020708c69ad6775e622cea355476b8ac",
 "mapgab/controle.py": "6f661d6af9af843f9458ac5e014b5f603d03b782416c451ce093ddcd0cb41f97",
 "mapgab/definitions.py": "03c91b9c63d74662476f9e7b4a690f1b0fe9d958551b8869009d4df6a2881d2f",
+"mapgab/definitions_libres.py": "eca8c2cf3836df72b0470c51497f65c0ecf1d4936a504e5265753d46054cac72",
 "mapgab/detect.py": "5405847bf8ff1a9adea950db8a8fceca4128e459cf4fd0ca47da8ba2d9522ba2",
 "mapgab/diag/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 "mapgab/diag/anglais.py": "6ace48c7213e47ec8fba81f6413c007518be702793e17665d05005a2ae758217",
@@ -221,7 +224,7 @@
 "mapgab/releves.py": "81510cb5e9192f227c4e411798143a48c652748dc9eb5eb47575119463596913",
 "mapgab/replique.py": "70cdeccc6f27a77b3e4cc060cba7668d1657d5f90b6f4fa741d972ad915b1ca1",
 "mapgab/savoir.py": "a6f37f523d741757ba2757a3b8b900ee222ce0fbf5b08bc63067bb0b11af9847",
-"mapgab/serveur.py": "0a3db45c4688b893b5ea5ac3a44560f8c1177359672570fe3cb3d4490437e823",
+"mapgab/serveur.py": "0066b853b0cdaedc4b4314699bd29e7a209ce1a674b539852c06d898e6abf415",
 "mapgab/signaler.py": "c23c42471fdd8e7e475eee6cb8042b7a850a10d127ca9afe3c545746c913eccd",
 "mapgab/signature.py": "19757d95ae8c68ab0d0b461c39e3539d63cb6ecae877214f68feea73b01ac722",
 "mapgab/stages.py": "68d0237e8d14a48168494ebdfb08520058dc388b423a9ac2a9d8132b52fc76b6",
@@ -294,7 +297,7 @@
 "savoir/SOURCES_CODES.md": "3feb5cf1a1a2e776264b35e3387d42cf96ffb0e1871ff840c5599f6455e9f32e",
 "savoir/donnees/glossaire_symboles.json": "d27069942df66ff7204d5929df1300fee75ddb80763af88b2c8d688fe7979452",
 "savoir/donnees/signatures_ecu_openremap.json": "8e868771f2d0b351dc9fcabec473a9b5825805bb1b2c102492b684b597c0e0eb",
-"savoir/mapgab_base.py": "d667167730da244109b99f9aded575d67a9f144c8c7bf5c9e365aa8a3afc56e4",
+"savoir/mapgab_base.py": "114e117a16f85b32231616f1c06ad175b497913201bd611e4311910939692c7f",
 "savoir/mapgab_import.py": "035263715ac8209e946bf3b6df9108ff6702efcb19c5bfb4c60d0d2f15a39272",
 "savoir/mapgab_savoir.py": "503cb7974620a8f42f9553658552cf95e2b651919b320041dc62926447159af5",
 "savoir/tests/faux_elm.py": "3d0911d816b641a88c7a2334ee229e860b3d84cbe8964793a930271856a985a4",
@@ -319,5 +322,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "b661087059f84524990ed1abba55d57c6ab381b17318a770445f208428f1acbda8e85a87372959d1d57d50d7b740044a31de0ae517bc8cf6cbd70264b592410f"
+"signature": "e93238be8d6a84247a3a9b9560bd76ed43e336bfcf97ab5e371f3f2fa0c2cb1d69e8afb029e685a5d069f655ef3cd87766409364146509e474b7bf5de6695500"
 }

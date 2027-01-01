@@ -285,6 +285,11 @@ def _preparer_universel():
     if n:
         S.log(f"Base universelle : {n} logiciel(s) appris depuis « fichiers/definitions »", "biblio")
     U.reprise_bibliotheque(lambda t: S.log(t, "biblio"))
+    try:                                        # la même base pour tout le monde
+        from . import definitions_libres
+        definitions_libres.completer(lambda t: S.log(t, "biblio"))
+    except Exception as e:  # noqa
+        S.log(f"Définitions libres : {e}", "attention")
 
 
 def _charger_universel():
