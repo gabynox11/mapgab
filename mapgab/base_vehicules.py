@@ -3,6 +3,7 @@ voir donnees/vehicules/LICENSE-DATA) : marques, modèles, générations, moteurs
 Elle contient des erreurs : c'est une source parmi d'autres, recoupée avec Internet avant de remplir un profil."""
 import csv
 import re
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -12,10 +13,18 @@ ALIAS = {"VW": "VOLKSWAGEN", "ALFA": "ALFA ROMEO", "MERCEDES": "MERCEDES-BENZ"}
 CARBU = {"diesel": "diesel", "essence": "gasoline"}
 
 
+def _sans_accent(t):
+    """« Škoda » et « Citroën » de la base = « SKODA » et « CITROEN » de MapGab."""
+    return "".join(c for c in unicodedata.normalize("NFD", t or "") if not unicodedata.combining(c)).upper().strip()
+
+
 def _charger():
     if not _LIGNES and FICHIER.exists():
         with FICHIER.open(encoding="utf-8", newline="") as f:
             _LIGNES.extend(csv.DictReader(f))
+        for r in _LIGNES:
+            r["_marque"], m = _sans_accent(r["make"]), _sans_accent(r["model"])
+            r["_modele"] = m[len(r["_marque"]) + 1:] if m.startswith(r["_marque"] + " ") else m      # « SKODA Fabia » -> « FABIA »
     return _LIGNES
 
 
@@ -28,13 +37,14 @@ def _num(x):
 
 def versions(marque, modele="", cylindree=None, puissance=None, carburant=None, annee=None):
     """Moteurs de la base qui collent au véhicule (tolérances : ±60 cm³, ±4 ch)."""
-    marque = ALIAS.get((marque or "").upper(), (marque or "").upper())
-    mod = re.sub(r"\s+", " ", (modele or "").upper()).strip()
+    marque = _sans_accent(marque)
+    marque = ALIAS.get(marque, marque)
+    mod = re.sub(r"\s+", " ", _sans_accent(modele))
     out = []
     for r in _charger():
-        if r["make"].upper() != marque:
+        if r["_marque"] != marque:
             continue
-        if mod and not (r["model"].upper() == mod or r["model"].upper().startswith(mod + " ")):
+        if mod and not (r["_modele"] == mod or r["_modele"].startswith(mod + " ")):
             continue
         fuel = (r["fuel_type"] or "").lower()
         if carburant in CARBU and CARBU[carburant] not in fuel:

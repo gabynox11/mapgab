@@ -270,12 +270,12 @@ def _numeroter(out):
     return out
 
 
-ESSENCE = re.compile(r"\bME[DV]*\d|MEVD|\bMS[DVS]\d|\bMS4\d|\bM[1-7]\.\d", re.I)
+ESSENCE = re.compile(r"\bME[DV]*\d|MEVD|\bMS[DVS]\d|\bMS4\d|\bM[1-7]\.\d|SIMOS ?\d", re.I)
 
 
 def essence(texte):
     """Calculateur essence reconnu : les règles générales de MapGab, écrites pour le diesel, n'y valent rien."""
-    return bool(ESSENCE.search(texte or "")) and not re.search("EDC", texte or "")
+    return bool(ESSENCE.search(texte or "")) and not re.search("EDC|PCR", texte or "")
 
 
 # ---------------- apprentissage : une définition (Damos, A2L…) devient des formes anonymes ----------------

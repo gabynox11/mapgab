@@ -898,7 +898,7 @@ def _ouvrir(o, t, auto=True):
         S.log("Profil incomplet pour le banc virtuel : assigne les cartes dans l'onglet Profil", "attention")
     try:
         from . import identlog
-        ident_manque = [r for r in identlog.STAGES_ROLES["2"] if r not in _roles_ok()]
+        ident_manque = [r for r in identlog.STAGES_ROLES["2"] if r not in _roles_ok() | _absents()]
         if ident_manque:
             S.log(f"Définition incomplète : {len(ident_manque)} carte(s) de stage non identifiée(s). L'onglet Identification "
                   "te propose des logs guidés (arrêt automatique) pour les trouver avec certitude.", "attention")
@@ -3062,13 +3062,14 @@ def voix_test(e: EssaiVoix | None = None):
 
 # ---------- identification guidée par logs ----------
 def _ident_plan():
-    from . import guide, identlog
+    from . import guide, identlog, motorisation as MO
+    mot = _moteur_type()
     connecte = DIAG.session is not None
     lent = connecte and "KWP" in (getattr(DIAG.session, "nom", "") or "")
     ok, faits = _roles_ok() - set(_bilan()["doute_roles"]), _faits()      # une carte seulement probable reste à confirmer
     limite = identlog.MAX_CANAUX_KLINE + 1 if lent else identlog.MAX_CANAUX
     etapes = []
-    for e in guide.ETAPES:
+    for e in filter(None, (MO.adapter(x, mot) for x in guide.ETAPES)):
         it = {k: e[k] for k in ("numero", "code", "groupe", "titre", "roles", "pourquoi", "preparation", "duree_max")}
         it["remplace"] = e.get("remplace")
         it["phases"] = [{"texte": t, "duree": d} for t, d in e["phases"]]
@@ -3096,7 +3097,7 @@ def _ident_plan():
     return {"connecte": connecte, "lent": lent, "definition": S.def_nom, "nb_reconnues": len(S.reco or {}),
             "arret_faits": all(x["fait"] or not x["a_faire"] for x in arret),
             "route_restant": len(route), "route_duree": sum(x["duree_prevue"] for x in route),
-            "manque": [P.ROLES[r][0] for r in identlog.STAGES_ROLES["2"] if r not in ok], "etapes": etapes,
+            "manque": [P.ROLES[r][0] for r in identlog.STAGES_ROLES["2"] if r not in ok | MO.absents(mot)], "etapes": etapes, "note": MO.note(mot),
             "suivi": dict(guide.SUIVI)}
 
 
@@ -3122,7 +3123,10 @@ def ident_lancer(l: IdentLancer):
         raise HTTPException(404, "Étape inconnue")
     if DIAG.session is None:
         _auto_connecter()
-    it = next(x for x in _ident_plan()["etapes"] if x["numero"] == l.numero)
+    it = next((x for x in _ident_plan()["etapes"] if x["numero"] == l.numero), None)
+    if not it:
+        raise HTTPException(400, "Ce moteur n'a pas les cartes de cette étape")
+    e = {**e, "roles": it["roles"], "titre": it["titre"]}
     if it.get("impossible"):
         raise HTTPException(400, "Étape impossible : " + it["impossible"])
     det = it["canaux_det"]
@@ -4097,12 +4101,25 @@ def _plan_stage(stage):
     from . import identlog
     connecte = DIAG.session is not None
     lent = connecte and "KWP" in (getattr(DIAG.session, "nom", "") or "")
-    pl = identlog.plan_stage(stage, _roles_ok(), DIAG.canaux_dispo if connecte else None, lent, _faits())
+    pl = identlog.plan_stage(stage, _roles_ok(), DIAG.canaux_dispo if connecte else None, lent, _faits(), _moteur_type())
     pl["connecte"] = connecte
     ls = getattr(S, "log_stage", None)
     pl["en_cours"] = ls["numero"] if ls and getattr(DIAG, "fichier", None) is not None else None
     pl["libelles"] = {r: P.ROLES[r][0] for r in P.ROLES}
     return pl
+
+
+def _moteur_type():
+    """Carburant, turbo ou atmosphérique, rampe ou non : voir motorisation.py."""
+    from . import motorisation as MO
+    i = S.ident or {}
+    c = _carburant_sur()
+    return MO.type_moteur("diesel" if c == "inconnu" else c, i.get("vehicule"), f"{i.get('verdict', '')} {(i.get('universel') or {}).get('famille', '')}")
+
+
+def _absents():
+    from . import motorisation as MO
+    return MO.absents(_moteur_type())
 
 
 def _carburant():
@@ -4119,14 +4136,14 @@ def _carburant():
 
 
 def _plan_seul():
-    from . import identlog
+    from . import identlog, motorisation as MO
     connecte = DIAG.session is not None
     lent = connecte and "KWP" in (getattr(DIAG.session, "nom", "") or "")
-    pl = identlog.plan_seul(_roles_ok(), DIAG.canaux_dispo if connecte else None, lent, _faits(), _carburant())
+    pl = identlog.plan_seul(_roles_ok(), DIAG.canaux_dispo if connecte else None, lent, _faits(), _moteur_type())
     ls = getattr(S, "log_stage", None)
     pl.update(connecte=connecte, session=getattr(DIAG.session, "nom", "") if connecte else "",
               en_cours=ls["numero"] if ls and ls.get("stage") == "seul" and getattr(DIAG, "fichier", None) is not None else None,
-              libelles={r: P.ROLES[r][0] for r in P.ROLES}, carburant=_carburant(),
+              libelles={r: P.ROLES[r][0] for r in P.ROLES}, carburant=MO.nom(_moteur_type()),
               fichier=S.nom, logiciel=S.sw or "", calculateur=(S.ident or {}).get("verdict", ""))
     return pl
 

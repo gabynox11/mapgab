@@ -502,7 +502,7 @@ async function planStage(stage) {
   $$("#psStages [data-ps]").forEach(b => b.classList.toggle("principal", b.dataset.ps === stage));
   let pl; try { pl = await api("/api/stage/plan?stage=" + stage); } catch (e) { return; }
   if (!pl.manque.length) {
-    $("#psCorps").innerHTML = `<p class="ok">✅ Profil complet pour le stage ${stage} : tu peux l'appliquer.</p>`; return;
+    $("#psCorps").innerHTML = `<p class="ok">✅ Profil complet pour le stage ${stage} : tu peux l'appliquer.</p>${pl.note ? `<p class="st">${pl.note}</p>` : ""}`; return;
   }
   const lib = r => (pl.libelles[r] || r).split(" (")[0];
   const logs = pl.logs, n = logs.length;
@@ -513,7 +513,7 @@ async function planStage(stage) {
       title="${l.titre}">${l.fait ? "✔" : l === courant ? "▶" : "○"} ${l.ordre}</span>`).join('<span class="ps-trait"></span>')}
     <span class="petit">&nbsp;${faits}/${n} logs faits — il manque : <b>${pl.manque.map(lib).join(", ")}</b></span></div>
     <p class="petit">${pl.connecte ? "Interface connectée." : "Interface non connectée : le bouton « Lancer » s'y connecte tout seul (interface branchée, contact mis)."}
-    Chaque log s'analyse tout seul à l'arrêt et complète le profil.</p>`;
+    Chaque log s'analyse tout seul à l'arrêt et complète le profil.</p>${pl.note ? `<p class="st">${pl.note}</p>` : ""}`;
   h += logs.map(l => {
     const f = l.fait, cours = pl.en_cours === l.numero, ouvert = l === courant || cours;
     const statut = cours ? `<span class="puce attention">● enregistrement</span>` :
@@ -567,7 +567,7 @@ async function logSeul() {
                || toutes.find(e => !e.fait && !e.impossible);
   let h = `<div class="ps-fil">${toutes.map(e => `<span class="ps-etape ${e.fait ? "fait" : e === courant ? "courant" : ""}"
       title="${e.categorie} — ${e.titre}">${e.fait ? "✔" : e === courant ? "▶" : "○"} ${e.ordre}</span>`).join('<span class="ps-trait"></span>')}
-    <span class="petit">&nbsp;${pl.faits}/${pl.total} étapes faites${pl.a_identifier.length ? " — reste à identifier : <b>" + pl.a_identifier.map(lib).join(", ") + "</b>" : " — toutes les cartes loggables sont identifiées"}</span></div>`;
+    <span class="petit">&nbsp;${pl.faits}/${pl.total} étapes faites${pl.a_identifier.length ? " — reste à identifier : <b>" + pl.a_identifier.map(lib).join(", ") + "</b>" : " — toutes les cartes loggables sont identifiées"}</span></div>${pl.note ? `<p class="st">${pl.note}</p>` : ""}`;
   for (const c of pl.categories) {
     h += `<h3 class="ls-cat">${c.titre}</h3>`;
     h += c.etapes.map(e => {
@@ -1406,7 +1406,7 @@ async function chargerIdent() {
       : `<span class="ok">✅ Toutes les cartes de stage sont identifiées.</span>`}
     <div class="petit">${p.connecte ? "Interface connectée" + (p.lent ? " (K-line : 4 à 5 paramètres par log, c'est normal)" : "") + "."
       : "Interface non connectée : le bouton « Démarrer » s'y connecte tout seul (interface branchée, contact mis)."}
-    Fais les étapes dans l'ordre ; chacune ne dure que quelques minutes.</div></div>`;
+    Fais les étapes dans l'ordre ; chacune ne dure que quelques minutes.</div>${p.note ? `<div class="st">${p.note}</div>` : ""}</div>`;
   const enCours = p.suivi && p.suivi.actif ? p.suivi.numero : null;
   const carteEtape = e => {
     const f = e.fait, cls = !e.a_faire || (f && f.confirmes && f.confirmes.length) ? "faite" : "a-faire";

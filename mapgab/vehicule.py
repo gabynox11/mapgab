@@ -402,6 +402,8 @@ def deduire(data, nom_fichier="", ident=None, sw=None, profil_nom="", moteur_pro
          "annee": vin_nhtsa.get("annee") or (decoder_vin(vin_trouves[0]).get("annee") if vin_trouves else None),
          "code_moteur": vin_nhtsa.get("code_moteur"),
          "generation": decoder_vin(vin_trouves[0]).get("generation") if vin_trouves else None}
+    if m := re.match(r"\s*([0-8])[.,](\d)(?!\d)", r["moteur"] or ""):        # « 1.2 essence » : la cylindrée par défaut du profil ne compte pas
+        r["cylindree"] = int(m.group(1)) * 1000 + int(m.group(2)) * 100
     if cle and (marque or internet):
         _garder(cle, r)
     return r

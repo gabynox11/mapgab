@@ -334,19 +334,19 @@ CATEGORIES_LOG = [
     ("Air et EGR", [6]),
     ("Ralenti", [7]),
 ]
-DIESEL_SEUL = {"limiteur_fumee", "couple_vers_quantite"}     # pas de limiteur de fumée sur une essence
 NON_LOGGABLES = {"duree_injection": "la durée d'injection se lit dans le fichier (pas de consigne visible en log) : "
                                      "MapGab la propose d'après la bibliothèque, à valider dans l'onglet Profil"}
 
 
-def plan_stage(stage, roles_ok, canaux=None, lent=False, faits=None):
-    """Liste numérotée des logs à faire pour pouvoir appliquer le stage. roles_ok : rôles déjà connus."""
+def plan_stage(stage, roles_ok, canaux=None, lent=False, faits=None, moteur=None):
+    """Liste numérotée des logs à faire pour pouvoir appliquer le stage. roles_ok : rôles déjà connus. moteur : voir motorisation.py."""
+    from . import motorisation as MO
     faits = faits or {}
-    requis = STAGES_ROLES.get(str(stage), STAGES_ROLES["1"])
+    requis = [r for r in STAGES_ROLES.get(str(stage), STAGES_ROLES["1"]) if r not in MO.absents(moteur)]
     manque = [r for r in requis if r not in roles_ok]
     limite = MAX_CANAUX_KLINE + 1 if lent else MAX_CANAUX
     logs = []
-    for L in LOGS_PROFIL:
+    for L in filter(None, (MO.adapter(x, moteur) for x in LOGS_PROFIL)):
         a_faire = [r for r in L["roles"] if r in manque]
         if not a_faire:
             continue
@@ -371,7 +371,7 @@ def plan_stage(stage, roles_ok, canaux=None, lent=False, faits=None):
         logs.append(item)
     for i, l in enumerate(logs, 1):
         l["ordre"] = i
-    return {"stage": str(stage), "manque": manque, "logs": logs,
+    return {"stage": str(stage), "manque": manque, "logs": logs, "note": MO.note(moteur),
             "non_loggables": {r: NON_LOGGABLES[r] for r in manque if r in NON_LOGGABLES}}
 
 
@@ -380,21 +380,22 @@ def cadence(n, lent):
     return round(1.0 / max(n * (0.25 if lent else 0.05), 0.05), 1) if n else 0.0
 
 
-def plan_seul(roles_ok, canaux=None, lent=False, faits=None, carburant="diesel"):
+def plan_seul(roles_ok, canaux=None, lent=False, faits=None, moteur=None):
     """Tous les logs d'identification, rangés par catégorie. Pour chaque étape : rôles à identifier ou déjà
     connus, paramètres présélectionnés (cochés) dans la limite qui garde une lecture rapide, conduite à suivre."""
+    from . import motorisation as MO
     faits = faits or {}
     roles_ok = set(roles_ok or [])
     limite = MAX_CANAUX_KLINE if lent else MAX_CANAUX
-    par_num = {L["numero"]: L for L in LOGS_PROFIL}
+    par_num = {L["numero"]: MO.adapter(L, moteur) for L in LOGS_PROFIL}
     cats, ordre = [], 0
     for titre_cat, nums in CATEGORIES_LOG:
         etapes = []
         for num in nums:
             L = par_num[num]
-            roles = [r for r in L["roles"] if carburant != "essence" or r not in DIESEL_SEUL]
-            if not roles:
+            if not L:
                 continue
+            roles = L["roles"]
             ordre += 1
             item = {"numero": num, "ordre": ordre, "titre": L["titre"], "categorie": titre_cat, "roles": roles,
                     "a_identifier": [r for r in roles if r not in roles_ok], "connus": [r for r in roles if r in roles_ok],
@@ -424,7 +425,8 @@ def plan_seul(roles_ok, canaux=None, lent=False, faits=None, carburant="diesel")
             cats.append({"titre": titre_cat, "etapes": etapes})
     tous = [e for c in cats for e in c["etapes"]]
     return {"categories": cats, "total": len(tous), "faits": sum(1 for e in tous if e["fait"]),
-            "a_identifier": sorted({r for e in tous for r in e["a_identifier"]}), "limite": limite, "lent": lent}
+            "a_identifier": sorted({r for e in tous for r in e["a_identifier"]}), "limite": limite, "lent": lent,
+            "note": MO.note(moteur)}
 
 
 def qualite_log(log):
