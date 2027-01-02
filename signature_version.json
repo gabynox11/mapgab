@@ -1,6 +1,6 @@
 {
 "cle": "03876493dc360fb30c11209fb1441652b35c412539a527ba3bc1c9e6c04e5c74",
-"date": "2027-01-02T10:51:19",
+"date": "2027-01-02T11:43:51",
 "fichiers": {
 "MapGab.ico": "ff57507f355dd7568ce67d2c653f4809c9aaac8b370b570412defc23204b2cc9",
 "communaute/catalogue/EDC16/1037395299.json": "38077fde51fa74bd82266cbcbae548ffffb1bbf11992a6bd5a3ae3d4d88d6ee1",
@@ -178,7 +178,7 @@
 "mapgab/ecm.py": "0dc472bc460f2d1261296d7f5ab9edc70134e7635546ccb2057db8a3a4fa7aea",
 "mapgab/empreintes.py": "8e6fc236a7ff7d8254d873e77f8c8469a8759421b13cfcb48bd849ca74f1d3a6",
 "mapgab/essai.py": "3f4174887709ee80f587255f673335f26817da99fb28e38f8f5506f87e3f819f",
-"mapgab/ethanol.py": "36effccf504ebdf54389271db86664909c88548cf05fec69d5f54d0acdc85c6a",
+"mapgab/ethanol.py": "cd53e92282ec41c393d725747c618cde2aae533375d55d6a02a0af2e7714a768",
 "mapgab/expertise.py": "7355a5f96e34ba18904ad0f23a8f7edcdf33a1ba2e394beb0f9e0c6079e25939",
 "mapgab/extraction_apprentissage.py": "3ffb98c70c645201a2d7c96808caf55e4aba0a4b653679bcc0cdbe9c7e7a2f1c",
 "mapgab/faits.py": "096506d63120328bf2da676f6e04cb6b1d15728f78242801a85dfb64481f54f8",
@@ -329,5 +329,5 @@
 "savoir/tests/test_synth.py": "aa3fed48dc65f5ccb9740e0e6fb688731d3749da3b13d0ef7e35d7f91484766b"
 },
 "format": "mapgab-version/1",
-"signature": "68b87ffcfc95bef346481689a53424ff28f11084d7d23eabb0f34255541b67c97584cee759e05cdaf4e4b3a75b2193eaf7db036d71365909a7feb726374b090f"
+"signature": "f37327f3a0871ee0b73dc5e62e130a98f4ab5ff46c162bc21e24590a42749ca0733c3b16060994d1fd1f1a472ce2d6d34052b93a0e6cb97e0bcb6a6367be8802"
 }

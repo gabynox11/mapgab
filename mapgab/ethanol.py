@@ -244,7 +244,7 @@ def appliquer(travail, base, roles, part, saison="hiver", essence=10, mesure=Non
                          "Glisse un DAMOS, un A2L ou un map pack, ou donne son adresse.")
     if principal == "injection" and not roles.get("demarrage"):
         r["conseils"].insert(0, "Démarrage à froid non réglé : sa carte n'est pas identifiée. Moteur froid, le démarrage restera difficile.")
-    if principal == "constante" and not roles.get("demarrage_facteur"):
+    if principal == "constante" and not (roles.get("demarrage_facteur") or roles.get("demarrage")):
         r["conseils"].insert(0, "Démarrage à froid : seulement le carburant de base, la carte de démarrage n'est pas identifiée.")
     copie, journal, vus = bytearray(travail), [], set()
 
