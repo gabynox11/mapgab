@@ -2819,6 +2819,11 @@ def _cartes_peu_sures(stage):
     return faibles
 
 
+# dit partout où MapGab règle une carto sans mesure : il prévient, il ne bloque jamais
+AVIS_THEORIE = ("Calcul théorique : MapGab ne voit que le fichier, pas l'usure de la voiture (injecteurs, admission, sondes…). "
+                "Un log après l'écriture est vivement conseillé pour vérifier.")
+
+
 @app.post("/api/stage")
 def appliquer_stage(s: Stage):
     S.exige()
@@ -2850,6 +2855,7 @@ def appliquer_stage(s: Stage):
     S.stage_applique, S.n_stage = s.stage, len(S.journal)
     S.log(("Carto Contrôle technique" if str(s.stage).lower() == "ct" else f"Stage {s.stage}")
           + f" appliqué(e) ({len(S.journal)} cartes). Lancement du banc virtuel…", "ok")
+    S.log(AVIS_THEORIE, "attention")
     if str(s.stage).lower() != "ct":
         threading.Thread(target=auto_expertise, args=("stage",), daemon=True).start()
     return banc_virtuel()
@@ -5539,6 +5545,7 @@ def ethanol_appliquer(e: Ethanol):
         S.journal[:] = [x for x in S.journal if x.get("source") != ET.SOURCE] + lignes
     S.log(f"Carto éthanol pour {e.part:g} % d'E85 (≈ {r['taux_reel']:.0f} % d'éthanol réel) : {r['carburant_pct']:+.1f} % de carburant, "
           f"{len(lignes)} carte(s). Allumage non modifié. Checksum à corriger avant d'écrire.", "ok")
+    S.log(AVIS_THEORIE, "attention")
     org = _origine_ouverte()
     if org["etat"] in OG.AVERTIR:
         r["conseils"].insert(0, "Ce fichier n'est pas d'origine : s'il est déjà réglé pour l'éthanol, le carburant serait ajouté deux fois. "

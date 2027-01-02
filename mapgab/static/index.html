@@ -160,6 +160,7 @@ if (!window.CSS || !CSS.supports("selector(:focus-visible)")) (() => { const f =
   <section id="v-stage" class="vue">
     <h1>Stage</h1>
     <p class="aide">Le stage est appliqué sur le fichier d'origine, puis le banc virtuel se lance automatiquement.</p>
+    <div class="alerte attention avis-theorie"><b></b><span>Calcul théorique : MapGab ne voit que le fichier du calculateur, pas l'état de la voiture. Sur un véhicule en bon état, ce réglage doit fonctionner, mais l'usure (injecteurs, admission, sondes, compression…) peut changer le résultat. Seul un log peut montrer si quelque chose ne va pas : il est vivement conseillé, mais il n'empêche pas de faire la carto.</span></div>
     <div class="grille4" id="cartesStage"></div>
     <details class="encart" id="stageAutres"><summary>
         <span class="encart-tete"><span class="encart-ico">⚙</span><span><b>Autres réglages</b><small>Clique pour ouvrir, ou choisis directement :</small></span>
@@ -254,6 +255,7 @@ if (!window.CSS || !CSS.supports("selector(:focus-visible)")) (() => { const f =
     </div>
     <div class="carte-panneau" style="border-color:var(--accent)">
       <div class="titre-carte"><h3>4. Régler la carto</h3></div>
+      <div class="alerte attention avis-theorie"><b></b><span>Calcul théorique : MapGab ne voit que le fichier du calculateur, pas l'état de la voiture. Sur un véhicule en bon état, ce réglage doit fonctionner, mais l'usure (injecteurs, admission, sondes, compression…) peut changer le résultat, surtout la richesse. Seul un log peut montrer si quelque chose ne va pas : il est vivement conseillé, mais il n'empêche pas de faire la carto.</span></div>
       <label class="petit" id="ethSurBloc" hidden><input type="checkbox" id="ethSur"> C'est bien un moteur essence</label>
       <div class="ligne-form">
         <label class="petit">Démarrage à froid <select id="ethFroid"><option value="doux">doux</option><option value="normal" selected>normal</option><option value="fort">fort</option></select></label>
@@ -267,6 +269,7 @@ if (!window.CSS || !CSS.supports("selector(:focus-visible)")) (() => { const f =
   <!-- BANC -->
   <section id="v-banc" class="vue">
     <div class="titre-carte"><h1>Banc virtuel</h1><span><button class="btn" id="btnBancEssai" title="Mesurer sur la voiture ce que le banc calcule">Tester ma carto en vrai</button> <button class="btn principal" id="btnBanc">Lancer le banc</button></span></div>
+    <div class="alerte attention avis-theorie"><b></b><span>Calcul théorique : MapGab ne voit que le fichier du calculateur, pas l'état de la voiture. Sur un véhicule en bon état, ce réglage doit fonctionner, mais l'usure (injecteurs, admission, sondes, compression…) peut changer le résultat. Seul un log peut montrer si quelque chose ne va pas : il est vivement conseillé, mais il n'empêche pas de faire la carto.</span></div>
     <div class="grille4" id="tuilesBanc"></div>
     <div class="graph grand" id="graphPuissance"></div>
     <div class="deux-egal">
